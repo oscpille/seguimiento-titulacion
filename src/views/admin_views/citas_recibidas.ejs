@@ -1,0 +1,27 @@
+<main class="flex-1 ml-0">
+    <div class="flex flex-col items-center h-screen">
+        <div class="bg-white shadow-md rounded-lg w-full">
+            <div class="text-center">
+                <h1 class="text-3xl font-bold m-3">seguimiento Citas</h1>
+                <h2 class="text-2xl mb-4">administracion de citas</h2>
+            </div>
+            <div class="bg-white shadow-md rounded-lg p6 mt-6 w-full">
+                <div class="text-center mb-2">
+                    <h3 class="text-2xl font-bold mb-4">Citas</h3>
+                </div>
+                <div class="overflow-x-auto">
+
+                    <%- include('../partials/tabla_citas') %>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</main>
+
+
+<%- scripts=`<script src="/public/script/tabla_citas.js">
+    </script>` -%>

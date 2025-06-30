@@ -1,0 +1,33 @@
+<div class="p-4">
+  <div class="mb-4">
+    <label for="entriesPerPage" class="mr-2">Mostrar</label>
+    <select id="entriesPerPage" class="border rounded p-1">
+      <option value="10">10</option>
+      <option value="50">50</option>
+      <option value="100">100</option>
+    </select>
+    <span>entradas por página</span>
+  </div>
+
+  <table class="min-w-full border border-gray-300 text-sm text-left">
+    <thead class="bg-gray-200">
+      <tr>
+        <th class="px-2 py-1">Fecha</th>
+        <th class="px-2 py-1">Horario</th>
+        <th class="px-2 py-1">Número de cuenta</th>
+        <th class="px-2 py-1">Nombre del alumno</th>
+        <th class="px-2 py-1">Carrera</th>
+        <th class="px-2 py-1">¿Vino?</th>
+        <th class="px-2 py-1">¿Quién le atendió?</th>
+        <th class="px-2 py-1">¿Se recibió?</th>
+        <th class="px-2 py-1">Observaciones</th>
+        <th class="px-2 py-1">Guardar</th>
+      </tr>
+    </thead>
+    <tbody id="tablaCitasBody">
+      <!-- Aquí se insertarán las filas dinámicamente -->
+    </tbody>
+  </table>
+
+  <div id="paginacion" class="mt-4 flex gap-2"></div>
+</div>

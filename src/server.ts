@@ -1,0 +1,55 @@
+import Fastify from 'fastify';
+import path from 'path';
+import dotenv from 'dotenv';
+import fastifyFormbody from '@fastify/formbody';
+import viewPlugin from './plugins/view';
+import dbPlugin from './plugins/db';
+import homeRoutes from './routes/home';
+import fastifyStatic from '@fastify/static';
+import authRoutes from './routes/auth';
+import sessionPlugin from './plugins/session';
+import citas from './routes/citas';
+import expedientes from './routes/expedientes';
+// Cargar variables de entorno
+dotenv.config();
+
+const app = Fastify({
+    logger: {
+        transport: {
+            target: 'pino-pretty',
+            options: {
+                translateTime: 'SYS:standard',
+                ignore: 'pid,hostname',
+                colorize: true,
+            },
+        },
+    },
+});
+// Configuración de la aplicación
+app.register(sessionPlugin);
+app.register(fastifyFormbody);
+app.register(authRoutes);
+app.register(homeRoutes);
+app.register(viewPlugin);
+app.register(dbPlugin);
+app.register(citas);
+app.register(expedientes);
+app.register(fastifyStatic, {
+  root: path.join(__dirname, 'public'),
+  prefix: '/public/', // los archivos estarán accesibles desde /public/
+});
+
+
+
+// Cargar plugins, rutas, vistas, etc.
+const start = async () => {
+  try {
+    await app.listen({ port: Number(process.env.PORT) || 3000, host: '0.0.0.0' });
+    console.log(`Servidor iniciado en http://localhost:${process.env.PORT}`);
+  } catch (err) {
+    app.log.error(err);
+    process.exit(1);
+  }
+};
+
+start();

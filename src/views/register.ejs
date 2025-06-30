@@ -1,0 +1,21 @@
+<h2>Registro de usuario</h2>
+<form method="POST" action="/api/register">
+  <label>Usuario:</label>
+  <input type="text" name="username" required>
+
+  <label>Nombre:</label>
+  <input type="text" name="nombre" required>
+
+  <label>Contraseña:</label>
+  <input type="password" name="password" required>
+
+  <label>Rol:</label>
+  <select name="rol" required>
+    <option value="admin">Admin</option>
+    <option value="oficinista">oficinista</option>
+    <option value="jefe de area">jefe de area</option>
+    <option value="jefe de seccion">jefe de seccion</option>
+  </select>
+
+  <button type="submit">Registrar</button>
+</form>
