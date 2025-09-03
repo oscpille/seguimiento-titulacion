@@ -10,7 +10,7 @@ export async function registerUser(fastify: FastifyInstance, user: NewUser): Pro
 
   try {
     await fastify.pg.query(
-      `INSERT INTO usuarios (username, password_hash, nombre, rol)
+      `INSERT INTO usuarios (usuario, password, nombre, rol)
        VALUES ($1, $2, $3, $4)`,
       [username, password_hash, nombre, rol]
     );

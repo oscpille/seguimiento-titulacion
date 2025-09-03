@@ -15,15 +15,18 @@ export default async function authRoutes(fastify: FastifyInstance) {
         // TODO: verificar usuario en base de datos
         console.log('Intento de login:', username, password);
         const { rows } = await fastify.pg.query(
-            'SELECT * FROM usuarios WHERE username = $1',
+            'SELECT * FROM usuarios WHERE usuario = $1',
             [username]
         );
         const user = rows[0];
-        console.log('Usuario encontrado:', user);
-        if (!user) return reply.code(401).send('Usuario no encontrado');
 
-        const passwordMatch = await bcrypt.compare(password, user.password_hash);
-        if (!passwordMatch) return reply.code(401).send('Contraseña incorrecta');
+        if (!user) {
+            return reply.code(401).send('Usuario o contraseña incorrectos');
+        }
+
+        const passwordMatch = await bcrypt.compare(password, user.password);
+        if (!passwordMatch) return reply.code(401).send('Usuario o contraseña incorrectos');
+
         req.session.user = {
             id: user.id,
             username: user.username,

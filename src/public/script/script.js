@@ -58,7 +58,7 @@ function getCurrentDateFormatted() {
 // --- Autenticación ---
 
 async function handleLogin() {
-    const username = usernameInput.value;
+    const usuario = usernameInput.value;
     const password = passwordInput.value;
 
     try {
@@ -67,7 +67,7 @@ async function handleLogin() {
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ username, password }),
+            body: JSON.stringify({ usuario, password }),
         });
 
         const data = await response.json();
