@@ -1,18 +1,24 @@
-import { error } from "console";
 import { FastifyInstance } from "fastify";
-import { promise } from "zod";
 
-export async function estadisticasTitulacion(fastify:FastifyInstance):Promise<{total:any,modalidad1:any,modalidad2:any,modalidad3:any}> {
+interface EstadisticasTitulacion {
+    total: number;
+    modalidad1: number;
+    modalidad2: number;
+    modalidad3: number;
+}
+
+export async function estadisticasTitulacion(fastify: FastifyInstance): Promise<EstadisticasTitulacion> {
     try {
-        
-            //remplazar esto con consultas a la BD
-        const total ="1000";
+        // TODO: Reemplazar esto con consultas a la BD
+        // const totalResult = await fastify.pg.query("SELECT count(*) FROM expedientes WHERE ...");
+        // const modalidad1Result = await fastify.pg.query("SELECT count(*) FROM expedientes WHERE modalidad = 1 AND ...");
+        // etc.
+        const total = 1000;
         const modalidad1 = 200;
         const modalidad2 = 350;
         const modalidad3 = 450;
-            
-        
-        return {total, modalidad1, modalidad2, modalidad3};
+
+        return { total, modalidad1, modalidad2, modalidad3 };
     } catch (error) {
         throw new Error("No se puedieron obtener los datos");
     }

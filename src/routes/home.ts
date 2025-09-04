@@ -62,7 +62,7 @@ export default async function homeRoutes(fastify: FastifyInstance) {
       return reply.redirect('/login'); // Redirigir al login si no hay usuario en sesión
     }
 
-    const data = await estadisticasTitulacion()
+    const data = await estadisticasTitulacion(fastify)
     return reply.view(`${user.rol}_views/dashboard.ejs`, { user, title: 'Dashboard', data });
   });
 
