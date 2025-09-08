@@ -1,27 +1,29 @@
-<main class="flex-1 ml-0">
-    <div class="flex flex-col items-center h-screen">
-        <div class="bg-white shadow-md rounded-lg w-full">
-            <div class="text-center">
-                <h1 class="text-3xl font-bold m-3">seguimiento Citas</h1>
-                <h2 class="text-2xl mb-4">administracion de citas</h2>
-            </div>
-            <div class="bg-white shadow-md rounded-lg p6 mt-6 w-full">
-                <div class="text-center mb-2">
-                    <h3 class="text-2xl font-bold mb-4">Citas</h3>
-                </div>
-                <div class="overflow-x-auto">
-
-                    <%- include('../partials/tabla_citas') %>
-                </div>
-
-            </div>
-
+<main class="flex-1 p-6 bg-gray-100">
+    <div class="container mx-auto">
+        <!-- Encabezado de la página -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">Nuevas Citas</h1>
+            <p class="text-gray-600">Administración de Citas.</p>
         </div>
-
+        <div class="p-4">
+  <div class="mb-4">
+    <label for="entriesPerPage" class="mr-2">Mostrar</label>
+    <select id="entriesPerPage" class="border rounded p-1">
+      <option value="10">10</option>
+      <option value="50">50</option>
+      <option value="100">100</option>
+    </select>
+    <span>entradas por página</span>
+  </div>
+        <!-- Contenedor de la tabla -->
+        <div class="bg-white shadow-md rounded-lg p-6">
+            <div class="overflow-x-auto">
+                <%- include('../partials/tabla_citas') %>
+            </div>
+        </div>
     </div>
-
 </main>
 
 
-<%- scripts=`<script src="/public/script/tabla_citas.js">
+<%- scripts=`<script src="/public/script/tabla_citas.ejs">
     </script>` -%>

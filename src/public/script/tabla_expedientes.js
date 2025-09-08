@@ -1,119 +1,113 @@
-  // Función para calcular días transcurridos desde una fecha fija
-  function calcularDiasTranscurridos(fechaInicio) {
-    const fechaInicioObj = new Date(fechaInicio);
-    const hoy = new Date();
-    const diferencia = hoy - fechaInicioObj;
-    return Math.floor(diferencia / (1000 * 60 * 60 * 24));
-  }
+0,0 @@
+let expedientes = []; // Aquí se cargará la respuesta de tu API
+let paginaActual = 1;
+let entradasPorPagina = 10;
 
-function verificarTurno(horaString) {
-  // Crear un objeto Date con la hora proporcionada (hoy)
-  const [horas, minutos] = horaString.split(':').map(Number);
-  const fechaHora = new Date();
-  fechaHora.setHours(horas, minutos, 0, 0);
-  
-  // Crear un objeto Date para las 2 PM (14:00)
-  const dosPM = new Date();
-  dosPM.setHours(14, 0, 0, 0);
-  
-  // Comparar las horas
-  if (fechaHora < dosPM) {
-    return "Matutino";
-  } else {
-    return "Verspertino";
-  }
+const tablaExpedientesBody = document.getElementById('table-body');
+const selectEntradas = document.getElementById('entriesPerPage');
+const paginacion = document.getElementById('paginacion');
+
+async function cargarExpedientes() {
+    try {
+        const res = await fetch(`/api/expedientes?limit=${entradasPorPagina}&page=${paginaActual}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        if (!res.ok) {
+            throw new Error(`Error HTTP: ${res.status}`);
+        }
+        const data = await res.json();
+        expedientes = data.expedientes; // Asumiendo que la API devuelve { expedientes: [...], total: ... }
+        renderizarTabla();
+        renderizarPaginacion(data.total.count);
+    } catch (error) {
+        console.error('Error al cargar expedientes:', error);
+        tablaExpedientesBody.innerHTML = `<tr><td colspan="10" class="text-center text-red-500">Error al cargar los expedientes.</td></tr>`;
+    }
 }
 
-  // Función para cargar datos desde la API
-  async function cargarDatos() {
-    try {
-      const response = await fetch('/api/nuevas_solicitudes',{
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      }); // Reemplaza con tu endpoint
-      const data = await response.json();
-      const tableBody = document.getElementById('table-body');
-      const solicitudes = data.solicitudes;
-      solicitudes.forEach(item => {
+function renderizarTabla() {
+    tablaExpedientesBody.innerHTML = '';
+    const inicio = (paginaActual - 1) * entradasPorPagina;
+
+    expedientes.forEach((exp, index) => {
         const row = document.createElement('tr');
-        row.className = 'hover:bg-gray-50';
-        // Verificar el turno basado en la hora de la solicitud
-        const turno = verificarTurno(item.horario.split(' - ')[0]);
-        
-        
         row.innerHTML = `
-          <td class="py-2 px-4 border-b border-gray-200"><input value="${turno}"></td>
-          <td class="py-2 px-4 border-b border-gray-200">${item.numero_cuenta || ''}</td>
-          <td class="py-2 px-4 border-b border-gray-200">${item.nombre_alumno || ''}</td>
-          <td class="py-2 px-4 border-b border-gray-200">${item.carrera || ''}</td>
-          <td class="py-2 px-4 border-b border-gray-200">
-            <select class="border rounded px-2 py-1 w-full opcion-titulacion" data-id="}">
-              <option value="Tesis">Tesis</option>
-              <option value="Examen General" >Examen General</option>
-              <option value="Experiencia Profesional" >Experiencia Profesional</option>
-              <!-- Agrega más opciones según necesites -->
-            </select>
-          </td>
-          <td class="py-2 px-4 border-b border-gray-200">
-            <input type="text" class="border rounded px-2 py-1 w-full responsable" value="" data-id="${item.id}">
-          </td>
-          <td class="py-2 px-4 border-b border-gray-200">
-            <button class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded historial-btn" data-id="${item.id}">
-              Ver
-            </button>
-          </td>
-          <td class="py-2 px-4 border-b border-gray-200">
-            <textarea class="border rounded px-2 py-1 w-full observaciones" data-id="${item.id}">${item.observaciones || ''}</textarea>
-          </td>
-          <td class="py-2 px-4 border-b border-gray-200">${calcularDiasTranscurridos(item.fecha) || '0'}</td>
-          <td class="py-2 px-4 border-b border-gray-200"><a class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded" href="/api/crear_expediente">guardar</a></td>
+            <td class="border px-2 py-1">${exp.turno_escolares || ''}</td>
+            <td class="border px-2 py-1">${exp.numero_cuenta}</td>
+            <td class="border px-2 py-1">${exp.nombre_alumno}</td>
+            <td class="border px-2 py-1">${exp.carrera}</td>
+            <td class="border px-2 py-1"><input type="text" value="${exp.opcion_titulacion || ''}" class="border rounded p-1 w-full"></td>
+            <td class="border px-2 py-1"><input type="text" value="${exp.responsable || ''}" class="border rounded p-1 w-full"></td>
+            <td class="border px-2 py-1"><textarea class="border rounded p-1 w-full">${exp.historial || ''}</textarea></td>
+            <td class="border px-2 py-1"><textarea class="border rounded p-1 w-full">${exp.observaciones || ''}</textarea></td>
+            <td class="border px-2 py-1">${exp.dias_transcurridos || '0'}</td>
+            <td class="border px-2 py-1 text-center">
+                <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded" data-id="${exp.id_expediente}" onclick="guardarExpediente(this, ${index})">Guardar</button>
+            </td>
         `;
-        
-        tableBody.appendChild(row);
-      });
+        tablaExpedientesBody.appendChild(row);
+    });
+}
 
-      // Agregar event listeners para los campos editables
-      document.querySelectorAll('.opcion-titulacion').forEach(select => {
-        select.addEventListener('change', function() {
-          const id = this.getAttribute('data-id');
-          const nuevoValor = this.value;
-          // Aquí puedes hacer una llamada a la API para actualizar el valor
-          console.log(`Actualizando opción de titulación para ID ${id}: ${nuevoValor}`);
-        });
-      });
+function renderizarPaginacion(totalEntradas) {
+    paginacion.innerHTML = '';
+    const totalPaginas = Math.ceil(totalEntradas / entradasPorPagina);
 
-      document.querySelectorAll('.responsable').forEach(input => {
-        input.addEventListener('change', function() {
-          const id = this.getAttribute('data-id');
-          const nuevoValor = this.value;
-          // Aquí puedes hacer una llamada a la API para actualizar el valor
-          console.log(`Actualizando responsable para ID ${id}: ${nuevoValor}`);
-        });
-      });
-
-      document.querySelectorAll('.observaciones').forEach(textarea => {
-        textarea.addEventListener('change', function() {
-          const id = this.getAttribute('data-id');
-          const nuevoValor = this.value;
-          // Aquí puedes hacer una llamada a la API para actualizar el valor
-          console.log(`Actualizando observaciones para ID ${id}: ${nuevoValor}`);
-        });
-      });
-
-      document.querySelectorAll('.historial-btn').forEach(button => {
-        button.addEventListener('click', function() {
-          const id = this.getAttribute('data-id');
-          // Aquí puedes implementar la lógica para mostrar el historial
-          console.log(`Mostrando historial para ID ${id}`);
-        });
-      });
-
-    } catch (error) {
-      console.error('Error al cargar los datos:', error);
+    for (let i = 1; i <= totalPaginas; i++) {
+        const btn = document.createElement('button');
+        btn.textContent = i;
+        btn.className = `px-3 py-1 border rounded ${i === paginaActual ? 'bg-blue-500 text-white' : 'bg-white text-black'}`;
+        btn.onclick = () => {
+            paginaActual = i;
+            cargarExpedientes();
+        };
+        paginacion.appendChild(btn);
     }
-  }
+}
 
-  // Cargar datos cuando la página esté lista
-  document.addEventListener('DOMContentLoaded', cargarDatos);
+selectEntradas.addEventListener('change', () => {
+    entradasPorPagina = parseInt(selectEntradas.value);
+    paginaActual = 1;
+    cargarExpedientes();
+});
+
+function guardarExpediente(button, index) {
+    const row = button.closest('tr');
+    const idExpediente = button.getAttribute('data-id');
+
+    const expedienteActualizado = {
+        opcion_titulacion: row.cells[4].querySelector('input').value,
+        responsable: row.cells[5].querySelector('input').value,
+        historial: row.cells[6].querySelector('textarea').value,
+        observaciones: row.cells[7].querySelector('textarea').value,
+    };
+
+    fetch(`/api/expedientes/${idExpediente}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(expedienteActualizado)
+    })
+    .then(res => {
+        if (res.ok) {
+            alert('Expediente guardado correctamente');
+        } else {
+            alert('Error al guardar el expediente');
+        }
+        return res.json();
+    })
+    .then(data => {
+        console.log('Respuesta del servidor:', data);
+    })
+    .catch(err => {
+        console.error('Error en la petición de guardado:', err);
+        alert('Ocurrió un error de red.');
+    });
+}
+
+
+document.addEventListener('DOMContentLoaded', cargarExpedientes);

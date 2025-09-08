@@ -57,30 +57,49 @@ function getCurrentDateFormatted() {
 
 // --- Autenticación ---
 
+// Esta función verifica si hay una sesión activa en el backend
+async function checkSession() {
+    try {
+        // Hacemos una petición a un endpoint protegido que nos devuelva el usuario
+        const response = await fetch('/api/session'); // Necesitarás crear este endpoint
+        if (!response.ok) {
+            return null;
+        }
+        const userData = await response.json();
+        return userData.user;
+    } catch (error) {
+        console.error('Error checking session:', error);
+        return null;
+    }
+}
+
 async function handleLogin() {
-    const usuario = usernameInput.value;
+    const username = usernameInput.value;
     const password = passwordInput.value;
 
     try {
-        const response = await fetch(`${API_BASE_URL}/login`, {
+        // El backend ahora usa un formulario, no JSON
+        const formData = new URLSearchParams();
+        formData.append('username', username);
+        formData.append('password', password);
+
+        const response = await fetch(`/api/login`, { // No es necesario el API_BASE_URL si es el mismo origen
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
+                'Content-Type': 'application/x-www-form-urlencoded',
             },
-            body: JSON.stringify({ usuario, password }),
+            body: formData,
         });
 
-        const data = await response.json();
-
         if (response.ok) {
-            localStorage.setItem('authToken', data.token);
-            localStorage.setItem('userRole', data.role);
-            localStorage.setItem('userName', data.name);
-            currentUser = { role: data.role, name: data.name };
+            // La sesión la maneja el backend con cookies. Solo necesitamos recargar.
+            const data = await response.json();
+            currentUser = data.user;
             renderApp();
             showMessage('Sesión iniciada correctamente', 'success');
         } else {
-            showMessage(data.message || 'Error en el login', 'error');
+            const errorData = await response.json();
+            showMessage(errorData.message || 'Error en el login', 'error');
         }
     } catch (error) {
         console.error('Error durante el login:', error);
@@ -88,10 +107,8 @@ async function handleLogin() {
     }
 }
 
-function handleLogout() {
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('userRole');
-    localStorage.removeItem('userName');
+async function handleLogout() {
+    await fetch('/api/logout'); // Llama al endpoint de logout del backend
     currentUser = null;
     renderApp();
     showMessage('Sesión cerrada.', 'success');
@@ -99,61 +116,60 @@ function handleLogout() {
 
 // --- Carga y Renderizado de Datos ---
 
-async function fetchAppointments() {
+/**
+ * Función genérica para hacer peticiones fetch a la API.
+ * @param {string} endpoint - El endpoint de la API al que llamar (ej. '/appointments').
+ * @param {RequestInit} options - Opciones para la petición fetch.
+ * @returns {Promise<any>} - La respuesta JSON de la API.
+ */
+async function fetchFromAPI(endpoint, options = {}) {
     try {
-        const token = localStorage.getItem('authToken');
-        const response = await fetch(`${API_BASE_URL}/appointments`, {
-            headers: {
-                'X-Auth-Token': token,
-            },
-        });
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.message || 'Error al cargar citas');
-        }
-        const data = await response.json();
-        return data;
-    } catch (error) {
-        console.error('Error fetching appointments:', error);
-        showMessage(error.message || 'Error al cargar las citas.', 'error');
-        return [];
-    }
-}
+        const defaultHeaders = {
+            'Content-Type': 'application/json',
+        };
 
-async function fetchExpedientes() {
-    try {
-        const token = localStorage.getItem('authToken');
-        const response = await fetch(`${API_BASE_URL}/expedientes`, {
+        const config = {
+            ...options,
             headers: {
-                'X-Auth-Token': token,
+                ...defaultHeaders,
+                ...options.headers,
             },
-        });
+        };
+
+        const response = await fetch(endpoint, config); // No es necesario API_BASE_URL
+
         if (!response.ok) {
+            if (response.status === 401 || response.status === 403) {
+                // Token inválido o sesión expirada
+                handleLogout();
+                throw new Error('Sesión expirada. Por favor, inicie sesión de nuevo.');
+            }
             const errorData = await response.json();
-            throw new Error(errorData.message || 'Error al cargar expedientes');
+            throw new Error(errorData.message || `Error en el endpoint ${endpoint}`);
         }
-        const data = await response.json();
-        return data;
+        // Si la respuesta es un redirect (ej. a /login), fetch no lo sigue por defecto en peticiones API.
+        if (response.redirected) {
+            window.location.href = response.url;
+        }
+        return response.json(); // Asume que siempre devuelve JSON si no hay error
     } catch (error) {
-        console.error('Error fetching expedientes:', error);
-        showMessage(error.message || 'Error al cargar los expedientes.', 'error');
-        return [];
+        console.error(`Error en fetchFromAPI (${endpoint}):`, error);
+        showMessage(error.message, 'error');
+        return []; // Devuelve un array vacío para evitar errores de renderizado
     }
 }
 
 async function renderCitas() {
     citasTableBody.innerHTML = '';
-    const appointmentsData = await fetchAppointments();
-    const today = new Date().toISOString().slice(0, 10); // Formato YYYY-MM-DD
+    // Ahora la API se encarga de filtrar por fecha, ya no es necesario hacerlo aquí.
+    const appointmentsData = await fetchFromAPI('/api/citas'); 
 
-    const appointmentsForToday = appointmentsData.filter(app => app.fecha === today);
-
-    if (appointmentsForToday.length === 0) {
+    if (appointmentsData.length === 0) {
         citasTableBody.innerHTML = `<tr><td colspan="10" class="py-4 text-center text-gray-500">No hay citas para hoy.</td></tr>`;
         return;
     }
 
-    appointmentsForToday.forEach(appointment => {
+    appointmentsData.forEach(appointment => {
         const row = document.createElement('tr');
         row.className = 'hover:bg-gray-50';
 
@@ -196,7 +212,7 @@ async function renderCitas() {
 
 async function renderExpedientes() {
     expedientesTableBody.innerHTML = '';
-    const expedientesData = await fetchExpedientes();
+    const expedientesData = await fetchFromAPI('/api/expedientes');
 
     if (expedientesData.length === 0) {
         expedientesTableBody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-gray-500">No hay expedientes registrados.</td></tr>`;
@@ -312,12 +328,10 @@ function attachExpedientesEventListeners() {
 
 async function updateAppointment(id, updateData) {
     try {
-        const token = localStorage.getItem('authToken');
-        const response = await fetch(`${API_BASE_URL}/appointments/${id}`, {
+        const response = await fetch(`/api/citas/${id}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'X-Auth-Token': token,
             },
             body: JSON.stringify(updateData),
         });
@@ -336,12 +350,10 @@ async function updateAppointment(id, updateData) {
 
 async function registerExpediente(citaId) {
     try {
-        const token = localStorage.getItem('authToken');
-        const response = await fetch(`${API_BASE_URL}/expedientes`, {
+        const response = await fetch(`/api/expedientes`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-Auth-Token': token,
             },
             body: JSON.stringify({ citaId }),
         });
@@ -361,12 +373,10 @@ async function registerExpediente(citaId) {
 
 async function updateExpediente(id, updateData) {
     try {
-        const token = localStorage.getItem('authToken');
-        const response = await fetch(`${API_BASE_URL}/expedientes/${id}`, {
+        const response = await fetch(`/api/expedientes/${id}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'X-Auth-Token': token,
             },
             body: JSON.stringify(updateData),
         });
@@ -386,21 +396,17 @@ async function updateExpediente(id, updateData) {
 
 // --- Lógica Principal de Renderizado de la App ---
 
-function renderApp() {
-    const authToken = localStorage.getItem('authToken');
-    const userRole = localStorage.getItem('userRole');
-    const userName = localStorage.getItem('userName');
+async function renderApp() {
+    currentUser = await checkSession();
 
-    if (authToken && userRole && userName) {
-        currentUser = { role: userRole, name: userName };
+    if (currentUser) {
         loginView.classList.add('hidden');
         mainContent.classList.remove('hidden');
-        userInfoSpan.textContent = `Usuario: ${userName} (${userRole.charAt(0).toUpperCase() + userRole.slice(1)})`;
+        userInfoSpan.textContent = `Usuario: ${currentUser.nombre} (${currentUser.rol.charAt(0).toUpperCase() + currentUser.rol.slice(1)})`;
 
         currentDateSpan.textContent = getCurrentDateFormatted();
 
-        // Control de visibilidad de los menús y vistas
-        if (userRole === 'secretario' || userRole === 'administrador') {
+        if (currentUser.role === 'secretario' || currentUser.role === 'administrador') {
             navCitas.classList.remove('hidden');
             renderCitas();
             showView('citasView');
@@ -408,11 +414,11 @@ function renderApp() {
             navCitas.classList.add('hidden');
         }
 
-        if (userRole === 'oficinista' || userRole === 'administrador') {
+        if (currentUser.role === 'oficinista' || currentUser.role === 'administrador') {
             navExpedientes.classList.remove('hidden');
             renderExpedientes();
             // Si el secretario no tiene vista de citas, mostramos expedientes por defecto
-            if (userRole === 'oficinista') {
+            if (currentUser.role === 'oficinista') {
                  showView('expedientesView');
             }
         } else {
@@ -420,7 +426,7 @@ function renderApp() {
         }
 
         // Si el usuario es administrador, puede ver ambas y se muestra citas por defecto
-        if (userRole === 'administrador') {
+        if (currentUser.role === 'administrador') {
             navCitas.classList.remove('hidden');
             navExpedientes.classList.remove('hidden');
             //renderCitas();
