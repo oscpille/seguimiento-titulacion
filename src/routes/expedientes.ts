@@ -8,6 +8,21 @@ import { obtener_nuevas_solicitudes } from "../services/expedienteService";
 export default async function expedientes(fastify: FastifyInstance) {
 
 
+    fastify.get('/api/expedientes', async (req, reply) => {
+        requireLogin(req, reply);
+        const { limit } = req.query as { limit?: number };
+        try {
+            const expedientes = await obtener_expedientes(fastify, limit);
+            reply.send(expedientes);
+        } catch (error) {
+            if (error instanceof Error) {
+                return reply.code(500).send(`Error al obtener los expedientes:${error.message}`);
+            } else {
+                return reply.code(500).send('Error al obtener los expedientes');
+            }
+        }
+    });
+
     // GET /expedientes
     fastify.get('/api/nuevas_solicitudes', async (req, reply) => {
         requireLogin(req, reply);

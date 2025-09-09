@@ -1,4 +1,4 @@
-interface type_cita {
+export interface type_cita {
     id: number;
     fecha: string;
     horario: string;
@@ -11,7 +11,7 @@ interface type_cita {
     observaciones: string;
 }
 
-interface query_citas {
+export interface query_citas {
     id?: number;
     fecha?: string;
     horario?: string;

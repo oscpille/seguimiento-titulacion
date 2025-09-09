@@ -10,9 +10,9 @@ export default async function citas(fastify: FastifyInstance) {
     // GET /citas
     fastify.get('/api/citas', async (req, reply) => {
         requireLogin(req, reply);
-        const limit = req.query as { limit?: number };
+        const { limit, page } = req.query as { limit?: number; page?: number };
         try {
-            const citas = await obtener_citas(fastify, limit);
+            const citas = await obtener_citas(fastify, limit, page);
 
             return reply.send(citas);
         } catch (error) {

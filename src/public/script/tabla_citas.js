@@ -1,3 +1,4 @@
+console.log("tabla_citas.js loaded");
 let citas = []; // Aquí se cargará la respuesta de tu API
 let paginaActual = 1;
 let entradasPorPagina = 10;
@@ -7,8 +8,9 @@ const selectEntradas = document.getElementById('entriesPerPage');
 const paginacion = document.getElementById('paginacion');
 
 async function cargarCitas() {
+    console.log("cargarCitas called");
     try {
-        const res = await fetch(`/api/citas?limit=${entradasPorPagina}&page=${paginaActual}`, {
+        const res = await fetch(`/api/citas`, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json'
@@ -18,6 +20,7 @@ async function cargarCitas() {
             throw new Error(`Error HTTP: ${res.status}`);
         }
         dataCitas = await res.json();
+        console.log(dataCitas);
         renderizarTabla();
         renderizarPaginacion(dataCitas.total.count);
     } catch (error) {
@@ -32,6 +35,7 @@ function renderizarTabla() {
     const fin = inicio + entradasPorPagina;
     const citasPagina = dataCitas.citas.slice(inicio, fin);
 
+    console.log("citasPagina:", citasPagina);
     citasPagina.forEach((cita, index) => {
         const fecha = new Date(cita.fecha + 'T00:00:00'); // Asegurar que se interprete como fecha local
         const dateCitasOptions = {
@@ -41,19 +45,20 @@ function renderizarTabla() {
         };
         const row = document.createElement('tr');
         row.innerHTML = `
-        <td class="border px-2 py-1">${fecha.toLocaleDateString('es-MX', dateCitasOptions)}</td>
-        <td class="border px-2 py-1">${cita.horario}</td>
-        <td class="border px-2 py-1">${cita.numero_cuenta}</td>
-        <td class="border px-2 py-1">${cita.nombre_alumno}</td>
-        <td class="border px-2 py-1">${cita.carrera}</td>
-        <td class="border px-2 py-1 text-center"><input type="checkbox" ${cita.asistio ? 'checked' : ''}></td>
-        <td class="border px-2 py-1"><input type="text" value="${cita.atendido_por}"></td>
-        <td class="border px-2 py-1 text-center"><input type="checkbox" ${cita.recibido ? 'checked' : ''}></td>
-        <td class="border px-2 py-1"><textarea class="border rounded p-1 w-full">${cita.observaciones}</textarea></td>
+        <td class="border px-2 py-1">${cita.Fecha}</td>
+        <td class="border px-2 py-1">${cita.Horario}</td>
+        <td class="border px-2 py-1">${cita["Número de cuenta"]}</td>
+        <td class="border px-2 py-1">${cita["Nombre del alumno"]}</td>
+        <td class="border px-2 py-1">${cita.Carrera}</td>
+        <td class="border px-2 py-1 text-center"><input type="checkbox" ${cita["¿Vino?"] === 'Sí' ? 'checked' : ''}></td>
+        <td class="border px-2 py-1"><input type="text" value="${cita["¿Quién le atendió?"]}"></td>
+        <td class="border px-2 py-1 text-center"><input type="checkbox" ${cita["¿Se recibió?"] === 'Sí' ? 'checked' : ''}></td>
+        <td class="border px-2 py-1"><textarea class="border rounded p-1 w-full">${cita.Observaciones}</textarea></td>
         <td class="border px-2 py-1 text-center">
           <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded" data_id=${cita.id} onclick="guardarCita(${inicio + index})">Guardar</button>
         </td>
       `;
+        console.log("row.innerHTML:", row.innerHTML);
         tablaCitasBody.appendChild(row);
     });
 }
@@ -89,11 +94,11 @@ function guardarCita(indexReal) {
     const observaciones = row.children[8].querySelector('textarea').value;
     const index = row.children[9].querySelector('button').getAttribute('data_id');
     const cita = {
-        ...citas[indexReal],
-        asistio,
-        atentido_por,
-        expediente_recibido,
-        observaciones,
+        asistio: asistio,
+        atentido_por: atentido_por,
+        expediente_recibido: expediente_recibido,
+        observaciones: observaciones,
+        id: index,
     };
 
     fetch(`/api/citas/${index}`, {
@@ -106,5 +111,3 @@ function guardarCita(indexReal) {
         .then(res => res.ok ? alert('Guardado') : alert('Error al guardar'))
         .catch(err => console.error(err));
 }
-
-cargarCitas();
