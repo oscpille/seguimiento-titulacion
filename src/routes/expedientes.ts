@@ -1,46 +1,35 @@
-import { FastifyInstance } from "fastify";
-import { requireRole } from "../utils/auth";
+import { FastifyInstance } from 'fastify';
+import { obtener_expedientes, actualizar_expediente } from "../services/expedienteService";
 import { requireLogin } from "../utils/auth";
-import { obtener_expedientes } from "../services/expedienteService";
-import { obtener_nuevas_solicitudes } from "../services/expedienteService";
-
 
 export default async function expedientes(fastify: FastifyInstance) {
 
-
+    // GET /expedientes
     fastify.get('/api/expedientes', async (req, reply) => {
         requireLogin(req, reply);
-        const { limit } = req.query as { limit?: number };
+        const { limit, page } = req.query as { limit?: number; page?: number };
         try {
-            const expedientes = await obtener_expedientes(fastify, limit);
-            reply.send(expedientes);
+            const expedientes = await obtener_expedientes(fastify, limit, page);
+
+            return reply.send(expedientes);
         } catch (error) {
-            if (error instanceof Error) {
-                return reply.code(500).send(`Error al obtener los expedientes:${error.message}`);
-            } else {
-                return reply.code(500).send('Error al obtener los expedientes');
-            }
+
+            return reply.code(500).send('Error al obtener expedientes');
         }
     });
 
-    // GET /expedientes
-    fastify.get('/api/nuevas_solicitudes', async (req, reply) => {
+    // PUT /expedientes/:id
+    fastify.put('/api/expedientes/:id', async (req, reply) => {
         requireLogin(req, reply);
-        const limit = req.query as { limit?: number };
+        const { id } = req.params as { id: number };
+        const { id_modalidad, responsable, historial, observaciones } = req.body as { id_modalidad: number; responsable: string; historial: string; observaciones: string; };
         try {
-            const nuevas_solicitudes = await obtener_nuevas_solicitudes(fastify);
-            reply.send(nuevas_solicitudes);
+            await actualizar_expediente(fastify, id, id_modalidad, responsable, historial, observaciones);
+            return reply.send({ message: 'Expediente actualizado correctamente' });
         } catch (error) {
-            if (error instanceof Error) {
-                return reply.code(500).send(`Error al obtener las nuevas solicitudes:${error.message}`);
-            } else {
-                return reply.code(500).send('Error al obtener los expedientes');
-
-            }
+            console.error(error);
+            return reply.code(500).send('Error al actualizar el expediente');
         }
     });
-
-    // fastify.post('/api/actualizar_expediente:id', async (req, reply) => {
-
 
 }

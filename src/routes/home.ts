@@ -66,4 +66,15 @@ export default async function homeRoutes(fastify: FastifyInstance) {
     return reply.view(`${user.rol}_views/dashboard.ejs`, { user, title: 'Dashboard', data });
   });
 
+  fastify.get('/observaciones', async (req, reply) => {
+    const user = req.session.user;
+
+    if (!user) {
+      return reply.redirect('/login'); // Redirigir al login si no hay usuario en sesión
+    }
+
+    if (user.rol) return reply.view(`${user.rol}_views/observaciones.ejs`, { user, title: 'Observaciones' });
+
+  });
+
 }

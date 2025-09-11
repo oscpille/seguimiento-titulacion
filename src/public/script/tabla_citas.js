@@ -108,6 +108,17 @@ function guardarCita(indexReal) {
         },
         body: JSON.stringify(cita)
     })
-        .then(res => res.ok ? alert('Guardado') : alert('Error al guardar'))
+        .then(res => {
+            if (res.ok) {
+                alert('Guardado');
+                location.reload();
+            } else {
+                alert('Error al guardar');
+            }
+        })
         .catch(err => console.error(err));
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    cargarCitas();
+});
