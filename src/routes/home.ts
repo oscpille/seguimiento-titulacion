@@ -2,9 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { requireLogin, requireRole } from '../utils/auth';
 import { error } from 'console';
 import { title } from 'process';
-import {estadisticasTitulacion} from '../services/estadisticasService';
-
-
+import { estadisticasTitulacion } from '../services/estadisticasService';
 
 export default async function homeRoutes(fastify: FastifyInstance) {
 
@@ -77,4 +75,13 @@ export default async function homeRoutes(fastify: FastifyInstance) {
 
   });
 
+  fastify.get('/historial', async (req, reply) => {
+    const user = req.session.user;
+
+    if (!user) {
+      return reply.redirect('/login'); // Redirigir al login si no hay usuario en sesión
+    }
+
+    if (user.rol) return reply.view(`${user.rol}_views/historial.ejs`, { user, title: 'Historial de Expedientes' });
+  });
 }

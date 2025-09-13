@@ -1,0 +1,132 @@
+-- ============================================
+-- TABLAS BASE
+-- ============================================
+
+CREATE TABLE carreras (
+    clave_carrera CHAR(5) PRIMARY KEY,
+    nombre        VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE alumnos (
+    id_alumno       CHAR(9) PRIMARY KEY,
+    nombre          VARCHAR(100) NOT NULL,
+    apellido_paterno VARCHAR(100),
+    apellido_materno VARCHAR(100),
+    clave_carrera   CHAR(5) REFERENCES carreras(clave_carrera)
+);
+
+CREATE TABLE usuarios (
+    id_usuario      SERIAL PRIMARY KEY,
+    nombre          VARCHAR(100) NOT NULL,
+    apellido_paterno VARCHAR(100),
+    apellido_materno VARCHAR(100),
+    turno           CHAR(1) CHECK (turno IN ('M','V')),
+    usuario         VARCHAR(20),
+    password        VARCHAR(100) NOT NULL,
+    rol             VARCHAR(30)
+);
+
+CREATE TABLE modalidades (
+    id_modalidad SERIAL PRIMARY KEY,
+    nombre       VARCHAR(255) NOT NULL,
+    tipo         VARCHAR(255)
+);
+
+-- ============================================
+-- CITAS
+-- ============================================
+
+CREATE TABLE citas (
+    id_cita             SERIAL PRIMARY KEY,
+    fecha_hora          TIMESTAMP NOT NULL,
+    id_alumno           CHAR(9) REFERENCES alumnos(id_alumno),
+    id_receptor         INT REFERENCES usuarios(id_usuario),
+    asistio             BOOLEAN,
+    documentos_recibidos BOOLEAN
+);
+
+-- ============================================
+-- EXPEDIENTES
+-- ============================================
+
+CREATE TABLE expedientes (
+    id_expediente  SERIAL PRIMARY KEY,
+    id_alumno      CHAR(9) REFERENCES alumnos(id_alumno),
+    id_modalidad   INT REFERENCES modalidades(id_modalidad),
+    id_responsable INT REFERENCES usuarios(id_usuario),
+    id_cita        INT REFERENCES citas(id_cita),
+    estatus        VARCHAR(50),
+    fecha_inicio   TIMESTAMP,
+    fecha_examen   TIMESTAMP,
+    recepcion_acta TIMESTAMP,
+    envio_acta     TIMESTAMP
+);
+
+-- ============================================
+-- HISTORIAL / BITÁCORA MEJORADA
+-- ============================================
+
+CREATE TABLE historial_expedientes (
+    id_historial      SERIAL PRIMARY KEY,
+    id_alumno         CHAR(9) REFERENCES alumnos(id_alumno),
+    id_expediente     INT REFERENCES expedientes(id_expediente),
+    id_usuario_accion INT REFERENCES usuarios(id_usuario),      -- quién hizo el cambio
+    fecha_hora        TIMESTAMP NOT NULL DEFAULT NOW(),
+    accion            VARCHAR(50) NOT NULL,                     -- INSERT, UPDATE, DELETE, OBSERVACION, etc.
+    campo_afectado    VARCHAR(100),                             -- nombre de la columna que cambió
+    valor_anterior    TEXT,
+    valor_nuevo       TEXT,
+    comentario        TEXT                                       -- detalle libre
+);
+
+-- ============================================
+-- OBSERVACIONES
+-- ============================================
+
+CREATE TABLE observaciones (
+    id_observacion SERIAL PRIMARY KEY,
+    id_expediente  INT REFERENCES expedientes(id_expediente),
+    id_cita        INT REFERENCES citas(id_cita),
+    fecha_hora     TIMESTAMP NOT NULL,
+    tipo           VARCHAR(100),
+    detalle        TEXT,
+    atendido       BOOLEAN
+);
+
+-- ============================================
+-- TRIGGER PARA LOG DE CAMBIO DE ESTATUS
+-- ============================================
+-- Este ejemplo registra automáticamente los cambios
+-- en la columna estatus de expedientes.
+
+CREATE OR REPLACE FUNCTION log_expediente_estatus()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.estatus IS DISTINCT FROM OLD.estatus THEN
+        INSERT INTO historial_expedientes
+            (id_alumno,
+             id_expediente,
+             id_usuario_accion,
+             accion,
+             campo_afectado,
+             valor_anterior,
+             valor_nuevo,
+             comentario)
+        VALUES
+            (OLD.id_alumno,
+             OLD.id_expediente,
+             current_setting('app.current_user_id', true)::INT,
+             'UPDATE',
+             'estatus',
+             OLD.estatus,
+             NEW.estatus,
+             'Cambio de estatus del expediente');
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_expediente_estatus
+AFTER UPDATE ON expedientes
+FOR EACH ROW
+EXECUTE FUNCTION log_expediente_estatus();

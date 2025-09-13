@@ -9,46 +9,44 @@ export async function obtener_expedientes(
     const offset = (page - 1) * limit;
     const expedientes = await fastify.pg.query(
       `SELECT
-        ur.turno AS turno_escolar,
-        a.id_alumno AS cuenta,
-        CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', a.apellido_materno) AS nombre_completo,
-        car.nombre AS carrera,
-        m.tipo AS modalidad_tipo,
-        m.nombre AS modalidad_nombre,
-        e.estatus AS opcion_titulacion,
-        CONCAT(ur.nombre, ' ', ur.apellido_paterno) AS responsable,
-        STRING_AGG(
-            he.fecha_hora || ' - ' || he.accion || ' - ' || COALESCE(he.campo_afectado,'') || ' ' || COALESCE(he.valor_anterior,'') || '->' || COALESCE(he.valor_nuevo,'') || ' (' || COALESCE(he.comentario,'') || ')',
-            '; ' ORDER BY he.fecha_hora
-        ) AS historial,
-        STRING_AGG(
-            o.fecha_hora || ': ' || COALESCE(o.detalle,''),
-            '; ' ORDER BY o.fecha_hora
-        ) AS observaciones,
-        COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos
-    FROM expedientes e
-    JOIN alumnos a ON e.id_alumno = a.id_alumno
-    JOIN carreras car ON a.clave_carrera = car.clave_carrera
-    JOIN modalidades m ON e.id_modalidad = m.id_modalidad
-    JOIN usuarios ur ON e.id_responsable = ur.id_usuario
-    LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
-    LEFT JOIN observaciones o ON e.id_expediente = o.id_expediente
-    GROUP BY
-        e.id_expediente,
-        ur.turno,
-        a.id_alumno,
-        a.nombre,
-        a.apellido_paterno,
-        a.apellido_materno,
-        car.nombre,
-        m.tipo,
-        m.nombre,
-        e.estatus,
-        ur.nombre,
-        ur.apellido_paterno,
-        e.fecha_inicio
-    ORDER BY a.id_alumno
-    LIMIT $1 OFFSET $2`,
+    u.turno AS turno_escolar,
+    a.id_alumno AS cuenta,
+    CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', a.apellido_materno) AS nombre_completo,
+    car.nombre AS carrera,
+    m.nombre AS modalidad,
+    e.estatus AS opcion_titulacion,
+    CONCAT(ur.nombre, ' ', ur.apellido_paterno) AS responsable,
+    -- Historial concatenado de cada expediente
+    STRING_AGG(
+        he.fecha_hora || ' - ' || he.accion || ' - ' || COALESCE(he.campo_afectado,'') || ' ' || COALESCE(he.valor_anterior,'') || '->' || COALESCE(he.valor_nuevo,'') || ' (' || COALESCE(he.comentario,'') || ')',
+        '; ' ORDER BY he.fecha_hora
+    ) AS historial,
+    -- Días transcurridos desde inicio del expediente hasta hoy
+    COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos
+FROM expedientes e
+JOIN alumnos a ON e.id_alumno = a.id_alumno
+JOIN carreras car ON a.clave_carrera = car.clave_carrera
+JOIN modalidades m ON e.id_modalidad = m.id_modalidad
+JOIN usuarios ur ON e.id_responsable = ur.id_usuario
+LEFT JOIN usuarios u ON e.id_responsable = u.id_usuario  -- Para mostrar turno
+LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
+JOIN citas c ON e.id_cita = c.id_cita
+WHERE c.asistio = TRUE
+  AND c.documentos_recibidos = TRUE
+GROUP BY
+    u.turno,
+    a.id_alumno,
+    a.nombre,
+    a.apellido_paterno,
+    a.apellido_materno,
+    car.nombre,
+    m.nombre,
+    e.estatus,
+    ur.nombre,
+    ur.apellido_paterno,
+    e.fecha_inicio
+ORDER BY a.id_alumno
+LIMIT $1 OFFSET $2`,
       [limit, offset]
     );
 
@@ -88,24 +86,58 @@ export async function obtener_nuevas_solicitudes(
   fastify: FastifyInstance
 ): Promise<{ solicitudes: any; total: any }> {
   try {
-    const solicitudes = await fastify.pg.query(
-      `SELECT * 
-       FROM citas
-       WHERE asistio IS TRUE 
-         AND documentos_recibidos IS TRUE
-       ORDER BY fecha_hora`
+    // Una "Nueva Solicitud" es un expediente que aún no tiene modalidad o responsable asignado.
+    // Esta consulta es similar a obtener_expedientes pero filtrada para estos casos.
+    const solicitudesResult = await fastify.pg.query(
+      `SELECT
+        e.id_expediente,
+        a.id_alumno AS cuenta,
+        CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
+        car.nombre AS carrera,
+        COALESCE(m.nombre, 'No asignada') AS modalidad,
+        COALESCE(e.estatus, 'Inicio de trámite') AS opcion_titulacion,
+        COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
+        -- Historial concatenado
+        STRING_AGG(
+            he.fecha_hora::text || ' - ' || he.accion,
+            '; ' ORDER BY he.fecha_hora
+        ) AS historial,
+        -- Días transcurridos
+        COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
+        a.id_alumno -- Se necesita para el botón de observaciones
+    FROM expedientes e
+    JOIN alumnos a ON e.id_alumno = a.id_alumno
+    JOIN carreras car ON a.clave_carrera = car.clave_carrera
+    LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
+    LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
+    LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
+    JOIN citas c ON e.id_cita = c.id_cita
+    WHERE c.asistio = TRUE AND c.documentos_recibidos = TRUE
+    GROUP BY
+        e.id_expediente,
+        a.id_alumno,
+        nombre_completo,
+        car.nombre,
+        m.nombre,
+        e.estatus,
+        responsable,
+        e.fecha_inicio,
+        c.asistio,
+        c.documentos_recibidos
+    ORDER BY e.fecha_inicio DESC`
     );
 
     const total = await fastify.pg.query(
       `SELECT COUNT(*) AS count
-       FROM citas
-       WHERE asistio IS TRUE
-         AND documentos_recibidos IS TRUE`
+       FROM expedientes e
+       JOIN citas c ON e.id_cita = c.id_cita
+       WHERE c.asistio = TRUE AND c.documentos_recibidos = TRUE`
     );
 
-    return { solicitudes: solicitudes.rows, total: total.rows[0].count };
+    return { solicitudes: solicitudesResult.rows, total: total.rows[0].count };
   } catch (error) {
     console.error(error);
     throw new Error("Error al obtener las nuevas solicitudes");
   }
 }
+

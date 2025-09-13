@@ -16,14 +16,27 @@
     <span>entradas por página</span>
   </div>
         <!-- Contenedor de la tabla -->
-        <div class="bg-white shadow-md rounded-lg p-6">
-            <div class="overflow-x-auto">
-                <%- include('../partials/tabla_expedientes') %>
-            </div>
+        <div class="bg-white shadow-md rounded-lg p-6 overflow-x-auto">
+            <table class="min-w-full bg-white">
+                <thead class="bg-gray-800 text-white">
+                    <tr>
+                        <th class="py-2 px-4 text-left">Cuenta</th>
+                        <th class="py-2 px-4 text-left">Nombre Completo</th>
+                        <th class="py-2 px-4 text-left">Carrera</th>
+                        <th class="py-2 px-4 text-left">Modalidad</th>
+                        <th class="py-2 px-4 text-left">Opción de Titulación</th>
+                        <th class="py-2 px-4 text-left">Responsable</th>
+                        <th class="py-2 px-4 text-left">Historial</th>
+                        <th class="py-2 px-4 text-center">Observaciones</th>
+                        <th class="py-2 px-4 text-center">Días Transcurridos</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaNuevasSolicitudesBody">
+                    <!-- Las filas se insertarán aquí dinámicamente -->
+                </tbody>
+            </table>
         </div>
     </div>
 </main>
 
-
-<%- scripts=`<script src="/public/script/tabla_expedientes.js">
-    </script>` -%>
+<%- scripts=`<script src="/public/script/tabla_nuevas_solicitudes.js"></script>` -%>

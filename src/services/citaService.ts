@@ -76,34 +76,36 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: {id: numbe
       throw new Error('Cita no encontrada');
     }
 
-    if (asistio && documentos_recibidos) {
+    if (observaciones) {
+      let id_expediente = null;
+
       const citaResult = await fastify.pg.query(
         `SELECT id_alumno FROM citas WHERE id_cita = $1`,
         [id]
       );
       const id_alumno = citaResult.rows[0].id_alumno;
-
-      const expedienteResult = await fastify.pg.query(
+      
+      let expedienteResult = await fastify.pg.query(
         `SELECT id_expediente FROM expedientes WHERE id_alumno = $1`,
         [id_alumno]
       );
 
-      if (expedienteResult.rowCount === 0) {
+      if (expedienteResult.rowCount > 0) {
+        id_expediente = expedienteResult.rows[0].id_expediente;
+      }
+      
+      if (asistio && documentos_recibidos && expedienteResult.rowCount === 0) {
         // Create a new expediente only if one doesn't exist for this student
-        await fastify.pg.query(
-          `INSERT INTO expedientes (id_alumno, id_cita, fecha_inicio, id_modalidad) VALUES ($1, $2, NOW(), 1) ON CONFLICT (id_cita) DO NOTHING`,
+        const newExpedienteResult = await fastify.pg.query(
+          `INSERT INTO expedientes (id_alumno, id_cita, fecha_inicio, id_modalidad) VALUES ($1, $2, NOW(), NULL) RETURNING id_expediente`,
           [id_alumno, id]
         );
+        id_expediente = newExpedienteResult.rows[0].id_expediente;
       }
-    }
-
-    // Solo insertar si hay texto en las observaciones
-    if (observaciones && observaciones.trim() !== '') {
-      // Primero borramos para evitar duplicados, luego insertamos la nueva.
-      await fastify.pg.query(`DELETE FROM observaciones WHERE id_cita = $1`, [id]);
+      
       await fastify.pg.query(
-        `INSERT INTO observaciones (id_cita, fecha_hora, tipo, detalle, atendido) VALUES ($1, NOW(), 'general', $2, false)`,
-        [id, observaciones]
+        `INSERT INTO observaciones (id_cita, id_expediente, fecha_hora, tipo, detalle, atendido) VALUES ($1, $2, NOW(), $3, $4, $5)`,
+        [id, id_expediente, 'general', observaciones, false]
       );
     }
 

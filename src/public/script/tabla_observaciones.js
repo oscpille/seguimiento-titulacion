@@ -3,25 +3,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchAlumnoInput = document.getElementById('searchAlumno');
     const tablaObservacionesBody = document.getElementById('tablaObservacionesBody');
 
-    searchButton.addEventListener('click', async () => {
+    async function buscarObservaciones() {
         const idAlumno = searchAlumnoInput.value;
         if (!idAlumno) {
             alert('Por favor, ingrese un número de cuenta.');
             return;
         }
-
         try {
             const res = await fetch(`/api/observaciones/${idAlumno}`);
             if (!res.ok) {
                 throw new Error(`Error HTTP: ${res.status}`);
             }
             const observaciones = await res.json();
-            renderizarTabla(observaciones);
+            renderizarTabla(observaciones, idAlumno);
         } catch (error) {
             console.error('Error al cargar observaciones:', error);
             tablaObservacionesBody.innerHTML = `<tr><td colspan="5" class="text-center text-red-500">Error al cargar las observaciones.</td></tr>`;
         }
-    });
+    }
+
+    searchButton.addEventListener('click', buscarObservaciones);
+
+    // Para autocompletar desde la URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const idAlumnoFromUrl = urlParams.get('id_alumno');
+    if (idAlumnoFromUrl) {
+        searchAlumnoInput.value = idAlumnoFromUrl;
+        buscarObservaciones();
+    }
 
     function renderizarTabla(observaciones) {
         tablaObservacionesBody.innerHTML = '';

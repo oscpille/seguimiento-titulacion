@@ -1,5 +1,5 @@
 import { FastifyInstance } from 'fastify';
-import { obtener_expedientes, actualizar_expediente } from "../services/expedienteService";
+import { obtener_expedientes, actualizar_expediente, obtener_nuevas_solicitudes } from "../services/expedienteService";
 import { requireLogin } from "../utils/auth";
 
 export default async function expedientes(fastify: FastifyInstance) {
@@ -32,4 +32,15 @@ export default async function expedientes(fastify: FastifyInstance) {
         }
     });
 
+    // GET /api/expedientes/nuevas_solicitudes
+    fastify.get('/api/expedientes/nuevas_solicitudes', async (req, reply) => {
+        requireLogin(req, reply);
+        try {
+            const solicitudes = await obtener_nuevas_solicitudes(fastify);
+            return reply.send(solicitudes);
+        } catch (error) {
+            console.error(error);
+            return reply.code(500).send('Error al obtener nuevas solicitudes');
+        }
+    });
 }
