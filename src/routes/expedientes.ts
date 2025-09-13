@@ -1,5 +1,5 @@
 import { FastifyInstance } from 'fastify';
-import { obtener_expedientes, actualizar_expediente, obtener_nuevas_solicitudes } from "../services/expedienteService";
+import { obtener_expedientes, actualizar_expediente, obtener_nuevas_solicitudes, agregar_observacion_expediente } from "../services/expedienteService";
 import { requireLogin } from "../utils/auth";
 
 export default async function expedientes(fastify: FastifyInstance) {
@@ -41,6 +41,34 @@ export default async function expedientes(fastify: FastifyInstance) {
         } catch (error) {
             console.error(error);
             return reply.code(500).send('Error al obtener nuevas solicitudes');
+        }
+    });
+
+    // POST /api/expedientes/:id/observacion - RUTA FALTANTE
+    fastify.post('/api/expedientes/:id/observacion', async (req, reply) => {
+        requireLogin(req, reply);
+        const { id } = req.params as { id: string };
+        const { comentario } = req.body as { comentario: string };
+        const user = req.session.user;
+
+        if (!comentario || !comentario.trim()) {
+            return reply.code(400).send({ message: 'El comentario no puede estar vacío.' });
+        }
+
+        if (!user) {
+            return reply.code(401).send({ message: 'No autorizado. Inicie sesión para continuar.' });
+        }
+
+        try {
+            const result = await agregar_observacion_expediente(fastify, parseInt(id, 10), comentario, user.id);
+            if (result.rowCount > 0) {
+                return reply.code(201).send({ message: 'Observación guardada correctamente.', observacion: result.rows[0] });
+            } else {
+                return reply.code(500).send({ message: 'Error: La observación no pudo ser guardada.' });
+            }
+        } catch (error) {
+            console.error('Error al guardar la observación:', error);
+            return reply.code(500).send({ message: 'Error interno del servidor al guardar la observación.' });
         }
     });
 }

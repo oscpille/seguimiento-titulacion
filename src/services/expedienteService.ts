@@ -82,6 +82,23 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
   }
 }
 
+export async function agregar_observacion_expediente(fastify: FastifyInstance, id_expediente: number, comentario: string, id_usuario: number): Promise<any> {
+  try {
+    const result = await fastify.pg.query(
+      `INSERT INTO historial_expedientes (id_expediente, accion, comentario, id_usuario_accion)
+       VALUES ($1, 'Observación', $2, $3)
+       RETURNING id_historial`,
+      [id_expediente, comentario, id_usuario]
+    );
+    console.log('Insert result:', result);
+    return result;
+  } catch (error) {
+    console.error("Error al agregar observación al expediente:", error);
+    throw new Error("Error al agregar observación al expediente");
+  }
+}
+
+
 export async function obtener_nuevas_solicitudes(
   fastify: FastifyInstance
 ): Promise<{ solicitudes: any; total: any }> {
@@ -93,7 +110,7 @@ export async function obtener_nuevas_solicitudes(
         e.id_expediente,
         a.id_alumno AS cuenta,
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
-        car.nombre AS carrera,
+        CONCAT(car.clave_carrera, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'No asignada') AS modalidad,
         COALESCE(e.estatus, 'Inicio de trámite') AS opcion_titulacion,
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
@@ -117,6 +134,7 @@ export async function obtener_nuevas_solicitudes(
         e.id_expediente,
         a.id_alumno,
         nombre_completo,
+        car.clave_carrera,
         car.nombre,
         m.nombre,
         e.estatus,
@@ -140,4 +158,3 @@ export async function obtener_nuevas_solicitudes(
     throw new Error("Error al obtener las nuevas solicitudes");
   }
 }
-

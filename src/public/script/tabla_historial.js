@@ -1,55 +1,75 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const tablaHistorialBody = document.getElementById('tablaHistorialBody');
     const searchButton = document.getElementById('searchButton');
     const searchAlumnoInput = document.getElementById('searchAlumno');
-    const tablaObservacionesBody = document.getElementById('tablaObservacionesBody');
 
-    async function buscarObservaciones() {
-        const idAlumno = searchAlumnoInput.value;
-        if (!idAlumno) {
-            alert('Por favor, ingrese un número de cuenta.');
-            return;
-        }
+    async function cargarHistorial(idAlumno = '') {
         try {
-            const res = await fetch(`/api/observaciones/${idAlumno}`);
+            let url = `/api/historial`;
+            if (idAlumno) {
+                url += `?id_alumno=${idAlumno}`;
+            }
+            const res = await fetch(url);
             if (!res.ok) {
+                // Si no se encuentra el alumno, mostrar tabla vacía en lugar de error.
+                if (res.status === 404 && idAlumno) {
+                    renderizarTabla([]);
+                    return;
+                }
                 throw new Error(`Error HTTP: ${res.status}`);
             }
-            const observaciones = await res.json();
-            renderizarTabla(observaciones, idAlumno);
+            const historial = await res.json();
+            renderizarTabla(historial);
         } catch (error) {
-            console.error('Error al cargar observaciones:', error);
-            tablaObservacionesBody.innerHTML = `<tr><td colspan="5" class="text-center text-red-500">Error al cargar las observaciones.</td></tr>`;
+            console.error('Error al cargar el historial:', error);
+            tablaHistorialBody.innerHTML = `<tr><td colspan="10" class="text-center text-red-500">Error al cargar el historial.</td></tr>`;
         }
     }
 
-    searchButton.addEventListener('click', buscarObservaciones);
+    function renderizarTabla(historial) {
+        tablaHistorialBody.innerHTML = '';
 
-    // Para autocompletar desde la URL
+        if (historial.length === 0) {
+            tablaHistorialBody.innerHTML = `<tr><td colspan="10" class="text-center">No se encontraron movimientos en el historial.</td></tr>`;
+            return;
+        }
+
+        historial.forEach(item => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="border px-2 py-1">${item.fecha_movimiento}</td>
+                <td class="border px-2 py-1">${item.nombre_alumno} (${item.numero_cuenta})</td>
+                <td class="border px-2 py-1">${item.carrera}</td>
+                <td class="border px-2 py-1">${item.forma_titulacion}</td>
+                <td class="border px-2 py-1">${item.modalidad}</td>
+                <td class="border px-2 py-1">${item.accion}</td>
+                <td class="border px-2 py-1">${item.campo_afectado ? `${item.campo_afectado}: ${item.valor_anterior || 'N/A'} -> ${item.valor_nuevo || 'N/A'}` : 'N/A'}</td>
+                <td class="border px-2 py-1">${item.comentario || ''}</td>
+                <td class="border px-2 py-1">${item.responsable}</td>
+                <td class="border px-2 py-1">${item.estatus_expediente}</td>
+            `;
+            tablaHistorialBody.appendChild(row);
+        });
+    }
+
+    searchButton.addEventListener('click', () => {
+        const idAlumno = searchAlumnoInput.value.trim();
+        cargarHistorial(idAlumno);
+    });
+
+    searchAlumnoInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            searchButton.click();
+        }
+    });
+
+    // Para autocompletar desde la URL al cargar la página
     const urlParams = new URLSearchParams(window.location.search);
     const idAlumnoFromUrl = urlParams.get('id_alumno');
     if (idAlumnoFromUrl) {
         searchAlumnoInput.value = idAlumnoFromUrl;
-        buscarObservaciones();
-    }
-
-    function renderizarTabla(observaciones) {
-        tablaObservacionesBody.innerHTML = '';
-
-        if (observaciones.length === 0) {
-            tablaObservacionesBody.innerHTML = `<tr><td colspan="5" class="text-center">No se encontraron observaciones para este alumno.</td></tr>`;
-            return;
-        }
-
-        observaciones.forEach(obs => {
-            const row = document.createElement('tr');
-            row.innerHTML = `
-                <td class="border px-2 py-1">${obs.fecha}</td>
-                <td class="border px-2 py-1">${obs.hora}</td>
-                <td class="border px-2 py-1">${obs.tipo}</td>
-                <td class="border px-2 py-1">${obs.detalle}</td>
-                <td class="border px-2 py-1">${obs.atendido ? 'Sí' : 'No'}</td>
-            `;
-            tablaObservacionesBody.appendChild(row);
-        });
+        cargarHistorial(idAlumnoFromUrl);
+    } else {
+        cargarHistorial();
     }
 });

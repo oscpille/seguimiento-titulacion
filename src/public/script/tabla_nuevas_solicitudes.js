@@ -40,11 +40,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="border px-2 py-1">${solicitud.modalidad}</td>
                 <td class="border px-2 py-1">${solicitud.opcion_titulacion}</td>
                 <td class="border px-2 py-1">${solicitud.responsable}</td>
-                <td class="border px-2 py-1">${solicitud.historial || 'Sin historial'}</td>
+                <td class="border px-2 py-1">
+                    <textarea class="w-full p-1 border rounded observacion-input" rows="2" placeholder="Añadir observación..."></textarea>
+                </td>
                 <td class="border px-2 py-1 text-center">
                     <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded ver-observaciones-btn" data-id-alumno="${solicitud.cuenta}">Ver Observaciones</button>
                 </td>
-                <td class="border px-2 py-1 text-center">${solicitud.dias_transcurridos}</td>
+                <td class="border px-2 py-1 text-center">${solicitud.dias_transcurridos} días</td>
+                <td class="border px-2 py-1 text-center">
+                    <button class="bg-green-500 hover:bg-green-600 text-white px-2 py-1 rounded guardar-cambios-btn" data-id-expediente="${solicitud.id_expediente}">Guardar</button>
+                </td>
             `;
             tablaSolicitudesBody.appendChild(row);
         });
@@ -55,6 +60,40 @@ document.addEventListener('DOMContentLoaded', () => {
                 const idAlumno = e.target.getAttribute('data-id-alumno');
                 // Redirigir a la página de observaciones con la cuenta del alumno como parámetro
                 window.location.href = `/observaciones?id_alumno=${idAlumno}`;
+            });
+        });
+
+        // Añadir event listeners a los botones de guardar
+        document.querySelectorAll('.guardar-cambios-btn').forEach(button => {
+            button.addEventListener('click', async (e) => {
+                const idExpediente = e.target.getAttribute('data-id-expediente');
+                const row = e.target.closest('tr');
+                const observacion = row.querySelector('.observacion-input').value;
+
+                if (!observacion.trim()) {
+                    alert('Por favor, ingrese una observación antes de guardar.');
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`/api/expedientes/${idExpediente}/observacion`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ comentario: observacion }),
+                    });
+
+                    if (!res.ok) {
+                        throw new Error('Error al guardar la observación.');
+                    }
+
+                    alert('Observación guardada correctamente.');
+                    location.reload(); // Recargar la página para ver los cambios
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('No se pudo guardar la observación.');
+                }
             });
         });
     }

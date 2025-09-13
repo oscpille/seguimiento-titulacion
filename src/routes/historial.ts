@@ -1,17 +1,16 @@
 import { FastifyInstance } from 'fastify';
-import { obtener_observaciones } from "../services/observacionService";
+import { obtener_historial } from "../services/historialService";
 import { requireLogin } from "../utils/auth";
 
-export default async function observaciones(fastify: FastifyInstance) {
+export default async function historial(fastify: FastifyInstance) {
 
-    fastify.get('/api/observaciones/:id_alumno', async (req, reply) => {
+    fastify.get('/api/historial', async (req, reply) => {
         requireLogin(req, reply);
-        const { id_alumno } = req.params as { id_alumno: string };
         try {
-            const observaciones = await obtener_observaciones(fastify, id_alumno);
-            return reply.send(observaciones);
+            const historial = await obtener_historial(fastify);
+            return reply.send(historial);
         } catch (error) {
-            return reply.code(500).send('Error al obtener observaciones');
+            return reply.code(500).send('Error al obtener el historial');
         }
     });
 

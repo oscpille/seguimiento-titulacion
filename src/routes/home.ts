@@ -3,6 +3,7 @@ import { requireLogin, requireRole } from '../utils/auth';
 import { error } from 'console';
 import { title } from 'process';
 import { estadisticasTitulacion } from '../services/estadisticasService';
+import { obtener_historial } from '../services/historialService';
 
 export default async function homeRoutes(fastify: FastifyInstance) {
 
@@ -83,5 +84,17 @@ export default async function homeRoutes(fastify: FastifyInstance) {
     }
 
     if (user.rol) return reply.view(`${user.rol}_views/historial.ejs`, { user, title: 'Historial de Expedientes' });
+  });
+
+  // RUTA DE API PARA EL HISTORIAL
+  fastify.get('/api/historial', async (req, reply) => {
+    requireLogin(req, reply);
+    const { id_alumno } = req.query as { id_alumno?: string };
+    try {
+        const historial = await obtener_historial(fastify, id_alumno);
+        return reply.send(historial);
+    } catch (error) {
+        return reply.code(500).send('Error al obtener el historial');
+    }
   });
 }

@@ -1,24 +1,43 @@
 import { FastifyInstance } from "fastify";
 
-export async function obtener_observaciones(fastify: FastifyInstance, id_alumno: string): Promise<any> {
+export async function obtener_historial(fastify: FastifyInstance, id_alumno?: string): Promise<any> {
   try {
-    const result = await fastify.pg.query(
-      `SELECT 
-        to_char(o.fecha_hora, 'YYYY-MM-DD') AS fecha,
-        to_char(o.fecha_hora, 'HH24:MI') AS hora,
-        o.tipo,
-        o.detalle,
-        o.atendido
-      FROM observaciones o
-      LEFT JOIN citas c ON o.id_cita = c.id_cita
-      LEFT JOIN expedientes e ON o.id_expediente = e.id_expediente
-      WHERE c.id_alumno = $1 OR e.id_alumno = $1
-      ORDER BY o.fecha_hora DESC`,
-      [id_alumno]
-    );
+    let query = `SELECT
+          to_char(he.fecha_hora, 'YYYY-MM-DD HH24:MI:SS') AS fecha_movimiento,
+          he.accion,
+          he.campo_afectado,
+          he.valor_anterior,
+          he.valor_nuevo,
+          he.comentario,
+          a.id_alumno AS numero_cuenta,
+          CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', a.apellido_materno) AS nombre_alumno,
+          car.nombre AS carrera,
+          m.nombre AS modalidad,
+          m.tipo   AS forma_titulacion,
+          e.estatus AS estatus_expediente,
+          CONCAT(u.nombre, ' ', u.apellido_paterno, ' ', COALESCE(u.apellido_materno,'')) AS responsable
+      FROM historial_expedientes he
+      JOIN expedientes e ON he.id_expediente = e.id_expediente
+      JOIN alumnos a     ON e.id_alumno = a.id_alumno
+      JOIN carreras car  ON a.clave_carrera = car.clave_carrera
+      JOIN modalidades m ON e.id_modalidad = m.id_modalidad
+      JOIN usuarios u    ON e.id_responsable = u.id_usuario
+    `;
+
+    const params: string[] = [];
+
+    if (id_alumno) {
+      query += ` WHERE a.id_alumno = $1`;
+      params.push(id_alumno);
+    }
+
+    query += ` ORDER BY he.fecha_hora ASC;`;
+
+    const result = await fastify.pg.query(query, params);
     return result.rows;
+
   } catch (error) {
-    console.error("Error al obtener observaciones:", error);
-    throw new Error("Error al obtener observaciones");
+    console.error("Error al obtener el historial:", error);
+    throw new Error("Error al obtener el historial");
   }
 }
