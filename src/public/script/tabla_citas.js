@@ -55,10 +55,9 @@ function renderizarTabla() {
         <td class="border px-2 py-1 text-center"><input type="checkbox" ${cita["¿Se recibió?"] === 'Sí' ? 'checked' : ''}></td>
         <td class="border px-2 py-1"><textarea class="border rounded p-1 w-full">${cita.Observaciones}</textarea></td>
         <td class="border px-2 py-1 text-center">
-          <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded" data_id=${cita.id} onclick="guardarCita(${inicio + index})">Guardar</button>
+          <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded" data-id="${cita.id}" onclick="guardarCita(this)">Guardar</button>
         </td>
       `;
-        console.log("row.innerHTML:", row.innerHTML);
         tablaCitasBody.appendChild(row);
     });
 }
@@ -86,22 +85,22 @@ selectEntradas.addEventListener('change', () => {
     cargarCitas();
 });
 
-function guardarCita(indexReal) {
-    const row = tablaCitasBody.children[indexReal % entradasPorPagina];
+function guardarCita(button) {
+    const row = button.closest('tr');
     const asistio = row.children[5].querySelector('input').checked;
     const atentido_por = row.children[6].querySelector('input').value;
-    const expediente_recibido = row.children[7].querySelector('input').checked;
+    const documentos_recibidos = row.children[7].querySelector('input').checked;
     const observaciones = row.children[8].querySelector('textarea').value;
-    const index = row.children[9].querySelector('button').getAttribute('data_id');
+    const idCita = button.getAttribute('data-id');
     const cita = {
         asistio: asistio,
         atentido_por: atentido_por,
-        expediente_recibido: expediente_recibido,
+        documentos_recibidos: documentos_recibidos,
         observaciones: observaciones,
-        id: index,
+        // El id ya no es necesario en el cuerpo, se envía en la URL
     };
 
-    fetch(`/api/citas/${index}`, {
+    fetch(`/api/citas/${idCita}`, {
         method: 'PUT',
         headers: {
             'Content-Type': 'application/json'

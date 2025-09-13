@@ -1,26 +1,16 @@
-export interface type_cita {
-    id: number;
-    fecha: string;
-    horario: string;
-    numero_cuenta: string;
-    nombre: string;
-    carrera: string;
-    asistio: boolean;
-    atentido_por: string;
-    expediente_recibido: boolean;
-    observaciones: string;
+export interface Cita {
+    id_cita: number;
+    fecha_hora: Date;
+    id_alumno: string;
+    id_receptor: number;
+    asistio?: boolean;
+    documentos_recibidos?: boolean;
 }
 
-export interface query_citas {
-    id?: number;
-    fecha?: string;
-    horario?: string;
-    numero_cuenta?: string;
-    nombre?: string;
-    carrera?: string;
+export interface NewCita {
+    fecha_hora: Date;
+    id_alumno: string;
+    id_receptor: number;
     asistio?: boolean;
-    atentido_por?: string;
-    expediente_recibido?: boolean;
-    observaciones?: string;
-    limit?: number;
+    documentos_recibidos?: boolean;
 }

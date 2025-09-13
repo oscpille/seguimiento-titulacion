@@ -10,8 +10,9 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
         o.detalle,
         o.atendido
       FROM observaciones o
-      JOIN citas c ON o.id_cita = c.id_cita
-      WHERE c.id_alumno = $1
+      LEFT JOIN citas c ON o.id_cita = c.id_cita
+      LEFT JOIN expedientes e ON o.id_expediente = e.id_expediente
+      WHERE c.id_alumno = $1 OR e.id_alumno = $1
       ORDER BY o.fecha_hora DESC`,
       [id_alumno]
     );

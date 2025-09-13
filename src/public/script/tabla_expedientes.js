@@ -13,10 +13,10 @@ async function cargarModalidades() {
         const modalidades = await res.json();
         
         modalidades.forEach(m => {
-            if (!modalidadesData[m.descripcion]) {
-                modalidadesData[m.descripcion] = [];
+            if (!modalidadesData[m.tipo]) {
+                modalidadesData[m.tipo] = [];
             }
-            modalidadesData[m.descripcion].push({ id: m.id_modalidad, nombre: m.nombre });
+            modalidadesData[m.tipo].push({ id: m.id_modalidad, nombre: m.nombre });
         });
     } catch (error) {
         console.error('Error al cargar modalidades:', error);
@@ -42,19 +42,19 @@ function renderizarTabla() {
     expedientes.forEach((exp, index) => {
         const row = document.createElement('tr');
         
-        const modalidadOptions = Object.keys(modalidadesData).map(desc => 
-            `<option value="${desc}" ${exp.modalidad_descripcion === desc ? 'selected' : ''}>${desc}</option>`
+        const modalidadOptions = Object.keys(modalidadesData).map(tipo => 
+            `<option value="${tipo}" ${exp.modalidad_tipo === tipo ? 'selected' : ''}>${tipo}</option>`
         ).join('');
 
-        const opcionesTitulacion = exp.modalidad_descripcion ? modalidadesData[exp.modalidad_descripcion] : [];
+        const opcionesTitulacion = exp.modalidad_tipo ? modalidadesData[exp.modalidad_tipo] : [];
         const opcionTitulacionOptions = opcionesTitulacion.map(opt => 
-            `<option value="${opt.id}" ${exp.opcion_titulacion_id === opt.id ? 'selected' : ''}>${opt.nombre}</option>`
+            `<option value="${opt.id}" ${exp.modalidad_nombre === opt.nombre ? 'selected' : ''}>${opt.nombre}</option>`
         ).join('');
 
         row.innerHTML = `
-            <td class="border px-2 py-1">${exp.turno_escolares || ''}</td>
-            <td class="border px-2 py-1">${exp.numero_cuenta}</td>
-            <td class="border px-2 py-1">${exp.nombre_alumno}</td>
+            <td class="border px-2 py-1">${exp.turno_escolar || ''}</td>
+            <td class="border px-2 py-1">${exp.cuenta}</td>
+            <td class="border px-2 py-1">${exp.nombre_completo}</td>
             <td class="border px-2 py-1">${exp.carrera}</td>
             <td class="border px-2 py-1">
                 <select class="border rounded p-1 w-full modalidad-select">${modalidadOptions}</select>
@@ -113,8 +113,6 @@ function guardarExpediente(button) {
     const expedienteActualizado = {
         id_modalidad: idModalidad,
         responsable: row.cells[6].querySelector('input').value,
-        historial: row.cells[7].querySelector('textarea').value,
-        observaciones: row.cells[8].querySelector('textarea').value,
     };
 
     fetch(`/api/expedientes/${idExpediente}`, {

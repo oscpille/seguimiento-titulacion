@@ -275,9 +275,9 @@
         new Chart(ctx, {
             type: 'doughnut',
             data: {
-                labels: ['Modalidad I', 'Modalidad II', 'Modalidad III'],
+                labels: Object.keys(data).filter(k => k !== 'total'),
                 datasets: [{
-                    data: [400, 300, 900],
+                    data: Object.values(data).filter((v, i) => Object.keys(data)[i] !== 'total'),
                     backgroundColor: [
                         'rgba(59, 130, 246, 0.8)',
                         'rgba(245, 158, 11, 0.8)',

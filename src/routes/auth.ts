@@ -1,6 +1,5 @@
 import { FastifyInstance } from 'fastify';
-import { registerUser } from '../services/userService';
-import bcrypt from 'bcrypt';
+import { registerUser, loginUser } from '../services/userService';
 import {registroUsuarioSchema} from '../schemas/user';
 
 export default async function authRoutes(fastify: FastifyInstance) {
@@ -11,29 +10,24 @@ export default async function authRoutes(fastify: FastifyInstance) {
 
     // POST /login (procesar login)
     fastify.post('/api/login', async (req, reply) => {
-        const { username, password } = req.body as { username: string; password: string };
-        // TODO: verificar usuario en base de datos
-        console.log('Intento de login:', username, password);
-        const { rows } = await fastify.pg.query(
-            'SELECT * FROM usuarios WHERE usuario = $1',
-            [username]
-        );
-        const user = rows[0];
+        const { usuario, password } = req.body as { usuario: string; password: string };
+        
+        const user = await loginUser(fastify, usuario, password);
 
         if (!user) {
             return reply.code(401).send('Usuario o contraseña incorrectos');
         }
 
-        const passwordMatch = await bcrypt.compare(password, user.password);
-        if (!passwordMatch) return reply.code(401).send('Usuario o contraseña incorrectos');
-
         req.session.user = {
-            id: user.id,
-            username: user.username,
+            id_usuario: user.id_usuario,
+            usuario: user.usuario,
             nombre: user.nombre,
             rol: user.rol,
         };
-        console.log('Usuario autenticado:', req.session.user);
+        
+        // Set the app.current_user_id for the trigger
+        await fastify.pg.query(`SET app.current_user_id = ${user.id_usuario}`);
+
         reply.redirect('/'); // Redirigir al inicio después de iniciar sesión
     });
 

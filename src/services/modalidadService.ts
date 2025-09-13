@@ -3,7 +3,7 @@ import { FastifyInstance } from "fastify";
 export async function obtener_modalidades(fastify: FastifyInstance): Promise<any> {
   try {
     const result = await fastify.pg.query(
-      `SELECT id_modalidad, nombre, descripcion FROM modalidades`
+      `SELECT id_modalidad, nombre, tipo FROM modalidades`
     );
     return result.rows;
   } catch (error) {

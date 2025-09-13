@@ -22,9 +22,9 @@ export default async function expedientes(fastify: FastifyInstance) {
     fastify.put('/api/expedientes/:id', async (req, reply) => {
         requireLogin(req, reply);
         const { id } = req.params as { id: number };
-        const { id_modalidad, responsable, historial, observaciones } = req.body as { id_modalidad: number; responsable: string; historial: string; observaciones: string; };
+        const { id_modalidad, responsable } = req.body as { id_modalidad: number; responsable: string; };
         try {
-            await actualizar_expediente(fastify, id, id_modalidad, responsable, historial, observaciones);
+            await actualizar_expediente(fastify, id, id_modalidad, responsable);
             return reply.send({ message: 'Expediente actualizado correctamente' });
         } catch (error) {
             console.error(error);

@@ -1,6 +1,4 @@
-// src/services/citaService.ts
 import { FastifyInstance } from "fastify";
-import { query_citas } from "../types/type_cita";
 
 export async function obtener_citas(
   fastify: FastifyInstance,
@@ -44,10 +42,8 @@ export async function obtener_citas(
 `;
 
 
-    console.log("Query:", query);
     const result = await fastify.pg.query(query, [limit, offset]);
-    console.log("Result:", result.rows);
-    const total = await fastify.pg.query('SELECT COUNT(*) FROM citas WHERE asistio = true AND documentos_recibidos = true');
+    const total = await fastify.pg.query('SELECT COUNT(*) FROM citas WHERE asistio = false OR documentos_recibidos = false');
     return {citas: result.rows, total: total.rows[0].count};
   } catch (error) {
     console.error("Error al obtener citas:", error);
@@ -55,8 +51,9 @@ export async function obtener_citas(
   }
 }
 
-export async function actualizar_cita(fastify: FastifyInstance,cita : query_citas): Promise<void> {
-  const {asistio, atentido_por, expediente_recibido, observaciones, id} = cita;
+export async function actualizar_cita(fastify: FastifyInstance, cita: {id: number, asistio: boolean, atentido_por: string, documentos_recibidos: boolean, observaciones: string}): Promise<void> {
+  const {asistio, atentido_por, documentos_recibidos, observaciones, id} = cita;
+  console.log("Updating cita with id:", id);
   try {
     // HACK: This is not ideal, but we need to get the user id from the name.
     // This assumes that the user name is unique.
@@ -65,22 +62,21 @@ export async function actualizar_cita(fastify: FastifyInstance,cita : query_cita
       [atentido_por]
     );
 
-    if (userResult.rowCount === 0) {
-      throw new Error('Usuario no encontrado');
+    let id_receptor = null;
+    if (userResult.rowCount > 0) {
+      id_receptor = userResult.rows[0].id_usuario;
     }
-
-    const id_receptor = userResult.rows[0].id_usuario;
 
     const result = await fastify.pg.query(
       `UPDATE citas SET asistio = $1, id_receptor = $2, documentos_recibidos = $3 WHERE id_cita = $4`,
-      [asistio, id_receptor, expediente_recibido, id]
+      [asistio, id_receptor, documentos_recibidos, id]
     );
 
     if (result.rowCount === 0) {
       throw new Error('Cita no encontrada');
     }
 
-    if (asistio && expediente_recibido) {
+    if (asistio && documentos_recibidos) {
       const citaResult = await fastify.pg.query(
         `SELECT id_alumno FROM citas WHERE id_cita = $1`,
         [id]
@@ -101,10 +97,13 @@ export async function actualizar_cita(fastify: FastifyInstance,cita : query_cita
       }
     }
 
-    if (observaciones) {
+    // Solo insertar si hay texto en las observaciones
+    if (observaciones && observaciones.trim() !== '') {
+      // Primero borramos para evitar duplicados, luego insertamos la nueva.
+      await fastify.pg.query(`DELETE FROM observaciones WHERE id_cita = $1`, [id]);
       await fastify.pg.query(
-        `INSERT INTO observaciones (id_cita, fecha_hora, tipo, detalle, atendido) VALUES ($1, NOW(), $2, $3, $4)`,
-        [id, 'general', observaciones, false]
+        `INSERT INTO observaciones (id_cita, fecha_hora, tipo, detalle, atendido) VALUES ($1, NOW(), 'general', $2, false)`,
+        [id, observaciones]
       );
     }
 
@@ -112,49 +111,3 @@ export async function actualizar_cita(fastify: FastifyInstance,cita : query_cita
     throw new Error('Error al actualizar la cita:'+ error);
   }
 }
-
-export async function obtener_expedientes(
-  fastify: FastifyInstance,
-  limit: number = 10,
-  page: number = 1
-) {
-  try {
-    const offset = (page - 1) * limit;
-
-    const query = `
-  SELECT 
-    c.id_cita AS "id_expediente",
-    a.id_alumno AS "numero_cuenta",
-    a.nombre || ' ' || a.apellido_paterno || ' ' || COALESCE(a.apellido_materno, '') AS "nombre_alumno",
-    ca.nombre AS "carrera",
-    COALESCE(u.nombre || ' ' || u.apellido_paterno, 'No asignado') AS "responsable",
-    COALESCE(string_agg(obs.detalle, ' | '), '') AS "observaciones",
-    '' AS "opcion_titulacion",
-    '' AS "historial",
-    '' AS "turno_escolares",
-    0 AS "dias_transcurridos"
-  FROM citas c
-  JOIN alumnos a ON c.id_alumno = a.id_alumno
-  JOIN carreras ca ON a.clave_carrera = ca.clave_carrera
-  LEFT JOIN usuarios u ON c.id_receptor = u.id_usuario
-  LEFT JOIN observaciones obs ON c.id_cita = obs.id_cita
-  WHERE c.asistio = true AND c.documentos_recibidos = true
-  GROUP BY 
-    c.id_cita, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
-    ca.nombre, u.nombre, u.apellido_paterno
-  ORDER BY c.fecha_hora ASC
-  LIMIT $1 OFFSET $2
-`;
-
-
-    console.log("Query:", query);
-    const result = await fastify.pg.query(query, [limit, offset]);
-    console.log("Result:", result.rows);
-    const total = await fastify.pg.query('SELECT COUNT(*) FROM citas WHERE asistio = true AND documentos_recibidos = true');
-    return {expedientes: result.rows, total: total.rows[0].count};
-  } catch (error) {
-    console.error("Error al obtener expedientes:", error);
-    throw new Error("Error al obtener expedientes");
-  }
-}
-

@@ -2,24 +2,29 @@ import { FastifyInstance } from "fastify";
 
 interface EstadisticasTitulacion {
     total: number;
-    modalidad1: number;
-    modalidad2: number;
-    modalidad3: number;
+    [key: string]: number;
 }
 
 export async function estadisticasTitulacion(fastify: FastifyInstance): Promise<EstadisticasTitulacion> {
     try {
-        // TODO: Reemplazar esto con consultas a la BD
-        // const totalResult = await fastify.pg.query("SELECT count(*) FROM expedientes WHERE ...");
-        // const modalidad1Result = await fastify.pg.query("SELECT count(*) FROM expedientes WHERE modalidad = 1 AND ...");
-        // etc.
-        const total = 1000;
-        const modalidad1 = 200;
-        const modalidad2 = 350;
-        const modalidad3 = 450;
+        const totalResult = await fastify.pg.query("SELECT count(*) FROM expedientes");
+        const total = parseInt(totalResult.rows[0].count);
 
-        return { total, modalidad1, modalidad2, modalidad3 };
+        const modalidadesResult = await fastify.pg.query(
+            `SELECT m.nombre, COUNT(e.id_expediente) as count
+             FROM expedientes e
+             JOIN modalidades m ON e.id_modalidad = m.id_modalidad
+             GROUP BY m.nombre`
+        );
+
+        const estadisticas: EstadisticasTitulacion = { total };
+        for (const row of modalidadesResult.rows) {
+            estadisticas[row.nombre] = parseInt(row.count);
+        }
+
+        return estadisticas;
     } catch (error) {
-        throw new Error("No se puedieron obtener los datos");
+        console.error("Error al obtener estadisticas de titulación:", error);
+        throw new Error("No se pudieron obtener los datos de estadísticas de titulación");
     }
 }
