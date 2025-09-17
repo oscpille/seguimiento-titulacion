@@ -46,3 +46,16 @@ export async function loginUser(fastify: FastifyInstance, username: string, pass
 
     return user;
 }
+
+export async function getUsersByRole(fastify: FastifyInstance, role: string): Promise<{ nombre: string, apellido_paterno: string }[]> {
+  try {
+    const result = await fastify.pg.query(
+      `SELECT nombre, apellido_paterno FROM usuarios WHERE rol = $1 ORDER BY nombre, apellido_paterno`,
+      [role]
+    );
+    return result.rows;
+  } catch (error) {
+    console.error("Error fetching users by role:", error);
+    throw new Error("Error fetching users by role");
+  }
+}

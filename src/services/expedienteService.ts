@@ -59,21 +59,23 @@ LIMIT $1 OFFSET $2`,
   }
 }
 
-export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number, responsable: string): Promise<void> {
+export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, estatus: string | null): Promise<void> {
   try {
-    const userResult = await fastify.pg.query(
-      `SELECT id_usuario FROM usuarios WHERE nombre || ' ' || COALESCE(apellido_paterno, '') = $1`,
-      [responsable]
-    );
-
     let id_responsable = null;
-    if (userResult.rowCount > 0) {
-      id_responsable = userResult.rows[0].id_usuario;
+    if (responsable) {
+        const userResult = await fastify.pg.query(
+          `SELECT id_usuario FROM usuarios WHERE nombre || ' ' || COALESCE(apellido_paterno, '') = $1`,
+          [responsable]
+        );
+
+        if (userResult.rowCount > 0) {
+          id_responsable = userResult.rows[0].id_usuario;
+        }
     }
 
     await fastify.pg.query(
-      `UPDATE expedientes SET id_modalidad = $1, id_responsable = $2 WHERE id_expediente = $3`,
-      [id_modalidad, id_responsable, id_expediente]
+      `UPDATE expedientes SET id_modalidad = $1, id_responsable = $2, estatus = $3 WHERE id_expediente = $4`,
+      [id_modalidad, id_responsable, estatus, id_expediente]
     );
 
   } catch (error) {
@@ -156,5 +158,54 @@ export async function obtener_nuevas_solicitudes(
   } catch (error) {
     console.error(error);
     throw new Error("Error al obtener las nuevas solicitudes");
+  }
+}
+
+const opcionesMap = new Map<string, string[]>([
+    ['Mod1: Trabajo Escrito y Réplica Oral', [
+        '001,TESIS O TESINA Y EXAMEN PROFESIONAL',
+        '074,TESINA',
+        '081,TESIS',
+        '127,INVESTIGACIÓN'
+    ]],
+    ['Mod2: Trabajo Escrito sin Replica Oral', [
+        '006,ACTIVIDAD DE APOYO A LA DOCENCIA',
+        '007,TRABAJO PROFESIONAL',
+        '010,SERVICIO SOCIAL',
+        '280,ACTIVIDAD DE INVESTIGACIÓN EN SU ALTERNATIVA DE ARTÍCULO ACADÉMICO',
+        '279,ACTIVIDAD DE INVESTIGACIÓN EN SU ALTERNATIVA DE TESIS O TESINA'
+    ]],
+    ['Mod3: Sin Trabajo Escrito ni Réplica Oral', [
+        '005,TOTALIDAD DE CRÉDITOS Y ALTO NIVEL ACADÉMICO',
+        '008,ESTUDIOS EN POSGRADO',
+        '009,AMPLIACIÓN Y PROFUNDIZACIÓN DE CONOCIMIENTOS',
+        '278,AMPLIACIÓN Y PROFUNDIZACIÓN DE CONOCIMIENTOS EN SU ALTERNATIVA DE CURSOS O DIPLOMADOS DE EDUCACIÓN CONTINUA',
+        '282,AMPLIACIÓN Y PROFUNDIZACIÓN DE CONOCIMIENTOS EN SU ALTERNATIVA DE SEMESTRE ADICIONAL'
+    ]]
+]);
+
+export async function obtener_opciones_por_modalidad(fastify: FastifyInstance, id_modalidad: number): Promise<string[]> {
+  try {
+    if (!id_modalidad) {
+      return [];
+    }
+
+    // 1. Get the name of the modality from its ID
+    const modalityResult = await fastify.pg.query(
+      `SELECT nombre FROM modalidades WHERE id_modalidad = $1`,
+      [id_modalidad]
+    );
+
+    if (modalityResult.rowCount === 0) {
+      return []; // No modality found for this ID
+    }
+    const modalityName = modalityResult.rows[0].nombre;
+
+    // 2. Return the hard-coded options based on the name
+    return opcionesMap.get(modalityName) || [];
+
+  } catch (error) {
+    console.error("Error fetching titration options by modality:", error);
+    throw new Error("Error fetching titration options by modality");
   }
 }

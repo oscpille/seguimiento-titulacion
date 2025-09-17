@@ -1,5 +1,5 @@
 import { FastifyInstance } from 'fastify';
-import { obtener_expedientes, actualizar_expediente, obtener_nuevas_solicitudes, agregar_observacion_expediente } from "../services/expedienteService";
+import { obtener_expedientes, actualizar_expediente, obtener_nuevas_solicitudes, agregar_observacion_expediente, obtener_opciones_por_modalidad } from "../services/expedienteService";
 import { requireLogin } from "../utils/auth";
 
 export default async function expedientes(fastify: FastifyInstance) {
@@ -22,9 +22,9 @@ export default async function expedientes(fastify: FastifyInstance) {
     fastify.put('/api/expedientes/:id', async (req, reply) => {
         requireLogin(req, reply);
         const { id } = req.params as { id: number };
-        const { id_modalidad, responsable } = req.body as { id_modalidad: number; responsable: string; };
+        const { id_modalidad, responsable, estatus } = req.body as { id_modalidad: number | null; responsable: string | null; estatus: string | null; };
         try {
-            await actualizar_expediente(fastify, id, id_modalidad, responsable);
+            await actualizar_expediente(fastify, id, id_modalidad, responsable, estatus);
             return reply.send({ message: 'Expediente actualizado correctamente' });
         } catch (error) {
             console.error(error);
@@ -44,7 +44,20 @@ export default async function expedientes(fastify: FastifyInstance) {
         }
     });
 
-    // POST /api/expedientes/:id/observacion - RUTA FALTANTE
+    // GET /api/opciones-titulacion/:id_modalidad
+    fastify.get('/api/opciones-titulacion/:id_modalidad', async (req, reply) => {
+        requireLogin(req, reply);
+        const { id_modalidad } = req.params as { id_modalidad: string };
+        try {
+            const options = await obtener_opciones_por_modalidad(fastify, parseInt(id_modalidad, 10));
+            return reply.send(options);
+        } catch (error) {
+            console.error(error);
+            return reply.code(500).send('Error al obtener las opciones de titulación');
+        }
+    });
+
+    // POST /api/expedientes/:id/observacion
     fastify.post('/api/expedientes/:id/observacion', async (req, reply) => {
         requireLogin(req, reply);
         const { id } = req.params as { id: string };

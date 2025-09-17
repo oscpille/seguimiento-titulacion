@@ -5,7 +5,7 @@ export async function obtener_modalidades(fastify: FastifyInstance): Promise<any
     const result = await fastify.pg.query(
       `SELECT id_modalidad, nombre, tipo FROM modalidades`
     );
-    return result.rows;
+    return { modalidades: result.rows };
   } catch (error) {
     console.error("Error al obtener modalidades:", error);
     throw new Error("Error al obtener modalidades");

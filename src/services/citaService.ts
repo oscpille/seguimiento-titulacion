@@ -76,33 +76,32 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: {id: numbe
       throw new Error('Cita no encontrada');
     }
 
-    if (observaciones) {
-      let id_expediente = null;
+    // Lógica de creación/obtención de expediente
+    let id_expediente = null;
+    const citaResult = await fastify.pg.query(
+      `SELECT id_alumno FROM citas WHERE id_cita = $1`,
+      [id]
+    );
+    const id_alumno = citaResult.rows[0].id_alumno;
+    
+    let expedienteResult = await fastify.pg.query(
+      `SELECT id_expediente FROM expedientes WHERE id_alumno = $1`,
+      [id_alumno]
+    );
 
-      const citaResult = await fastify.pg.query(
-        `SELECT id_alumno FROM citas WHERE id_cita = $1`,
-        [id]
+    if (expedienteResult.rowCount > 0) {
+      id_expediente = expedienteResult.rows[0].id_expediente;
+    } else if (asistio && documentos_recibidos) {
+      // Crear un nuevo expediente solo si no existe uno para este estudiante y se cumplen las condiciones
+      const newExpedienteResult = await fastify.pg.query(
+        `INSERT INTO expedientes (id_alumno, id_cita, fecha_inicio, id_modalidad) VALUES ($1, $2, NOW(), NULL) RETURNING id_expediente`,
+        [id_alumno, id]
       );
-      const id_alumno = citaResult.rows[0].id_alumno;
-      
-      let expedienteResult = await fastify.pg.query(
-        `SELECT id_expediente FROM expedientes WHERE id_alumno = $1`,
-        [id_alumno]
-      );
+      id_expediente = newExpedienteResult.rows[0].id_expediente;
+    }
 
-      if (expedienteResult.rowCount > 0) {
-        id_expediente = expedienteResult.rows[0].id_expediente;
-      }
-      
-      if (asistio && documentos_recibidos && expedienteResult.rowCount === 0) {
-        // Create a new expediente only if one doesn't exist for this student
-        const newExpedienteResult = await fastify.pg.query(
-          `INSERT INTO expedientes (id_alumno, id_cita, fecha_inicio, id_modalidad) VALUES ($1, $2, NOW(), NULL) RETURNING id_expediente`,
-          [id_alumno, id]
-        );
-        id_expediente = newExpedienteResult.rows[0].id_expediente;
-      }
-      
+    // Si hay observaciones, insertarlas
+    if (observaciones && id_expediente) {
       await fastify.pg.query(
         `INSERT INTO observaciones (id_cita, id_expediente, fecha_hora, tipo, detalle, atendido) VALUES ($1, $2, NOW(), $3, $4, $5)`,
         [id, id_expediente, 'general', observaciones, false]
