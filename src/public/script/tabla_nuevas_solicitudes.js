@@ -1,223 +1,132 @@
-console.log("tabla_nuevas_solicitudes.js loaded");
-
-document.addEventListener('DOMContentLoaded', () => {
-    const tablaSolicitudesBody = document.getElementById('tablaNuevasSolicitudesBody');
-    let oficinistas = [];
-    let modalidades = [];
-
-    // Function to save changes for a specific row
-    async function guardarCambios(idExpediente, row) {
-        const observacion = row.querySelector('.observacion-input').value;
-        const idModalidad = row.querySelector('.modalidad-select').value;
-        const responsable = row.querySelector('.responsable-select').value;
-        const estatus = row.querySelector('.opcion-titulacion-select').value;
-
-        try {
-            // 1. Update expediente (modalidad, responsable, estatus)
-            const updatePayload = {
-                id_modalidad: idModalidad ? parseInt(idModalidad, 10) : null,
-                responsable: responsable || null,
-                estatus: estatus || null
-            };
-
-            const updateRes = await fetch(`/api/expedientes/${idExpediente}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(updatePayload),
-            });
-
-            if (!updateRes.ok) {
-                throw new Error('Error al actualizar el expediente.');
+document.addEventListener('DOMContentLoaded', function () {
+    Promise.all([
+        fetch('/modalidades').then(res => res.json()),
+        fetch('/modalidades/opciones').then(res => res.json())
+    ]).then(([modalidadesData, opcionesData]) => {
+        const modalidades = modalidadesData.map(m => ({ label: m.nombre_modalidad, value: m.id_modalidad }));
+        const opcionesTitulacion = opcionesData.reduce((acc, opt) => {
+            if (!acc[opt.id_modalidad]) {
+                acc[opt.id_modalidad] = [];
             }
+            acc[opt.id_modalidad].push({ label: opt.nombre_opcion, value: opt.id_opcion_titulacion });
+            return acc;
+        }, {});
 
-            // 2. Save observation if it exists
-            if (observacion.trim()) {
-                const obsRes = await fetch(`/api/expedientes/${idExpediente}/observacion`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ comentario: observacion }),
+        const allOpciones = opcionesData.reduce((acc, opt) => {
+            acc[opt.id_opcion_titulacion] = opt.nombre_opcion;
+            return acc;
+        }, {});
+
+        const modalidadesLookup = modalidades.reduce((acc, cur) => {
+            acc[cur.value] = cur.label;
+            return acc;
+        }, {});
+
+        var table = new Tabulator("#tablaNuevasSolicitudes", {
+            height: "100%",
+            layout: "fitColumns",
+            movableColumns: true,
+            ajaxURL: "/citas/nuevas",
+            ajaxResponse: function(url, params, response) {
+                response.forEach(function(row) {
+                    row.opciones = opcionesTitulacion[row.id_modalidad] || [];
                 });
-
-                if (!obsRes.ok) {
-                    throw new Error('Error al guardar la observación.');
-                }
-            }
-
-            alert('Cambios guardados correctamente.');
-            location.reload();
-        } catch (error) {
-            console.error('Error:', error);
-            alert('No se pudieron guardar todos los cambios.');
-        }
-    }
-
-    async function fetchData() {
-        try {
-            const [solicitudesRes, oficinistasRes, modalidadesRes] = await Promise.all([
-                fetch(`/api/expedientes/nuevas_solicitudes`),
-                fetch(`/api/usuarios/oficinistas`),
-                fetch(`/api/modalidades`)
-            ]);
-
-            if (!solicitudesRes.ok) throw new Error(`Error HTTP: ${solicitudesRes.status}`);
-            if (!oficinistasRes.ok) throw new Error(`Error HTTP: ${oficinistasRes.status}`);
-            if (!modalidadesRes.ok) throw new Error(`Error HTTP: ${modalidadesRes.status}`);
-
-            const data = await solicitudesRes.json();
-            oficinistas = await oficinistasRes.json();
-            modalidades = await modalidadesRes.json();
-            
-            renderizarTabla(data.solicitudes);
-        } catch (error) {
-            console.error('Error al cargar datos:', error);
-            tablaSolicitudesBody.innerHTML = `<tr><td colspan="10" class="text-center text-red-500">Error al cargar los datos.</td></tr>`;
-        }
-    }
-
-    function renderizarTabla(solicitudes) {
-        tablaSolicitudesBody.innerHTML = '';
-
-        if (!solicitudes || solicitudes.length === 0) {
-            tablaSolicitudesBody.innerHTML = `<tr><td colspan="10" class="text-center">No hay nuevas solicitudes.</td></tr>`;
-            return;
-        }
-
-        const desiredModalities = [
-            'Trabajo Escrito y Réplica Oral',
-            'Trabajo Escrito sin Replica Oral',
-            'Sin Trabajo Escrito ni Réplica Oral'
-        ];
-
-        const modalityMap = new Map([
-            ['Trabajo Escrito y Réplica Oral', 'Mod1'],
-            ['Trabajo Escrito sin Replica Oral', 'Mod2'],
-            ['Sin Trabajo Escrito ni Réplica Oral', 'Mod3']
-        ]);
-
-        solicitudes.forEach(solicitud => {
-            const row = document.createElement('tr');
-            row.dataset.idExpediente = solicitud.id_expediente; // Store id for event delegation
-
-            const oficinistasOptions = oficinistas.map(o => {
-                const fullName = `${o.nombre} ${o.apellido_paterno || ''}`.trim();
-                return `<option value="${fullName}" ${solicitud.responsable === fullName ? 'selected' : ''}>${fullName}</option>`;
-            }).join('');
-
-            const filteredModalidades = modalidades.modalidades
-                .filter(m => desiredModalities.includes(m.nombre))
-                .sort((a, b) => desiredModalities.indexOf(a.nombre) - desiredModalities.indexOf(b.nombre));
-
-            const modalidadesOptions = filteredModalidades.map(m => {
-                const prefix = modalityMap.get(m.nombre) || '';
-                const displayName = `${prefix}: ${m.nombre}`;
-                const isSelected = solicitud.modalidad === m.nombre;
-                return `<option value="${m.id_modalidad}" ${isSelected ? 'selected' : ''}>${displayName}</option>`;
-            }).join('');
-
-            row.innerHTML = `
-                <td class="border px-2 py-1">${solicitud.cuenta}</td>
-                <td class="border px-2 py-1">${solicitud.nombre_completo}</td>
-                <td class="border px-2 py-1">${solicitud.carrera}</td>
-                <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded modalidad-select">
-                        <option value="">No asignada</option>
-                        ${modalidadesOptions}
-                    </select>
-                </td>
-                <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded opcion-titulacion-select" data-current-value="${solicitud.opcion_titulacion || ''}">
-                        <option value="">Seleccionar...</option>
-                        <!-- Options will be loaded dynamically -->
-                    </select>
-                </td>
-                <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded responsable-select">
-                        <option value="">No asignado</option>
-                        ${oficinistasOptions}
-                    </select>
-                </td>
-                <td class="border px-2 py-1">
-                    <textarea class="w-full p-1 border rounded observacion-input" rows="2" placeholder="Añadir observación..."></textarea>
-                </td>
-                <td class="border px-2 py-1 text-center">
-                    <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded ver-observaciones-btn" data-id-alumno="${solicitud.cuenta}">Ver</button>
-                </td>
-                <td class="border px-2 py-1 text-center">${solicitud.dias_transcurridos} días</td>
-                <td class="border px-2 py-1 text-center">
-                    <button class="bg-green-500 hover:bg-green-600 text-white px-2 py-1 rounded guardar-cambios-btn">Guardar</button>
-                </td>
-            `;
-            tablaSolicitudesBody.appendChild(row);
-        });
-
-        // Use event delegation for dynamically created elements
-        tablaSolicitudesBody.addEventListener('change', async (e) => {
-            if (e.target && e.target.classList.contains('modalidad-select')) {
-                const row = e.target.closest('tr');
-                const opcionSelect = row.querySelector('.opcion-titulacion-select');
-                const idModalidad = e.target.value;
-
-                opcionSelect.innerHTML = '<option value="">Cargando...</option>';
-
-                if (!idModalidad) {
-                    opcionSelect.innerHTML = '<option value="">Seleccionar...</option>';
-                    return;
-                }
-
-                try {
-                    const res = await fetch(`/api/opciones-titulacion/${idModalidad}`);
-                    if (!res.ok) throw new Error('Failed to fetch options');
-                    const opciones = await res.json();
-
-                    opcionSelect.innerHTML = '<option value="">Seleccionar...</option>';
-                    opciones.forEach(opcion => {
-                        opcionSelect.innerHTML += `<option value="${opcion}">${opcion}</option>`;
-                    });
-                    // Preserve original value if possible
-                    const currentValue = opcionSelect.dataset.currentValue;
-                    if(opciones.includes(currentValue)) {
-                        opcionSelect.value = currentValue;
-                    }
-
-                } catch (error) {
-                    console.error('Error fetching titration options:', error);
-                    opcionSelect.innerHTML = '<option value="">Error</option>';
-                }
+                return response;
+            },
+            columns: [
+                { title: "Expandir", formatter: "responsiveCollapse", width: 100, hozAlign: "center", resizable: false, headerSort: false },
+                { title: "ID Cita", field: "id_cita", width: 100, hozAlign: "center", responsive: 0 },
+                { title: "Matrícula", field: "matricula", width: 150, hozAlign: "center", responsive: 0 },
+                { title: "Nombre", field: "nombre", width: 200, hozAlign: "center", responsive: 0 },
+                { title: "Apellido Paterno", field: "apellido_paterno", width: 200, hozAlign: "center", responsive: 0 },
+                { title: "Apellido Materno", field: "apellido_materno", width: 200, hozAlign: "center", responsive: 0 },
+                { title: "Carrera", field: "carrera", width: 200, hozAlign: "center", responsive: 0 },
+                {
+                    title: "Modalidad",
+                    field: "id_modalidad",
+                    width: 200,
+                    hozAlign: "center",
+                    editor: "list",
+                    editorParams: {
+                        values: modalidades
+                    },
+                    formatter: "lookup",
+                    formatterParams: {
+                        values: modalidadesLookup
+                    },
+                    cellEdited: function(cell) {
+                        var row = cell.getRow();
+                        var id_modalidad = cell.getValue();
+                        var opciones = opcionesTitulacion[id_modalidad] || [];
+                        row.update({ opciones: opciones });
+                        row.getCell("id_opcion_titulacion").setValue(null);
+                    },
+                    responsive: 0
+                },
+                {
+                    title: "Opción de Titulación",
+                    field: "id_opcion_titulacion",
+                    width: 250,
+                    hozAlign: "center",
+                    editor: "list",
+                    editorParams: {
+                        valuesLookup: "opciones"
+                    },
+                    formatter: "lookup",
+                    formatterParams: {
+                        values: allOpciones
+                    },
+                    responsive: 0
+                },
+                {
+                    title: "Guardar",
+                    formatter: function (cell, formatterParams, onRendered) {
+                        return "<button class='button is-small is-primary'>Guardar</button>";
+                    },
+                    width: 100,
+                    hozAlign: "center",
+                    cellClick: function (e, cell) {
+                        var data = cell.getRow().getData();
+                        
+                        fetch('/citas/' + data.id_cita, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                id_modalidad: data.id_modalidad,
+                                id_opcion_titulacion: data.id_opcion_titulacion
+                            }),
+                        })
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error('Network response was not ok');
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            console.log('Success:', data);
+                            alert("Guardado con éxito");
+                        })
+                        .catch((error) => {
+                            console.error('Error:', error);
+                            alert("Error al guardar");
+                        });
+                    },
+                    responsive: 1
+                },
+            ],
+            responsiveLayout: "collapse",
+            responsiveLayoutCollapseStartOpen: false,
+            responsiveLayoutCollapseFormatter: function (data) {
+                var list = document.createElement("ul");
+                data.forEach(function (col) {
+                    var item = document.createElement("li");
+                    item.innerHTML = "<strong>" + col.title + "</strong>: " + col.value;
+                    list.appendChild(item);
+                });
+                return list;
             }
         });
-        
-        // Trigger change event for all modality selects to load initial options
-        document.querySelectorAll('.modalidad-select').forEach(select => {
-            select.dispatchEvent(new Event('change'));
-        });
-
-        tablaSolicitudesBody.addEventListener('click', (e) => {
-            const target = e.target;
-            const row = target.closest('tr');
-            if (!row) return;
-            
-            const idExpediente = row.dataset.idExpediente;
-
-            if (target && target.classList.contains('guardar-cambios-btn')) {
-                guardarCambios(idExpediente, row);
-            }
-
-            if (target && target.classList.contains('ver-observaciones-btn')) {
-                const observacion = row.querySelector('.observacion-input').value;
-                const idAlumno = target.dataset.idAlumno;
-
-                if (observacion.trim()) {
-                    if (confirm('Tiene una observación sin guardar. ¿Desea guardarla antes de continuar?')) {
-                        guardarCambios(idExpediente, row);
-                    } else {
-                        window.location.href = `/observaciones?id_alumno=${idAlumno}`;
-                    }
-                } else {
-                    window.location.href = `/observaciones?id_alumno=${idAlumno}`;
-                }
-            }
-        });
-    }
-
-    fetchData();
+    }).catch(error => console.error("Error fetching data:", error));
 });

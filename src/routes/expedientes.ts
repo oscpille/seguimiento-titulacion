@@ -1,30 +1,16 @@
 import { FastifyInstance } from 'fastify';
-import { obtener_expedientes, actualizar_expediente, obtener_nuevas_solicitudes, agregar_observacion_expediente, obtener_opciones_por_modalidad } from "../services/expedienteService";
-import { requireLogin } from "../utils/auth";
+import { actualizar_expediente, obtener_nuevas_solicitudes, agregar_observacion_expediente, obtener_opciones_por_modalidad } from "../services/expedienteService";
+import { requireLogin } from '../utils/auth';
 
 export default async function expedientes(fastify: FastifyInstance) {
-
-    // GET /expedientes
-    fastify.get('/api/expedientes', async (req, reply) => {
-        requireLogin(req, reply);
-        const { limit, page } = req.query as { limit?: number; page?: number };
-        try {
-            const expedientes = await obtener_expedientes(fastify, limit, page);
-
-            return reply.send(expedientes);
-        } catch (error) {
-
-            return reply.code(500).send('Error al obtener expedientes');
-        }
-    });
 
     // PUT /expedientes/:id
     fastify.put('/api/expedientes/:id', async (req, reply) => {
         requireLogin(req, reply);
-        const { id } = req.params as { id: number };
-        const { id_modalidad, responsable, estatus } = req.body as { id_modalidad: number | null; responsable: string | null; estatus: string | null; };
+        const { id } = req.params as { id: string };
+        const { opcion_titulacion, responsable } = req.body as { opcion_titulacion: string | null; responsable: string | null; };
         try {
-            await actualizar_expediente(fastify, id, id_modalidad, responsable, estatus);
+            await actualizar_expediente(fastify, parseInt(id, 10), opcion_titulacion, responsable);
             return reply.send({ message: 'Expediente actualizado correctamente' });
         } catch (error) {
             console.error(error);
@@ -44,13 +30,14 @@ export default async function expedientes(fastify: FastifyInstance) {
         }
     });
 
-    // GET /api/opciones-titulacion/:id_modalidad
-    fastify.get('/api/opciones-titulacion/:id_modalidad', async (req, reply) => {
+    // GET /api/opciones-titulacion-por-grupo
+    fastify.get('/api/opciones-titulacion-por-grupo', async (req, reply) => {
         requireLogin(req, reply);
-        const { id_modalidad } = req.params as { id_modalidad: string };
+        const { opcionesMap } = require('../services/expedienteService');
+        const { grupo } = req.query as { grupo: string };
         try {
-            const options = await obtener_opciones_por_modalidad(fastify, parseInt(id_modalidad, 10));
-            return reply.send(options);
+            const opciones = opcionesMap.get(grupo) || [];
+            return reply.status(200).send(opciones);
         } catch (error) {
             console.error(error);
             return reply.code(500).send('Error al obtener las opciones de titulación');

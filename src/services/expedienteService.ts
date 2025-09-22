@@ -1,96 +1,85 @@
 import { FastifyInstance } from "fastify";
+import { getIdByFullName } from "./userService";
 
-export async function obtener_expedientes(
-  fastify: FastifyInstance,
-  limit: number = 10,
-  page: number = 1
-): Promise<{ expedientes: any; total: any }> {
-  try {
-    const offset = (page - 1) * limit;
-    const expedientes = await fastify.pg.query(
-      `SELECT
-    u.turno AS turno_escolar,
-    a.id_alumno AS cuenta,
-    CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', a.apellido_materno) AS nombre_completo,
-    car.nombre AS carrera,
-    m.nombre AS modalidad,
-    e.estatus AS opcion_titulacion,
-    CONCAT(ur.nombre, ' ', ur.apellido_paterno) AS responsable,
-    -- Historial concatenado de cada expediente
-    STRING_AGG(
-        he.fecha_hora || ' - ' || he.accion || ' - ' || COALESCE(he.campo_afectado,'') || ' ' || COALESCE(he.valor_anterior,'') || '->' || COALESCE(he.valor_nuevo,'') || ' (' || COALESCE(he.comentario,'') || ')',
-        '; ' ORDER BY he.fecha_hora
-    ) AS historial,
-    -- Días transcurridos desde inicio del expediente hasta hoy
-    COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos
-FROM expedientes e
-JOIN alumnos a ON e.id_alumno = a.id_alumno
-JOIN carreras car ON a.clave_carrera = car.clave_carrera
-JOIN modalidades m ON e.id_modalidad = m.id_modalidad
-JOIN usuarios ur ON e.id_responsable = ur.id_usuario
-LEFT JOIN usuarios u ON e.id_responsable = u.id_usuario  -- Para mostrar turno
-LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
-JOIN citas c ON e.id_cita = c.id_cita
-WHERE c.asistio = TRUE
-  AND c.documentos_recibidos = TRUE
-GROUP BY
-    u.turno,
-    a.id_alumno,
-    a.nombre,
-    a.apellido_paterno,
-    a.apellido_materno,
-    car.nombre,
-    m.nombre,
-    e.estatus,
-    ur.nombre,
-    ur.apellido_paterno,
-    e.fecha_inicio
-ORDER BY a.id_alumno
-LIMIT $1 OFFSET $2`,
-      [limit, offset]
-    );
 
-    const total = await fastify.pg.query(`SELECT COUNT(*) FROM expedientes`);
+const opcionesMap = new Map<string, number>([
+    ['Tesis o Tesina y Exámen Profesional', 1],
+    ['Tesina', 74],
+    ['Tesis', 81],
+    ['Investigación', 127],
+    ['Actividad de Apoyo a la Docencia', 6],
+    ['Trabajo Profesional', 7],
+    ['Servicio Social', 10],
+    ['Actividad de Investigación en su Alternativa de Tésis o Tesina', 279],
+    ['Totalidad de Créditos y Alto Nivel Académico', 5],
+    ['Estudios en Posgrado', 8],
+    ['Ampliación y Profundización de Conocimientos', 9],
+    ['Ampliación y Profundización de Conocimientos en su Alternativa de Cursos o Diplomados de Educación Continua', 278],
+    ['Ampliación y Profundización de Conocimientos en su Alternativa de Semestre Adicional', 282],
+    ['Actividad de Investigación en su Alternativa de Artículo Académico', 280],
+]);
 
-    return { expedientes: expedientes.rows, total: total.rows[0].count };
-  } catch (error) {
-    console.error("Error al obtener los expedientes:", error);
-    throw new Error("Error al obtener los expedientes");
-  }
-}
 
-export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, estatus: string | null): Promise<void> {
+export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, opcion_titulacion: string | null, responsable: string | null): Promise<void> {
   try {
     let id_responsable = null;
-    if (responsable) {
-        const userResult = await fastify.pg.query(
-          `SELECT id_usuario FROM usuarios WHERE nombre || ' ' || COALESCE(apellido_paterno, '') = $1`,
-          [responsable]
-        );
+    let id_modalidad = null;
+    let estatus = null;
 
-        if (userResult.rowCount > 0) {
-          id_responsable = userResult.rows[0].id_usuario;
-        }
+    if (responsable) {
+      id_responsable = await getIdByFullName(fastify, responsable);
+      if (!id_responsable) {
+        throw new Error(`Responsable con nombre "${responsable}" no encontrado.`);
+      }
     }
 
-    await fastify.pg.query(
-      `UPDATE expedientes SET id_modalidad = $1, id_responsable = $2, estatus = $3 WHERE id_expediente = $4`,
+    if (opcion_titulacion) {
+      id_modalidad = opcionesMap.get(opcion_titulacion) || null;
+      if (!id_modalidad) {
+        throw new Error(`Opción de titulación "${opcion_titulacion}" no es válida o no tiene un id_modalidad asociado.`);
+      }
+      // El estatus ahora es la opción de titulación
+      estatus = opcion_titulacion;
+    }
+
+    const result = await fastify.pg.query(
+      `UPDATE expedientes 
+       SET 
+         id_modalidad = $1, 
+         id_responsable = $2, 
+         estatus = $3 
+       WHERE id_expediente = $4`,
       [id_modalidad, id_responsable, estatus, id_expediente]
     );
 
+    if (result.rowCount === 0) {
+      throw new Error(`Expediente con id ${id_expediente} no encontrado.`);
+    }
+
   } catch (error) {
     console.error(error);
-    throw new Error("Error al actualizar el expediente");
+    const errorMessage = error instanceof Error ? error.message : "Error al actualizar el expediente";
+    throw new Error(errorMessage);
   }
 }
 
+export { opcionesMap };
+
+
 export async function agregar_observacion_expediente(fastify: FastifyInstance, id_expediente: number, comentario: string, id_usuario: number): Promise<any> {
   try {
+    // Obtenemos el id_alumno para mantener la consistencia en la tabla de historial
+    const expedienteResult = await fastify.pg.query(`SELECT id_alumno FROM expedientes WHERE id_expediente = $1`, [id_expediente]);
+    if (expedienteResult.rowCount === 0) {
+      throw new Error(`Expediente con id ${id_expediente} no encontrado.`);
+    }
+    const id_alumno = expedienteResult.rows[0].id_alumno;
+
     const result = await fastify.pg.query(
-      `INSERT INTO historial_expedientes (id_expediente, accion, comentario, id_usuario_accion)
-       VALUES ($1, 'Observación', $2, $3)
+      `INSERT INTO historial_expedientes (id_expediente, id_alumno, accion, comentario, id_usuario_accion)
+       VALUES ($1, $2, 'Observación', $3, $4)
        RETURNING id_historial`,
-      [id_expediente, comentario, id_usuario]
+      [id_expediente, id_alumno, comentario, id_usuario]
     );
     console.log('Insert result:', result);
     return result;
@@ -111,6 +100,7 @@ export async function obtener_nuevas_solicitudes(
       `SELECT
         e.id_expediente,
         a.id_alumno AS cuenta,
+        e.id_modalidad,
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
         CONCAT(car.clave_carrera, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'No asignada') AS modalidad,
@@ -132,18 +122,14 @@ export async function obtener_nuevas_solicitudes(
     LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
     JOIN citas c ON e.id_cita = c.id_cita
     WHERE c.asistio = TRUE AND c.documentos_recibidos = TRUE
+    -- Opcional: filtrar explícitamente por lo que se considera "nuevo"
+    -- AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)
     GROUP BY
         e.id_expediente,
         a.id_alumno,
-        nombre_completo,
-        car.clave_carrera,
-        car.nombre,
-        m.nombre,
-        e.estatus,
-        responsable,
-        e.fecha_inicio,
-        c.asistio,
-        c.documentos_recibidos
+        a.nombre, a.apellido_paterno, a.apellido_materno,
+        car.clave_carrera, car.nombre,
+        m.nombre, e.estatus, ur.nombre, ur.apellido_paterno
     ORDER BY e.fecha_inicio DESC`
     );
 
@@ -151,61 +137,14 @@ export async function obtener_nuevas_solicitudes(
       `SELECT COUNT(*) AS count
        FROM expedientes e
        JOIN citas c ON e.id_cita = c.id_cita
-       WHERE c.asistio = TRUE AND c.documentos_recibidos = TRUE`
+       WHERE c.asistio = TRUE AND c.documentos_recibidos = TRUE
+       -- Opcional: Alinear el conteo con el filtro de "nuevas"
+       -- AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)`
     );
 
     return { solicitudes: solicitudesResult.rows, total: total.rows[0].count };
   } catch (error) {
     console.error(error);
     throw new Error("Error al obtener las nuevas solicitudes");
-  }
-}
-
-const opcionesMap = new Map<string, string[]>([
-    ['Mod1: Trabajo Escrito y Réplica Oral', [
-        '001,TESIS O TESINA Y EXAMEN PROFESIONAL',
-        '074,TESINA',
-        '081,TESIS',
-        '127,INVESTIGACIÓN'
-    ]],
-    ['Mod2: Trabajo Escrito sin Replica Oral', [
-        '006,ACTIVIDAD DE APOYO A LA DOCENCIA',
-        '007,TRABAJO PROFESIONAL',
-        '010,SERVICIO SOCIAL',
-        '280,ACTIVIDAD DE INVESTIGACIÓN EN SU ALTERNATIVA DE ARTÍCULO ACADÉMICO',
-        '279,ACTIVIDAD DE INVESTIGACIÓN EN SU ALTERNATIVA DE TESIS O TESINA'
-    ]],
-    ['Mod3: Sin Trabajo Escrito ni Réplica Oral', [
-        '005,TOTALIDAD DE CRÉDITOS Y ALTO NIVEL ACADÉMICO',
-        '008,ESTUDIOS EN POSGRADO',
-        '009,AMPLIACIÓN Y PROFUNDIZACIÓN DE CONOCIMIENTOS',
-        '278,AMPLIACIÓN Y PROFUNDIZACIÓN DE CONOCIMIENTOS EN SU ALTERNATIVA DE CURSOS O DIPLOMADOS DE EDUCACIÓN CONTINUA',
-        '282,AMPLIACIÓN Y PROFUNDIZACIÓN DE CONOCIMIENTOS EN SU ALTERNATIVA DE SEMESTRE ADICIONAL'
-    ]]
-]);
-
-export async function obtener_opciones_por_modalidad(fastify: FastifyInstance, id_modalidad: number): Promise<string[]> {
-  try {
-    if (!id_modalidad) {
-      return [];
-    }
-
-    // 1. Get the name of the modality from its ID
-    const modalityResult = await fastify.pg.query(
-      `SELECT nombre FROM modalidades WHERE id_modalidad = $1`,
-      [id_modalidad]
-    );
-
-    if (modalityResult.rowCount === 0) {
-      return []; // No modality found for this ID
-    }
-    const modalityName = modalityResult.rows[0].nombre;
-
-    // 2. Return the hard-coded options based on the name
-    return opcionesMap.get(modalityName) || [];
-
-  } catch (error) {
-    console.error("Error fetching titration options by modality:", error);
-    throw new Error("Error fetching titration options by modality");
   }
 }

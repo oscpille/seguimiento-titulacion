@@ -7,10 +7,10 @@ export default async function modalidades(fastify: FastifyInstance) {
     fastify.get('/api/modalidades', async (req, reply) => {
         requireLogin(req, reply);
         try {
-            const modalidades = await obtener_modalidades(fastify);
-            return reply.send(modalidades);
+            const listaModalidades = await obtener_modalidades(fastify);
+            return reply.send(listaModalidades);
         } catch (error) {
-            return reply.code(500).send('Error al obtener modalidades');
+            return reply.code(500).send({ message: 'Error al obtener modalidades' });
         }
     });
 
