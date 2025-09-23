@@ -1,5 +1,5 @@
 import { FastifyInstance } from 'fastify';
-import { actualizar_expediente, obtener_nuevas_solicitudes, agregar_observacion_expediente, obtener_opciones_por_modalidad } from "../services/expedienteService";
+import { actualizar_expediente, obtener_nuevas_solicitudes, agregar_observacion_expediente } from "../services/expedienteService";
 import { requireLogin } from '../utils/auth';
 
 export default async function expedientes(fastify: FastifyInstance) {

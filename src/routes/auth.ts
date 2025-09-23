@@ -14,13 +14,13 @@ export default async function authRoutes(fastify: FastifyInstance) {
         
         const user = await loginUser(fastify, usuario, password);
 
-        if (!user) {
-            return reply.code(401).send('Usuario o contraseña incorrectos');
+        if (!user || !user.rol || !user.usuario) {
+            return reply.code(401).send('Usuario o contraseña incorrectos o el usuario no tiene un rol asignado.');
         }
 
         req.session.user = {
-            id_usuario: user.id_usuario,
-            usuario: user.usuario,
+            id: user.id_usuario,
+            username: user.usuario,
             nombre: user.nombre,
             rol: user.rol,
         };
