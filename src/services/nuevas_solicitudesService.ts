@@ -55,9 +55,15 @@ export async function agregar_observacion_expediente(fastify: FastifyInstance, i
 
 
 export async function obtener_nuevas_solicitudes(
-  fastify: FastifyInstance
-): Promise<{ solicitudes: any; total: any }> {
+  fastify: FastifyInstance,
+  page: number,
+  limit: number
+): Promise<{ solicitudes: any; total: any; modalidades: any[], responsables: any[] }> {
   try {
+    const offset = (page - 1) * limit;
+    // Obtener todas las modalidades y responsables para los dropdowns
+    const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, tipo as nombre, nombre as tipo FROM modalidades ORDER BY tipo, nombre');
+    const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
     // Una "Nueva Solicitud" es un expediente que aún no tiene modalidad o responsable asignado.
     // Esta consulta es similar a obtener_expedientes pero filtrada para estos casos.
     const solicitudesResult = await fastify.pg.query(
@@ -66,8 +72,8 @@ export async function obtener_nuevas_solicitudes(
         a.id_alumno AS cuenta,
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
         CONCAT(car.clave_carrera, ' - ', car.nombre) AS carrera,
-        COALESCE(m.nombre, 'No asignada') AS modalidad,
-        COALESCE(e.estatus, 'Inicio de trámite') AS opcion_titulacion,
+        COALESCE(m.nombre, 'No asignada') AS modalidad, -- Correcto: El grupo de modalidad.
+        COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion, -- Correcto: La opción específica. e.estatus se usa para el estado general, no para el nombre de la opción.
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
         -- Historial concatenado
         STRING_AGG(
@@ -94,9 +100,11 @@ export async function obtener_nuevas_solicitudes(
         e.id_expediente,
         a.id_alumno,
         a.nombre, a.apellido_paterno, a.apellido_materno,
-        car.clave_carrera, car.nombre,
-        m.nombre, e.estatus, ur.nombre, ur.apellido_paterno
-    ORDER BY e.fecha_inicio DESC`
+        car.clave_carrera, car.nombre, m.tipo,
+        m.nombre, ur.nombre, ur.apellido_paterno
+    ORDER BY e.fecha_inicio DESC
+    LIMIT $1 OFFSET $2`,
+      [limit, offset]
     );
 
     const total = await fastify.pg.query(
@@ -108,7 +116,11 @@ export async function obtener_nuevas_solicitudes(
        -- AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)`
     );
 
-    return { solicitudes: solicitudesResult.rows, total: total.rows[0].count };
+    return { 
+      solicitudes: solicitudesResult.rows, 
+      total: total.rows[0].count, 
+      modalidades: modalidadesResult.rows, 
+      responsables: responsablesResult.rows };
   } catch (error) {
     console.error(error);
     throw new Error("Error al obtener las nuevas solicitudes");

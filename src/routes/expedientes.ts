@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
-import { actualizar_expediente, obtener_nuevas_solicitudes, agregar_observacion_expediente } from "../services/expedienteService";
+import { actualizar_expediente, agregar_observacion_expediente } from "../services/expedienteService";
+import { obtener_nuevas_solicitudes } from "../services/nuevas_solicitudesService";
 import { requireLogin } from '../utils/auth';
 
 export default async function expedientes(fastify: FastifyInstance) {
@@ -8,13 +9,14 @@ export default async function expedientes(fastify: FastifyInstance) {
     fastify.put('/api/expedientes/:id', async (req, reply) => {
         requireLogin(req, reply);
         const { id } = req.params as { id: string };
-        const { opcion_titulacion, responsable } = req.body as { opcion_titulacion: string | null; responsable: string | null; };
+        const { id_modalidad, opcion_titulacion, responsable } = req.body as { id_modalidad: number | null; opcion_titulacion: string | null; responsable: string | null; };
         try {
-            await actualizar_expediente(fastify, parseInt(id, 10), opcion_titulacion, responsable);
+            await actualizar_expediente(fastify, parseInt(id, 10), id_modalidad, responsable, opcion_titulacion);
             return reply.send({ message: 'Expediente actualizado correctamente' });
         } catch (error) {
-            console.error(error);
-            return reply.code(500).send('Error al actualizar el expediente');
+            const errorMessage = error instanceof Error ? error.message : 'Error al actualizar el expediente';
+            console.error(errorMessage);
+            return reply.code(500).send({ message: errorMessage });
         }
     });
 
@@ -22,7 +24,8 @@ export default async function expedientes(fastify: FastifyInstance) {
     fastify.get('/api/expedientes/nuevas_solicitudes', async (req, reply) => {
         requireLogin(req, reply);
         try {
-            const solicitudes = await obtener_nuevas_solicitudes(fastify);
+            const { page = 1, limit = 10 } = req.query as { page?: number; limit?: number };
+            const solicitudes = await obtener_nuevas_solicitudes(fastify, page, limit);
             return reply.send(solicitudes);
         } catch (error) {
             console.error(error);

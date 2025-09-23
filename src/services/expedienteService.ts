@@ -1,30 +1,9 @@
 import { FastifyInstance } from "fastify";
 import { getIdByFullName } from "./userService";
 
-
-const opcionesMap = new Map<string, number>([
-    ['Tesis o Tesina y Exámen Profesional', 1],
-    ['Tesina', 74],
-    ['Tesis', 81],
-    ['Investigación', 127],
-    ['Actividad de Apoyo a la Docencia', 6],
-    ['Trabajo Profesional', 7],
-    ['Servicio Social', 10],
-    ['Actividad de Investigación en su Alternativa de Tésis o Tesina', 279],
-    ['Totalidad de Créditos y Alto Nivel Académico', 5],
-    ['Estudios en Posgrado', 8],
-    ['Ampliación y Profundización de Conocimientos', 9],
-    ['Ampliación y Profundización de Conocimientos en su Alternativa de Cursos o Diplomados de Educación Continua', 278],
-    ['Ampliación y Profundización de Conocimientos en su Alternativa de Semestre Adicional', 282],
-    ['Actividad de Investigación en su Alternativa de Artículo Académico', 280],
-]);
-
-
-export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, opcion_titulacion: string | null, responsable: string | null): Promise<void> {
+export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, estatus: string | null): Promise<void> {
   try {
     let id_responsable = null;
-    let id_modalidad = null;
-    let estatus = null;
 
     if (responsable) {
       id_responsable = await getIdByFullName(fastify, responsable);
@@ -33,21 +12,12 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
       }
     }
 
-    if (opcion_titulacion) {
-      id_modalidad = opcionesMap.get(opcion_titulacion) || null;
-      if (!id_modalidad) {
-        throw new Error(`Opción de titulación "${opcion_titulacion}" no es válida o no tiene un id_modalidad asociado.`);
-      }
-      // El estatus ahora es la opción de titulación
-      estatus = opcion_titulacion;
-    }
-
     const result = await fastify.pg.query(
       `UPDATE expedientes 
        SET 
          id_modalidad = $1, 
          id_responsable = $2, 
-         estatus = $3 
+         estatus = $3
        WHERE id_expediente = $4`,
       [id_modalidad, id_responsable, estatus, id_expediente]
     );
@@ -62,9 +32,6 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     throw new Error(errorMessage);
   }
 }
-
-export { opcionesMap };
-
 
 export async function agregar_observacion_expediente(fastify: FastifyInstance, id_expediente: number, comentario: string, id_usuario: number): Promise<any> {
   try {

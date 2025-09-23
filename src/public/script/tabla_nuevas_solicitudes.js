@@ -1,132 +1,261 @@
-document.addEventListener('DOMContentLoaded', function () {
-    Promise.all([
-        fetch('/modalidades').then(res => res.json()),
-        fetch('/modalidades/opciones').then(res => res.json())
-    ]).then(([modalidadesData, opcionesData]) => {
-        const modalidades = modalidadesData.map(m => ({ label: m.nombre_modalidad, value: m.id_modalidad }));
-        const opcionesTitulacion = opcionesData.reduce((acc, opt) => {
-            if (!acc[opt.id_modalidad]) {
-                acc[opt.id_modalidad] = [];
+console.log("tabla_nuevas_solicitudes.js loaded");
+
+// Mapas para almacenar las opciones de titulación por modalidad
+const opcionesPorModalidad = new Map();
+let todasLasModalidades = [];
+let todosLosResponsables = [];
+
+let currentPage = 1;
+let entriesPerPage = 10;
+
+document.addEventListener('DOMContentLoaded', () => {
+    const tablaSolicitudesBody = document.getElementById('tablaNuevasSolicitudesBody');
+    const entriesPerPageSelect = document.getElementById('entriesPerPage');
+
+    async function cargarNuevasSolicitudes(page = 1, limit = 10) {
+        console.log(`cargarNuevasSolicitudes called with page: ${page}, limit: ${limit}`);
+        try {
+            const res = await fetch(`/api/expedientes/nuevas_solicitudes?page=${page}&limit=${limit}`);
+            if (!res.ok) {
+                throw new Error(`Error HTTP: ${res.status}`);
             }
-            acc[opt.id_modalidad].push({ label: opt.nombre_opcion, value: opt.id_opcion_titulacion });
-            return acc;
-        }, {});
+            const data = await res.json();
+            
+            // Guardar datos para los dropdowns
+            todasLasModalidades = data.modalidades;
+            todosLosResponsables = data.responsables;
 
-        const allOpciones = opcionesData.reduce((acc, opt) => {
-            acc[opt.id_opcion_titulacion] = opt.nombre_opcion;
-            return acc;
-        }, {});
+            // Agrupar opciones por tipo de modalidad
+            opcionesPorModalidad.clear();
+            data.modalidades.forEach(mod => {
+                if (!opcionesPorModalidad.has(mod.tipo)) {
+                    opcionesPorModalidad.set(mod.tipo, []);
+                }
+                opcionesPorModalidad.get(mod.tipo).push({ id: mod.id_modalidad, nombre: mod.nombre });
+            });
 
-        const modalidadesLookup = modalidades.reduce((acc, cur) => {
-            acc[cur.value] = cur.label;
-            return acc;
-        }, {});
+            renderizarTabla(data.solicitudes, data.total, page, limit);
+        } catch (error) {
+            console.error('Error al cargar nuevas solicitudes:', error);
+            tablaSolicitudesBody.innerHTML = `<tr><td colspan="10" class="text-center text-red-500">Error al cargar las solicitudes.</td></tr>`;
+        }
+    }
 
-        var table = new Tabulator("#tablaNuevasSolicitudes", {
-            height: "100%",
-            layout: "fitColumns",
-            movableColumns: true,
-            ajaxURL: "/citas/nuevas",
-            ajaxResponse: function(url, params, response) {
-                response.forEach(function(row) {
-                    row.opciones = opcionesTitulacion[row.id_modalidad] || [];
-                });
-                return response;
-            },
-            columns: [
-                { title: "Expandir", formatter: "responsiveCollapse", width: 100, hozAlign: "center", resizable: false, headerSort: false },
-                { title: "ID Cita", field: "id_cita", width: 100, hozAlign: "center", responsive: 0 },
-                { title: "Matrícula", field: "matricula", width: 150, hozAlign: "center", responsive: 0 },
-                { title: "Nombre", field: "nombre", width: 200, hozAlign: "center", responsive: 0 },
-                { title: "Apellido Paterno", field: "apellido_paterno", width: 200, hozAlign: "center", responsive: 0 },
-                { title: "Apellido Materno", field: "apellido_materno", width: 200, hozAlign: "center", responsive: 0 },
-                { title: "Carrera", field: "carrera", width: 200, hozAlign: "center", responsive: 0 },
-                {
-                    title: "Modalidad",
-                    field: "id_modalidad",
-                    width: 200,
-                    hozAlign: "center",
-                    editor: "list",
-                    editorParams: {
-                        values: modalidades
-                    },
-                    formatter: "lookup",
-                    formatterParams: {
-                        values: modalidadesLookup
-                    },
-                    cellEdited: function(cell) {
-                        var row = cell.getRow();
-                        var id_modalidad = cell.getValue();
-                        var opciones = opcionesTitulacion[id_modalidad] || [];
-                        row.update({ opciones: opciones });
-                        row.getCell("id_opcion_titulacion").setValue(null);
-                    },
-                    responsive: 0
-                },
-                {
-                    title: "Opción de Titulación",
-                    field: "id_opcion_titulacion",
-                    width: 250,
-                    hozAlign: "center",
-                    editor: "list",
-                    editorParams: {
-                        valuesLookup: "opciones"
-                    },
-                    formatter: "lookup",
-                    formatterParams: {
-                        values: allOpciones
-                    },
-                    responsive: 0
-                },
-                {
-                    title: "Guardar",
-                    formatter: function (cell, formatterParams, onRendered) {
-                        return "<button class='button is-small is-primary'>Guardar</button>";
-                    },
-                    width: 100,
-                    hozAlign: "center",
-                    cellClick: function (e, cell) {
-                        var data = cell.getRow().getData();
-                        
-                        fetch('/citas/' + data.id_cita, {
-                            method: 'PUT',
-                            headers: {
-                                'Content-Type': 'application/json',
-                            },
-                            body: JSON.stringify({
-                                id_modalidad: data.id_modalidad,
-                                id_opcion_titulacion: data.id_opcion_titulacion
-                            }),
-                        })
-                        .then(response => {
-                            if (!response.ok) {
-                                throw new Error('Network response was not ok');
-                            }
-                            return response.json();
-                        })
-                        .then(data => {
-                            console.log('Success:', data);
-                            alert("Guardado con éxito");
-                        })
-                        .catch((error) => {
-                            console.error('Error:', error);
-                            alert("Error al guardar");
-                        });
-                    },
-                    responsive: 1
-                },
-            ],
-            responsiveLayout: "collapse",
-            responsiveLayoutCollapseStartOpen: false,
-            responsiveLayoutCollapseFormatter: function (data) {
-                var list = document.createElement("ul");
-                data.forEach(function (col) {
-                    var item = document.createElement("li");
-                    item.innerHTML = "<strong>" + col.title + "</strong>: " + col.value;
-                    list.appendChild(item);
-                });
-                return list;
+    function renderizarTabla(solicitudes, total, page, limit) {
+        tablaSolicitudesBody.innerHTML = '';
+
+        if (!solicitudes || solicitudes.length === 0) {
+            tablaSolicitudesBody.innerHTML = `<tr><td colspan="10" class="text-center">No hay nuevas solicitudes.</td></tr>`;
+            return;
+        }
+
+        const gruposModalidad = [...opcionesPorModalidad.keys()];
+        const responsablesOptions = todosLosResponsables.map(r => `<option value="${r.nombre_completo}">${r.nombre_completo}</option>`).join('');
+        const tipoModalidadOptionsHTML = gruposModalidad.map(grupo => `<option value="${grupo}">${grupo}</option>`).join('');
+
+        const nombreModalidadOptionsHTML = (tipoSeleccionado) => {
+            const opciones = opcionesPorModalidad.get(tipoSeleccionado) || [];
+            return opciones.map(opt => `<option value="${opt.nombre}">${opt.nombre}</option>`).join('');
+        };
+
+        solicitudes.forEach(solicitud => {
+            const row = document.createElement('tr');
+            let opcionesTitulacionIniciales = '';
+            if (solicitud.modalidad && solicitud.modalidad !== 'No asignada') {
+                opcionesTitulacionIniciales = nombreModalidadOptionsHTML(solicitud.modalidad);
+            }
+
+            row.innerHTML = `
+                <td class="border px-2 py-1">${solicitud.cuenta}</td>
+                <td class="border px-2 py-1">${solicitud.nombre_completo}</td>
+                <td class="border px-2 py-1">${solicitud.carrera}</td>
+                <td class="border px-2 py-1">
+                    <select class="w-full p-1 border rounded tipo-modalidad-select" data-initial-value="${solicitud.modalidad}">
+                        <option value="">Seleccionar...</option>
+                        ${tipoModalidadOptionsHTML}
+                    </select>
+                </td>
+                <td class="border px-2 py-1">
+                    <select class="w-full p-1 border rounded opcion-titulacion-select" data-initial-value="${solicitud.opcion_titulacion}" ${solicitud.modalidad === 'No asignada' ? 'disabled' : ''}>
+                         <option value="">Seleccionar...</option>
+                         ${opcionesTitulacionIniciales}
+                    </select>
+                </td>
+                <td class="border px-2 py-1">
+                    <select class="w-full p-1 border rounded responsable-select" data-initial-value="${solicitud.responsable}">
+                        <option value="">Seleccionar...</option>
+                        ${responsablesOptions}
+                    </select>
+                </td>
+                <td class="border px-2 py-1">
+                    <textarea class="w-full p-1 border rounded observacion-input" rows="2" placeholder="Añadir observación..."></textarea>
+                </td>
+                <td class="border px-2 py-1 text-center">
+                    <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded ver-observaciones-btn" data-id-alumno="${solicitud.cuenta}">Ver Observaciones</button>
+                </td>
+                <td class="border px-2 py-1 text-center">${solicitud.dias_transcurridos} días</td>
+                <td class="border px-2 py-1 text-center">
+                    <button class="bg-green-500 hover:bg-green-600 text-white px-2 py-1 rounded guardar-cambios-btn" data-id-expediente="${solicitud.id_expediente}">Guardar</button>
+                </td>
+            `;
+            tablaSolicitudesBody.appendChild(row);
+        });
+
+        document.querySelectorAll('select[data-initial-value]').forEach(select => {
+            const initialValue = select.getAttribute('data-initial-value');
+            if (initialValue && initialValue !== 'No asignada' && initialValue !== 'Inicio de trámite' && initialValue !== 'No asignado') {
+                select.value = initialValue;
             }
         });
-    }).catch(error => console.error("Error fetching data:", error));
+
+        addEventListenersToRows();
+        renderPaginationControls(total, page, limit);
+    }
+
+    function addEventListenersToRows() {
+        document.querySelectorAll('.tipo-modalidad-select').forEach(select => {
+            select.addEventListener('change', (e) => {
+                const tipoSeleccionado = e.target.value;
+                const row = e.target.closest('tr');
+                const opcionSelect = row.querySelector('.opcion-titulacion-select');
+                opcionSelect.innerHTML = '<option value="">Seleccionar...</option>';
+                if (tipoSeleccionado) {
+                    const opciones = opcionesPorModalidad.get(tipoSeleccionado) || [];
+                    opcionSelect.innerHTML += opciones.map(opt => `<option value="${opt.nombre}">${opt.nombre}</option>`).join('');
+                }
+                opcionSelect.disabled = !tipoSeleccionado;
+            });
+        });
+
+        document.querySelectorAll('.ver-observaciones-btn').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const idAlumno = e.target.getAttribute('data-id-alumno');
+                window.location.href = `/observaciones?id_alumno=${idAlumno}`;
+            });
+        });
+
+        document.querySelectorAll('.guardar-cambios-btn').forEach(button => {
+            button.addEventListener('click', async (e) => {
+                const idExpediente = e.target.getAttribute('data-id-expediente');
+                const row = e.target.closest('tr');
+                const opcionTitulacion = row.querySelector('.opcion-titulacion-select').value;
+                const tipoModalidad = row.querySelector('.tipo-modalidad-select').value;
+                const responsable = row.querySelector('.responsable-select').value;
+                const observacion = row.querySelector('.observacion-input').value;
+
+                if (!tipoModalidad && !opcionTitulacion && !responsable && !observacion.trim()) {
+                    alert('No hay cambios para guardar.');
+                    return;
+                }
+
+                let idModalidad = null;
+                if (opcionTitulacion) {
+                    const modalidadEncontrada = todasLasModalidades.find(m => m.nombre === opcionTitulacion);
+                    if (modalidadEncontrada) {
+                        idModalidad = modalidadEncontrada.id_modalidad;
+                    }
+                }
+
+                try {
+                    let changesSaved = false;
+                    let observationSaved = false;
+
+                    if (opcionTitulacion || responsable) {
+                        const res = await fetch(`/api/expedientes/${idExpediente}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id_modalidad: idModalidad, opcion_titulacion: opcionTitulacion, responsable: responsable }),
+                        });
+                        if (!res.ok) {
+                            const errorData = await res.json();
+                            throw new Error(errorData.message || 'Error al actualizar el expediente.');
+                        }
+                        changesSaved = true;
+                    }
+
+                    if (observacion.trim()) {
+                        const resObs = await fetch(`/api/expedientes/${idExpediente}/observacion`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ comentario: observacion }),
+                        });
+                        if (!resObs.ok) {
+                            const errorData = await resObs.json();
+                            throw new Error(errorData.message || 'Error al guardar la observación.');
+                        }
+                        observationSaved = true;
+                    }
+
+                    if (changesSaved || observationSaved) {
+                        alert('Cambios guardados correctamente.');
+                        location.reload();
+                    }
+
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert(`Error al guardar: ${error.message}`);
+                }
+            });
+        });
+    }
+
+    function renderPaginationControls(total, page, limit) {
+        const paginationControls = document.getElementById('paginationControls');
+        if (!paginationControls) return;
+
+        const totalPages = Math.ceil(total / limit);
+        paginationControls.innerHTML = '';
+
+        const info = document.createElement('div');
+        info.innerText = `Mostrando ${((page - 1) * limit) + 1} a ${Math.min(page * limit, total)} de ${total} entradas`;
+        paginationControls.appendChild(info);
+
+        const buttons = document.createElement('div');
+        buttons.className = 'flex';
+
+        const prevButton = document.createElement('button');
+        prevButton.innerText = 'Anterior';
+        prevButton.className = 'px-3 py-1 border rounded mr-2';
+        prevButton.disabled = page === 1;
+        prevButton.addEventListener('click', () => {
+            if (currentPage > 1) {
+                currentPage--;
+                cargarNuevasSolicitudes(currentPage, entriesPerPage);
+            }
+        });
+        buttons.appendChild(prevButton);
+
+        for (let i = 1; i <= totalPages; i++) {
+            const pageButton = document.createElement('button');
+            pageButton.innerText = i;
+            pageButton.className = `px-3 py-1 border rounded mr-2 ${i === page ? 'bg-gray-800 text-white' : ''}`;
+            pageButton.addEventListener('click', () => {
+                currentPage = i;
+                cargarNuevasSolicitudes(currentPage, entriesPerPage);
+            });
+            buttons.appendChild(pageButton);
+        }
+
+        const nextButton = document.createElement('button');
+        nextButton.innerText = 'Siguiente';
+        nextButton.className = 'px-3 py-1 border rounded';
+        nextButton.disabled = page === totalPages;
+        nextButton.addEventListener('click', () => {
+            if (currentPage < totalPages) {
+                currentPage++;
+                cargarNuevasSolicitudes(currentPage, entriesPerPage);
+            }
+        });
+        buttons.appendChild(nextButton);
+
+        paginationControls.appendChild(buttons);
+    }
+
+    entriesPerPageSelect.addEventListener('change', (e) => {
+        entriesPerPage = parseInt(e.target.value, 10);
+        currentPage = 1; // Reset to first page
+        cargarNuevasSolicitudes(currentPage, entriesPerPage);
+    });
+
+    cargarNuevasSolicitudes(currentPage, entriesPerPage);
 });
