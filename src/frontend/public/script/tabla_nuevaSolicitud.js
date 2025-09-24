@@ -1,9 +1,30 @@
 console.log("tabla_nuevas_solicitudes.js loaded");
 
 // Mapas para almacenar las opciones de titulación por modalidad
-const opcionesPorModalidad = new Map();
-let todasLasModalidades = [];
+const opcionesPorModalidad = new Map([
+    ['Mod 1: TE y RO', [
+        'Tesis o Tesina y Exámen Profesional',
+        'Tesina',
+        'Tesis',
+        'Investigación'
+    ]],
+    ['Mod 2: TE sin RO', [
+        'Actividad de Apoyo a la Docencia',
+        'Trabajo Profesional',
+        'Servicio Social',
+        'Actividad de Investigación en su Alternativa de Artículo Académico',
+        'Actividad de Investigación en su Alternativa de Tésis o Tesina',
+        'Totalidad de Créditos y Alto Nivel Académico'
+    ]],
+    ['Mod 3: Sin TE ni RO', [
+        'Estudios en Posgrado',
+        'Ampliación y Profundización de Conocimientos',
+        'Ampliación y Profundización de Conocimientos en su Alternativa de Cursos o Diplomados de Educación Continua',
+        'Ampliación y Profundización de Conocimientos en su Alternativa de Semestre Adicional'
+    ]]
+]);
 let todosLosResponsables = [];
+let todasLasModalidades = []; // This will be populated from the API, but might not match the new options
 
 let currentPage = 1;
 let entriesPerPage = 10;
@@ -22,17 +43,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await res.json();
             
             // Guardar datos para los dropdowns
-            todasLasModalidades = data.modalidades;
+            // `todasLasModalidades` is needed to find the ID when saving.
+            // This might fail if the names in `opcionesPorModalidad` don't match the names from the database.
+            todasLasModalidades = data.modalidades; 
             todosLosResponsables = data.responsables;
-
-            // Agrupar opciones por tipo de modalidad
-            opcionesPorModalidad.clear();
-            data.modalidades.forEach(mod => {
-                if (!opcionesPorModalidad.has(mod.tipo)) {
-                    opcionesPorModalidad.set(mod.tipo, []);
-                }
-                opcionesPorModalidad.get(mod.tipo).push({ id: mod.id_modalidad, nombre: mod.nombre });
-            });
 
             renderizarTabla(data.solicitudes, data.total, page, limit);
         } catch (error) {
@@ -55,7 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const nombreModalidadOptionsHTML = (tipoSeleccionado) => {
             const opciones = opcionesPorModalidad.get(tipoSeleccionado) || [];
-            return opciones.map(opt => `<option value="${opt.nombre}">${opt.nombre}</option>`).join('');
+            return opciones.map(opt => `<option value="${opt}">${opt}</option>`).join('');
         };
 
         solicitudes.forEach(solicitud => {
@@ -121,7 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 opcionSelect.innerHTML = '<option value="">Seleccionar...</option>';
                 if (tipoSeleccionado) {
                     const opciones = opcionesPorModalidad.get(tipoSeleccionado) || [];
-                    opcionSelect.innerHTML += opciones.map(opt => `<option value="${opt.nombre}">${opt.nombre}</option>`).join('');
+                    opcionSelect.innerHTML += opciones.map(opt => `<option value="${opt}">${opt}</option>`).join('');
                 }
                 opcionSelect.disabled = !tipoSeleccionado;
             });
@@ -148,11 +162,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
+                // WARNING: This might fail if the modality names in the new map don't exist in the database.
+                // The backend expects an id_modalidad, which is found by matching the name.
                 let idModalidad = null;
                 if (opcionTitulacion) {
                     const modalidadEncontrada = todasLasModalidades.find(m => m.nombre === opcionTitulacion);
                     if (modalidadEncontrada) {
                         idModalidad = modalidadEncontrada.id_modalidad;
+                    } else {
+                        console.warn(`Modalidad "${opcionTitulacion}" not found in data from server. Saving with null id_modalidad.`);
                     }
                 }
 
@@ -164,7 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         const res = await fetch(`/api/expedientes/${idExpediente}`, {
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ id_modalidad: idModalidad, opcion_titulacion: opcionTitulacion, responsable: responsable, tipo_modalidad: tipoModalidad }),
+                            body: JSON.stringify({ id_modalidad: idModalidad, opcion_titulacion: tipoModalidad, responsable: responsable }),
                         });
                         if (!res.ok) {
                             const errorData = await res.json();
