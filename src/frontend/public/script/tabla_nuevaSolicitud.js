@@ -60,25 +60,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
         solicitudes.forEach(solicitud => {
             const row = document.createElement('tr');
-            let opcionesTitulacionIniciales = '';
-            if (solicitud.modalidad && solicitud.modalidad !== 'No asignada') {
-                opcionesTitulacionIniciales = nombreModalidadOptionsHTML(solicitud.modalidad);
+            let opcionesNombreModalidadIniciales = '';
+            if (solicitud.opcion_titulacion && solicitud.opcion_titulacion !== 'No asignada') {
+                opcionesNombreModalidadIniciales = nombreModalidadOptionsHTML(solicitud.opcion_titulacion);
             }
 
             row.innerHTML = `
                 <td class="border px-2 py-1">${solicitud.cuenta}</td>
                 <td class="border px-2 py-1">${solicitud.nombre_completo}</td>
                 <td class="border px-2 py-1">${solicitud.carrera}</td>
-                <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded tipo-modalidad-select" data-initial-value="${solicitud.modalidad}">
-                        <option value="">Seleccionar...</option>
-                        ${tipoModalidadOptionsHTML}
+                <td class="border px-2 py-1"> <!-- Columna Modalidad (nombre) -->
+                    <select class="w-full p-1 border rounded opcion-titulacion-select" data-initial-value="${solicitud.modalidad}" ${!opcionesNombreModalidadIniciales ? 'disabled' : ''}>
+                         <option value="">Seleccionar...</option>
+                         ${opcionesNombreModalidadIniciales}
                     </select>
                 </td>
-                <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded opcion-titulacion-select" data-initial-value="${solicitud.opcion_titulacion}" ${solicitud.modalidad === 'No asignada' ? 'disabled' : ''}>
-                         <option value="">Seleccionar...</option>
-                         ${opcionesTitulacionIniciales}
+                <td class="border px-2 py-1"> <!-- Columna Opción de Titulación (tipo) -->
+                    <select class="w-full p-1 border rounded tipo-modalidad-select" data-initial-value="${solicitud.opcion_titulacion}">
+                        <option value="">Seleccionar...</option>
+                        ${tipoModalidadOptionsHTML}
                     </select>
                 </td>
                 <td class="border px-2 py-1">
@@ -164,7 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         const res = await fetch(`/api/expedientes/${idExpediente}`, {
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ id_modalidad: idModalidad, opcion_titulacion: opcionTitulacion, responsable: responsable }),
+                            body: JSON.stringify({ id_modalidad: idModalidad, opcion_titulacion: opcionTitulacion, responsable: responsable, tipo_modalidad: tipoModalidad }),
                         });
                         if (!res.ok) {
                             const errorData = await res.json();

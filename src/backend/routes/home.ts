@@ -51,19 +51,18 @@ export default async function homeRoutes(fastify: FastifyInstance) {
       return reply.redirect('/login'); // Redirigir al login si no hay usuario en sesión
     }
 
-    if (user.rol) return reply.view(`${user.rol}_views/nuevas_solicitudes.ejs`, { user, title: 'nuevas solicitudes' });
+    if (user.rol) return reply.view(`${user.rol}_views/nuevaSolicitud.ejs`, { user, title: 'nuevas solicitudes' });
 
   });
 
-  fastify.get('/modalidad_uno', async (req, reply) => {
+  fastify.get('/modalidad-uno', async (req, reply) => {
     const user = req.session.user;
+
     if (!user) {
       return reply.redirect('/login'); // Redirigir al login si no hay usuario en sesión
     }
-    if (user.rol) {
-      // Apuntamos a la ubicación actual del archivo EJS
-      return reply.view(`admin_views/modalidadUno.ejs`, { user, title: 'Modalidad Uno' });
-    }
+    if (user.rol) return reply.view(`admin_views/modalidadUno.ejs`, { user, title: 'Modalidad Uno' });
+    
   });
 
   fastify.get('/dashboard', async (req, reply) => {

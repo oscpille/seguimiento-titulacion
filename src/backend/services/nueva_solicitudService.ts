@@ -1,7 +1,7 @@
 import { FastifyInstance } from "fastify";
 import { getIdByFullName } from "./userService";
 
-export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, estatus: string | null): Promise<void> {
+export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, opcion_titulacion: string | null): Promise<void> {
   try {
     let id_responsable = null;
     if (responsable) {
@@ -13,8 +13,14 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
       }
     }
 
+    // El estatus ahora es la opción de titulación
+    const estatus = opcion_titulacion;
+
     const result = await fastify.pg.query(
-      `UPDATE expedientes SET id_modalidad = $1, id_responsable = $2, estatus = $3 WHERE id_expediente = $4`,
+      `UPDATE expedientes 
+       SET id_modalidad = $1, 
+           id_responsable = $2, 
+           estatus = $3 WHERE id_expediente = $4`,
       [id_modalidad, id_responsable, estatus, id_expediente]
     );
 
@@ -62,9 +68,8 @@ export async function obtener_nuevas_solicitudes(
   try {
     const offset = (page - 1) * limit;
     // Obtener todas las modalidades y responsables para los dropdowns
-    const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, tipo as nombre, nombre as tipo FROM modalidades ORDER BY tipo, nombre');
+    const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY tipo, nombre');
     const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
-    // Una "Nueva Solicitud" es un expediente que aún no tiene modalidad o responsable asignado.
     // Esta consulta es similar a obtener_expedientes pero filtrada para estos casos.
     const solicitudesResult = await fastify.pg.query(
       `SELECT
@@ -72,8 +77,8 @@ export async function obtener_nuevas_solicitudes(
         a.id_alumno AS cuenta,
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
         CONCAT(car.clave_carrera, ' - ', car.nombre) AS carrera,
-        COALESCE(m.nombre, 'No asignada') AS modalidad, -- Correcto: El grupo de modalidad.
-        COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion, -- Correcto: La opción específica. e.estatus se usa para el estado general, no para el nombre de la opción.
+        COALESCE(m.nombre, 'Inicio de trámite') AS modalidad,
+        COALESCE(m.tipo, 'No asignada') AS opcion_titulacion,
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
         -- Historial concatenado
         STRING_AGG(

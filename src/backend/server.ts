@@ -12,7 +12,9 @@ import citas from './routes/citas';
 import expedientes from './routes/nuevaSolicitud';
 import observaciones from './routes/observaciones';
 import modalidades from './routes/modalidades';
+import modalidadUnoRoutes from './routes/modalidadUno';
 import usuarios from './routes/usuarios';
+
 // Cargar variables de entorno
 dotenv.config();
 
@@ -39,6 +41,7 @@ app.register(citas);
 app.register(expedientes);
 app.register(observaciones);
 app.register(modalidades);
+app.register(modalidadUnoRoutes);
 app.register(usuarios);
 app.register(fastifyStatic, {
   root: path.join(__dirname, '../frontend/public'),
