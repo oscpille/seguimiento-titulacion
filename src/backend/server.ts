@@ -9,7 +9,7 @@ import fastifyStatic from '@fastify/static';
 import authRoutes from './routes/auth';
 import sessionPlugin from './plugins/session';
 import citas from './routes/citas';
-import expedientes from './routes/expedientes';
+import expedientes from './routes/nuevaSolicitud';
 import observaciones from './routes/observaciones';
 import modalidades from './routes/modalidades';
 import usuarios from './routes/usuarios';
@@ -41,7 +41,7 @@ app.register(observaciones);
 app.register(modalidades);
 app.register(usuarios);
 app.register(fastifyStatic, {
-  root: path.join(__dirname, 'public'),
+  root: path.join(__dirname, '../frontend/public'),
   prefix: '/public/', // los archivos estarán accesibles desde /public/
 });
 

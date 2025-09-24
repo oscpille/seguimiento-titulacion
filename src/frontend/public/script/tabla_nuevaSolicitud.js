@@ -9,7 +9,7 @@ let currentPage = 1;
 let entriesPerPage = 10;
 
 document.addEventListener('DOMContentLoaded', () => {
-    const tablaSolicitudesBody = document.getElementById('tablaNuevasSolicitudesBody');
+    const tablaSolicitudesBody = document.getElementById('tablaNuevaSolicitudBody');
     const entriesPerPageSelect = document.getElementById('entriesPerPage');
 
     async function cargarNuevasSolicitudes(page = 1, limit = 10) {

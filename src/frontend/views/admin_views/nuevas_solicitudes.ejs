@@ -1,0 +1,26 @@
+<main class="flex-1 p-6 bg-gray-100">
+    <div class="container mx-auto">
+        <!-- Encabezado de la página -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">Seguimiento a Nuevas Solicitudes</h1>
+            <p class="text-gray-600">Trámites de Titulación Iniciados.</p>
+        </div>
+        <div class="p-4">
+  <div class="mb-4">
+    <label for="entriesPerPage" class="mr-2">Mostrar</label>
+    <select id="entriesPerPage" class="border rounded p-1">
+      <option value="10">10</option>
+      <option value="50">50</option>
+      <option value="100">100</option>
+    </select>
+    <span>entradas por página</span>
+  </div>
+        <!-- Contenedor de la tabla -->
+        <div class="bg-white shadow-md rounded-lg p-6 overflow-x-auto">
+            <%- include('../partials/tabla_nuevaSolicitud.ejs') %>
+            <div id="paginationControls" class="flex justify-between items-center mt-4"></div>
+        </div>
+    </div>
+</main>
+
+<%- scripts=`<script src="/public/script/tabla_nuevaSolicitud.js"></script>` -%>

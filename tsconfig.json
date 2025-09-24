@@ -111,5 +111,5 @@
     "skipLibCheck": true                                 /* Skip type checking all .d.ts files. */
   },
   
-  "include": ["./src", "./src/types/session.d.ts"]
+  "include": ["./src", "./src/backend/types/session.d.ts"]
 }
