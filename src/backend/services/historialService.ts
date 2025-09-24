@@ -13,15 +13,16 @@ export async function obtener_historial(fastify: FastifyInstance, id_alumno?: st
           CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', a.apellido_materno) AS nombre_alumno,
           car.nombre AS carrera,
           m.nombre AS modalidad,
-          m.tipo   AS forma_titulacion,
+          ft.proceso AS forma_titulacion,
           e.estatus AS estatus_expediente,
           CONCAT(u.nombre, ' ', u.apellido_paterno, ' ', COALESCE(u.apellido_materno,'')) AS responsable
       FROM historial_expedientes he
       JOIN expedientes e ON he.id_expediente = e.id_expediente
       JOIN alumnos a     ON e.id_alumno = a.id_alumno
       JOIN carreras car  ON a.clave_carrera = car.clave_carrera
-      JOIN modalidades m ON e.id_modalidad = m.id_modalidad
-      JOIN usuarios u    ON e.id_responsable = u.id_usuario
+      LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
+      LEFT JOIN usuarios u    ON e.id_responsable = u.id_usuario
+      LEFT JOIN forma_titulacion ft ON e.id_forma_titulacion = ft.id
     `;
 
     const params: string[] = [];

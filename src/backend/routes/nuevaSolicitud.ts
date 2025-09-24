@@ -1,16 +1,16 @@
 import { FastifyInstance } from 'fastify';
-import { actualizar_expediente, agregar_observacion_expediente, obtener_nuevas_solicitudes } from "../services/nueva_solicitudService";
+import { obtener_nuevas_solicitudes } from "../services/nueva_solicitudService";
+import { actualizar_expediente, agregar_observacion_expediente } from '../services/expedienteService';
 import { requireLogin } from '../utils/auth';
 
 export default async function expedientes(fastify: FastifyInstance) {
 
     // PUT /expedientes/:id
     fastify.put('/api/expedientes/:id', async (req, reply) => {
-        // requireLogin(req, reply); // Esta llamada ya se hace dentro de la función si es necesario.
         const { id } = req.params as { id: string };
-        const { id_modalidad, responsable } = req.body as { id_modalidad: number | null; responsable: string | null; };
+        const { id_modalidad, responsable, id_forma_titulacion } = req.body as { id_modalidad: number | null; responsable: string | null; id_forma_titulacion: number | null };
         try {
-            await actualizar_expediente(fastify, parseInt(id, 10), id_modalidad, responsable, null); // El último parámetro ya no se usa
+            await actualizar_expediente(fastify, parseInt(id, 10), id_modalidad, responsable, id_forma_titulacion);
             return reply.send({ message: 'Expediente actualizado correctamente' });
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : 'Error al actualizar el expediente';

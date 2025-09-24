@@ -4,6 +4,7 @@ console.log("tabla_modalidadUno.js loaded");
 const opcionesPorModalidad = new Map();
 let todasLasModalidades = [];
 let todosLosResponsables = [];
+let todasLasFormasTitulacion = [];
 
 let currentPage = 1;
 let entriesPerPage = 10;
@@ -29,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Guardar datos para los dropdowns
             todasLasModalidades = data.modalidades;
             todosLosResponsables = data.responsables;
+            todasLasFormasTitulacion = data.formas_titulacion;
 
             // Agrupar opciones por tipo de modalidad
             opcionesPorModalidad.clear();
@@ -55,8 +57,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const gruposModalidad = [...opcionesPorModalidad.keys()];
-        const responsablesOptions = todosLosResponsables.map(r => `<option value="${r.nombre_completo}">${r.nombre_completo}</option>`).join('');
         const tipoModalidadOptionsHTML = gruposModalidad.map(grupo => `<option value="${grupo}">${grupo}</option>`).join('');
+        const formasTitulacionOptionsHTML = todasLasFormasTitulacion.map(ft => `<option value="${ft.id}">${ft.proceso}</option>`).join('');
 
         // Generar todas las opciones de modalidad una sola vez
         const todasLasOpcionesModalidadHTML = todasLasModalidades
@@ -82,9 +84,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     </select>
                 </td>
                 <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded responsable-select" data-initial-value="${expediente.responsable}">
+                    <select class="w-full p-1 border rounded forma-titulacion-select" data-initial-value="${expediente.id_forma_titulacion}">
                         <option value="">Seleccionar...</option>
-                        ${responsablesOptions}
+                        ${formasTitulacionOptionsHTML}
                     </select>
                 </td>
                 <td class="border px-2 py-1">
@@ -103,7 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.querySelectorAll('select[data-initial-value]').forEach(select => {
             const initialValue = select.getAttribute('data-initial-value');
-            if (initialValue && initialValue !== 'No asignada' && initialValue !== 'Inicio de trámite' && initialValue !== 'No asignado') {
+            if (initialValue && initialValue !== 'No asignada' && initialValue !== 'Inicio de trámite' && initialValue !== 'No asignado' && initialValue !== 'null') {
                 select.value = initialValue;
             }
         });
@@ -129,11 +131,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const idExpediente = e.target.getAttribute('data-id-expediente');
                 const row = e.target.closest('tr');
                 const modalidad = row.querySelector('.modalidad-select').value;
-                const tipoModalidad = row.querySelector('.tipo-modalidad-select').value;
-                const responsable = row.querySelector('.responsable-select').value;
+                const idFormaTitulacion = row.querySelector('.forma-titulacion-select').value;
                 const observacion = row.querySelector('.observacion-input').value;
 
-                if (!tipoModalidad && !modalidad && !responsable && !observacion.trim()) {
+                if (!modalidad && !idFormaTitulacion && !observacion.trim()) {
                     alert('No hay cambios para guardar.');
                     return;
                 }
@@ -153,11 +154,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     let changesSaved = false;
                     let observationSaved = false;
 
-                    if (modalidad || responsable) {
+                    if (modalidad || idFormaTitulacion) {
                         const res = await fetch(`/api/expedientes/${idExpediente}`, {
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ id_modalidad: idModalidad, responsable: responsable }),
+                            body: JSON.stringify({ 
+                                id_modalidad: idModalidad, 
+                                id_forma_titulacion: idFormaTitulacion ? parseInt(idFormaTitulacion, 10) : null,
+                                responsable: null // No estamos actualizando el responsable desde aquí
+                            }),
                         });
                         if (!res.ok) {
                             const errorData = await res.json();
