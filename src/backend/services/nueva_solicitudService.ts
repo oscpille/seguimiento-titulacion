@@ -13,15 +13,12 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
       }
     }
 
-    // El estatus ahora es la opción de titulación
-    const estatus = opcion_titulacion;
-
     const result = await fastify.pg.query(
       `UPDATE expedientes 
        SET id_modalidad = $1, 
            id_responsable = $2, 
-           estatus = $3 WHERE id_expediente = $4`,
-      [id_modalidad, id_responsable, estatus, id_expediente]
+           estatus = (SELECT nombre FROM modalidades WHERE id_modalidad = $1) WHERE id_expediente = $3`,
+      [id_modalidad, id_responsable, id_expediente]
     );
 
     if (result.rowCount === 0) {
@@ -78,7 +75,7 @@ export async function obtener_nuevas_solicitudes(
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
         CONCAT(car.clave_carrera, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'Inicio de trámite') AS modalidad,
-        COALESCE(m.tipo, 'No asignada') AS opcion_titulacion,
+        COALESCE(m.tipo, 'No asignada') AS tipo_modalidad,
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
         -- Historial concatenado
         STRING_AGG(
@@ -105,7 +102,7 @@ export async function obtener_nuevas_solicitudes(
         e.id_expediente,
         a.id_alumno,
         a.nombre, a.apellido_paterno, a.apellido_materno,
-        car.clave_carrera, car.nombre, m.tipo,
+        car.clave_carrera, car.nombre, m.tipo, e.estatus,
         m.nombre, ur.nombre, ur.apellido_paterno
     ORDER BY e.fecha_inicio DESC
     LIMIT $1 OFFSET $2`,
@@ -131,26 +128,3 @@ export async function obtener_nuevas_solicitudes(
     throw new Error("Error al obtener las nuevas solicitudes");
   }
 }
-
-const opcionesMap = new Map<string, string[]>([
-    ['Mod 1: TE y RO', [
-    'Tesis o Tesina y Exámen Profesional',
-    'Tesina',
-    'Tesis',
-    'Investigación'
-  ]],
-  ['Mod 2: TE sin RO', [
-    'Actividad de Apoyo a la Docencia',
-    'Trabajo Profesional',
-    'Servicio Social',
-    'Actividad de Investigación en su Alternativa de Artículo Académico',
-    'Actividad de Investigación en su Alternativa de Tésis o Tesina',
-    'Totalidad de Créditos y Alto Nivel Académico'
-  ]],
-  ['Mod 3: Sin TE ni RO', [
-    'Estudios en Posgrado',
-    'Ampliación y Profundización de Conocimientos',
-    'Ampliación y Profundización de Conocimientos en su Alternativa de Cursos o Diplomados de Educación Continua',
-    'Ampliación y Profundización de Conocimientos en su Alternativa de Semestre Adicional'
-  ]]
-]);

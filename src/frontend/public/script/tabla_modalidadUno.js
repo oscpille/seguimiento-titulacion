@@ -58,30 +58,25 @@ document.addEventListener('DOMContentLoaded', () => {
         const responsablesOptions = todosLosResponsables.map(r => `<option value="${r.nombre_completo}">${r.nombre_completo}</option>`).join('');
         const tipoModalidadOptionsHTML = gruposModalidad.map(grupo => `<option value="${grupo}">${grupo}</option>`).join('');
 
-        const nombreModalidadOptionsHTML = (tipoSeleccionado) => {
-            const opciones = opcionesPorModalidad.get(tipoSeleccionado) || [];
-            return opciones.map(opt => `<option value="${opt.nombre}">${opt.nombre}</option>`).join('');
-        };
+        // Generar todas las opciones de modalidad una sola vez
+        const todasLasOpcionesModalidadHTML = todasLasModalidades
+            .map(opt => `<option value="${opt.nombre}">${opt.nombre}</option>`)
+            .join('');
 
         expedientes.forEach(expediente => {
             const row = document.createElement('tr');
-            let opcionesNombreModalidadIniciales = '';
-            if (expediente.opcion_titulacion && expediente.opcion_titulacion !== 'No asignada') {
-                opcionesNombreModalidadIniciales = nombreModalidadOptionsHTML(expediente.opcion_titulacion);
-            }
-
             row.innerHTML = `
                 <td class="border px-2 py-1">${expediente.cuenta}</td>
                 <td class="border px-2 py-1">${expediente.nombre_completo}</td>
                 <td class="border px-2 py-1">${expediente.carrera}</td>
-                <td class="border px-2 py-1"> <!-- Columna Modalidad (nombre) -->
-                    <select class="w-full p-1 border rounded opcion-titulacion-select" data-initial-value="${expediente.modalidad}" ${!opcionesNombreModalidadIniciales ? 'disabled' : ''}>
+                <td class="border px-2 py-1"> <!-- Columna Modalidad (nombre específico) -->
+                    <select class="w-full p-1 border rounded modalidad-select" data-initial-value="${expediente.modalidad}">
                          <option value="">Seleccionar...</option>
-                         ${opcionesNombreModalidadIniciales}
+                         ${todasLasOpcionesModalidadHTML}
                     </select>
                 </td>
-                <td class="border px-2 py-1"> <!-- Columna Opción de Titulación (tipo) -->
-                    <select class="w-full p-1 border rounded tipo-modalidad-select" data-initial-value="${expediente.opcion_titulacion}">
+                <td class="border px-2 py-1"> <!-- Columna Tipo de Modalidad (grupo) -->
+                    <select class="w-full p-1 border rounded tipo-modalidad-select" data-initial-value="${expediente.tipo_modalidad}">
                         <option value="">Seleccionar...</option>
                         ${tipoModalidadOptionsHTML}
                     </select>
@@ -119,17 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function addEventListenersToRows() {
         document.querySelectorAll('.tipo-modalidad-select').forEach(select => {
-            select.addEventListener('change', (e) => {
-                const tipoSeleccionado = e.target.value;
-                const row = e.target.closest('tr');
-                const opcionSelect = row.querySelector('.opcion-titulacion-select');
-                opcionSelect.innerHTML = '<option value="">Seleccionar...</option>';
-                if (tipoSeleccionado) {
-                    const opciones = opcionesPorModalidad.get(tipoSeleccionado) || [];
-                    opcionSelect.innerHTML += opciones.map(opt => `<option value="${opt.nombre}">${opt.nombre}</option>`).join('');
-                }
-                opcionSelect.disabled = !tipoSeleccionado;
-            });
+            // Ya no es necesario actualizar el segundo select, por lo que se elimina el listener.
         });
 
         document.querySelectorAll('.ver-observaciones-btn').forEach(button => {
@@ -143,21 +128,24 @@ document.addEventListener('DOMContentLoaded', () => {
             button.addEventListener('click', async (e) => {
                 const idExpediente = e.target.getAttribute('data-id-expediente');
                 const row = e.target.closest('tr');
-                const opcionTitulacion = row.querySelector('.opcion-titulacion-select').value;
+                const modalidad = row.querySelector('.modalidad-select').value;
                 const tipoModalidad = row.querySelector('.tipo-modalidad-select').value;
                 const responsable = row.querySelector('.responsable-select').value;
                 const observacion = row.querySelector('.observacion-input').value;
 
-                if (!tipoModalidad && !opcionTitulacion && !responsable && !observacion.trim()) {
+                if (!tipoModalidad && !modalidad && !responsable && !observacion.trim()) {
                     alert('No hay cambios para guardar.');
                     return;
                 }
 
                 let idModalidad = null;
-                if (opcionTitulacion) {
-                    const modalidadEncontrada = todasLasModalidades.find(m => m.nombre === opcionTitulacion);
+                if (modalidad) {
+                    const modalidadEncontrada = todasLasModalidades.find(m => m.nombre === modalidad);
                     if (modalidadEncontrada) {
                         idModalidad = modalidadEncontrada.id_modalidad;
+                    } else {
+                        alert(`La modalidad "${modalidad}" no es válida.`);
+                        return;
                     }
                 }
 
@@ -165,11 +153,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     let changesSaved = false;
                     let observationSaved = false;
 
-                    if (opcionTitulacion || responsable) {
+                    if (modalidad || responsable) {
                         const res = await fetch(`/api/expedientes/${idExpediente}`, {
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ id_modalidad: idModalidad, opcion_titulacion: opcionTitulacion, responsable: responsable, tipo_modalidad: tipoModalidad }),
+                            body: JSON.stringify({ id_modalidad: idModalidad, responsable: responsable }),
                         });
                         if (!res.ok) {
                             const errorData = await res.json();
