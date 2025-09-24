@@ -63,11 +63,27 @@ export async function agregar_observacion_expediente(fastify: FastifyInstance, i
 export async function obtener_modalidadUno(
   fastify: FastifyInstance,
   page: number,
-  limit: number
+  limit: number,
+  modalidad_tipo?: string
 ): Promise<{ modalidadUno: any; total: any; modalidades: any[], responsables: any[] }> {
   try {
     const offset = (page - 1) * limit;
-    // Obtener todas las modalidades y responsables para los dropdowns
+
+    const modalidadIds: { [key: string]: number[] } = {
+      '1': [1, 74, 81, 127],
+      '2': [6, 7, 10, 5, 8, 279],
+      '3': [9, 278, 282, 280]
+    };
+
+    let whereClauses = ['c.asistio = TRUE', 'c.documentos_recibidos = TRUE'];
+
+    if (modalidad_tipo && modalidadIds[modalidad_tipo]) {
+      const ids = modalidadIds[modalidad_tipo];
+      whereClauses.push(`e.id_modalidad IN (${ids.join(',')})`);
+    }
+
+    const whereString = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
     const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY tipo, nombre');
     const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
     // Esta consulta es similar a obtener_expedientes pero filtrada para estos casos.
@@ -98,25 +114,27 @@ export async function obtener_modalidadUno(
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
     LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
     JOIN citas c ON e.id_cita = c.id_cita
-    WHERE c.asistio = TRUE AND c.documentos_recibidos = TRUE
-    AND e.id_modalidad IN (1, 74, 81, 127)
-    GROUP BY
+    ${whereString}
+    GROUP BY 
         e.id_expediente,
         a.id_alumno,
         a.nombre, a.apellido_paterno, a.apellido_materno,
-        car.clave_carrera, car.nombre, m.tipo,
+        car.clave_carrera, car.nombre, m.tipo, 
         m.nombre, ur.nombre, ur.apellido_paterno
-    ORDER BY e.fecha_inicio DESC
+    ORDER BY e.fecha_inicio DESC, e.id_expediente
     LIMIT $1 OFFSET $2`,
       [limit, offset]
     );
 
-    const total = await fastify.pg.query(
-      `SELECT COUNT(*) AS count
-       FROM expedientes e
-       JOIN citas c ON e.id_cita = c.id_cita
-       WHERE c.asistio = TRUE AND c.documentos_recibidos = TRUE AND e.id_modalidad IN (1, 74, 81, 127)`
-    );
+    // Para el conteo total, necesitamos una subconsulta que refleje el GROUP BY de la consulta principal.
+    const countQuery = `
+      SELECT COUNT(DISTINCT e.id_expediente) as count
+      FROM expedientes e
+      JOIN citas c ON e.id_cita = c.id_cita
+      ${whereString}
+    `;
+
+    const total = await fastify.pg.query(countQuery, []);
 
     return { 
       modalidadUno: modalidadUnoResult.rows, 

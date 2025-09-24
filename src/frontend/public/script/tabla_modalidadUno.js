@@ -11,11 +11,16 @@ let entriesPerPage = 10;
 document.addEventListener('DOMContentLoaded', () => {
     const tablaModalidadUnoBody = document.getElementById('tablaModalidadUnoBody');
     const entriesPerPageSelect = document.getElementById('entriesPerPage');
+    const filterModalidadSelect = document.getElementById('filterModalidad');
 
-    async function cargarModalidadUno(page = 1, limit = 10) {
-        console.log(`cargarModalidadUno called with page: ${page}, limit: ${limit}`);
+    async function cargarModalidadUno(page = 1, limit = 10, modalidad_tipo = '') {
+        console.log(`cargarModalidadUno called with page: ${page}, limit: ${limit}, modalidad_tipo: ${modalidad_tipo}`);
         try {
-            const res = await fetch(`/api/expedientes/modalidadUno?page=${page}&limit=${limit}`);
+            let url = `/api/expedientes/modalidadUno?page=${page}&limit=${limit}`;
+            if (modalidad_tipo) {
+                url += `&modalidad_tipo=${modalidad_tipo}`;
+            }
+            const res = await fetch(url);
             if (!res.ok) {
                 throw new Error(`Error HTTP: ${res.status}`);
             }
@@ -220,7 +225,8 @@ document.addEventListener('DOMContentLoaded', () => {
         prevButton.addEventListener('click', () => {
             if (currentPage > 1) {
                 currentPage--;
-                cargarModalidadUno(currentPage, entriesPerPage);
+                const modalidad_tipo = filterModalidadSelect.value;
+                cargarModalidadUno(currentPage, entriesPerPage, modalidad_tipo);
             }
         });
         buttons.appendChild(prevButton);
@@ -231,7 +237,8 @@ document.addEventListener('DOMContentLoaded', () => {
             pageButton.className = `px-3 py-1 border rounded mr-2 ${i === page ? 'bg-gray-800 text-white' : ''}`;
             pageButton.addEventListener('click', () => {
                 currentPage = i;
-                cargarModalidadUno(currentPage, entriesPerPage);
+                const modalidad_tipo = filterModalidadSelect.value;
+                cargarModalidadUno(currentPage, entriesPerPage, modalidad_tipo);
             });
             buttons.appendChild(pageButton);
         }
@@ -243,7 +250,8 @@ document.addEventListener('DOMContentLoaded', () => {
         nextButton.addEventListener('click', () => {
             if (currentPage < totalPages) {
                 currentPage++;
-                cargarModalidadUno(currentPage, entriesPerPage);
+                const modalidad_tipo = filterModalidadSelect.value;
+                cargarModalidadUno(currentPage, entriesPerPage, modalidad_tipo);
             }
         });
         buttons.appendChild(nextButton);
@@ -254,8 +262,16 @@ document.addEventListener('DOMContentLoaded', () => {
     entriesPerPageSelect.addEventListener('change', (e) => {
         entriesPerPage = parseInt(e.target.value, 10);
         currentPage = 1; // Reset to first page
-        cargarModalidadUno(currentPage, entriesPerPage);
+        const modalidad_tipo = filterModalidadSelect.value;
+        cargarModalidadUno(currentPage, entriesPerPage, modalidad_tipo);
     });
 
-    cargarModalidadUno(currentPage, entriesPerPage);
+    filterModalidadSelect.addEventListener('change', (e) => {
+        const modalidad_tipo = e.target.value;
+        currentPage = 1; // Reset to first page
+        cargarModalidadUno(currentPage, entriesPerPage, modalidad_tipo);
+    });
+
+    // Carga inicial
+    cargarModalidadUno(currentPage, entriesPerPage, filterModalidadSelect.value);
 });

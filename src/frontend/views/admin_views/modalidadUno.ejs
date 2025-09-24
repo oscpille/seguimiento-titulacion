@@ -5,16 +5,26 @@
             <h1 class="text-3xl font-bold text-gray-800">Seguimiento a Modalidades Uno</h1>
             <p class="text-gray-600">Continuación de los Trámites de Titulación.</p>
         </div>
-        <div class="p-4">
-  <div class="mb-4">
-    <label for="entriesPerPage" class="mr-2">Mostrar</label>
-    <select id="entriesPerPage" class="border rounded p-1">
-      <option value="10">10</option>
-      <option value="50">50</option>
-      <option value="100">100</option>
-    </select>
-    <span>entradas por página</span>
-  </div>
+        <div class="flex justify-between items-center p-4">
+            <div>
+                <label for="entriesPerPage" class="mr-2">Mostrar</label>
+                <select id="entriesPerPage" class="border rounded p-1">
+                    <option value="10">10</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+                <span class="ml-2">entradas</span>
+            </div>
+            <div>
+                <label for="filterModalidad" class="mr-2">Filtrar por:</label>
+                <select id="filterModalidad" class="border rounded p-1">
+                    <option value="">Todas</option>
+                    <option value="1">Modalidad 1</option>
+                    <option value="2">Modalidad 2</option>
+                    <option value="3">Modalidad 3</option>
+                </select>
+            </div>
+        </div>
         <!-- Contenedor de la tabla -->
         <div class="bg-white shadow-md rounded-lg p-6 overflow-x-auto">
             <%- include('../partials/tabla_modalidadUno.ejs') %>
