@@ -1,5 +1,26 @@
 import { FastifyInstance } from "fastify";
 
+export async function crear_cita(fastify: FastifyInstance, id_alumno: string, fecha_hora: string): Promise<any> {
+  try {
+    // 1. Crear la nueva cita
+    const citaResult = await fastify.pg.query(
+      `INSERT INTO citas (id_alumno, fecha_hora, asistio, documentos_recibidos) VALUES ($1, $2, false, false) RETURNING id_cita`,
+      [id_alumno, fecha_hora]
+    );
+
+    // 2. Registrar el evento en el historial de expedientes
+    await fastify.pg.query(
+      `INSERT INTO historial_expedientes (id_alumno, accion, comentario) VALUES ($1, 'Cita Agendada', 'Nueva Cita Agendada por el Sistema')`,
+      [id_alumno]
+    );
+
+    return citaResult.rows[0];
+  } catch (error) {
+    console.error("Error al crear la cita:", error);
+    throw new Error("Error al crear la cita");
+  }
+}
+
 export async function obtener_citas(
   fastify: FastifyInstance,
   limit: number = 10,

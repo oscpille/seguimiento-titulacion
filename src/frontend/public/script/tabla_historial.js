@@ -30,23 +30,19 @@ document.addEventListener('DOMContentLoaded', () => {
         tablaHistorialBody.innerHTML = '';
 
         if (historial.length === 0) {
-            tablaHistorialBody.innerHTML = `<tr><td colspan="10" class="text-center">No se encontraron movimientos en el historial.</td></tr>`;
+            tablaHistorialBody.innerHTML = `<tr><td colspan="6" class="text-center">No se encontraron movimientos en el historial.</td></tr>`;
             return;
         }
 
         historial.forEach(item => {
             const row = document.createElement('tr');
             row.innerHTML = `
-                <td class="border px-2 py-1">${item.fecha_movimiento}</td>
-                <td class="border px-2 py-1">${item.nombre_alumno} (${item.numero_cuenta})</td>
-                <td class="border px-2 py-1">${item.carrera}</td>
-                <td class="border px-2 py-1">${item.forma_titulacion}</td>
-                <td class="border px-2 py-1">${item.modalidad}</td>
-                <td class="border px-2 py-1">${item.accion}</td>
-                <td class="border px-2 py-1">${item.campo_afectado ? `${item.campo_afectado}: ${item.valor_anterior || 'N/A'} -> ${item.valor_nuevo || 'N/A'}` : 'N/A'}</td>
+                <td class="border px-2 py-1">${item.fecha_y_hora}</td>
+                <td class="border px-2 py-1">${item.id_del_alumno}</td>
+                <td class="border px-2 py-1">${item.nombre_del_alumno}</td>
                 <td class="border px-2 py-1">${item.comentario || ''}</td>
-                <td class="border px-2 py-1">${item.responsable}</td>
-                <td class="border px-2 py-1">${item.estatus_expediente}</td>
+                <td class="border px-2 py-1">${item.usuario_que_realizo_la_accion}</td>
+                <td class="border px-2 py-1">${item.estatus}</td>
             `;
             tablaHistorialBody.appendChild(row);
         });
