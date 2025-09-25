@@ -18,8 +18,8 @@ export async function obtener_nuevas_solicitudes(
         a.id_alumno AS cuenta,
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
         CONCAT(car.clave_carrera, ' - ', car.nombre) AS carrera,
-        COALESCE(m.nombre, 'Inicio de trámite') AS modalidad,
-        COALESCE(m.tipo, 'No asignada') AS tipo_modalidad,
+        COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
+        COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
         -- Historial concatenado
         STRING_AGG(

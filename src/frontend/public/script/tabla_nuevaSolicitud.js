@@ -27,9 +27,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Construir el mapa de opciones desde los datos del servidor
             opcionesPorModalidad.clear();
-            todasLasModalidades.forEach(m => {
-                if (!opcionesPorModalidad.has(m.tipo)) opcionesPorModalidad.set(m.tipo, []);
-                opcionesPorModalidad.get(m.tipo).push({ id: m.id_modalidad, nombre: m.nombre });
+            todasLasModalidades.forEach(mod => {
+                if (!opcionesPorModalidad.has(mod.nombre)) opcionesPorModalidad.set(mod.nombre, []);
+                opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
             });
 
             renderizarTabla(data.solicitudes, data.total, page, limit);
@@ -47,14 +47,10 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const gruposModalidad = [...opcionesPorModalidad.keys()];
+        const gruposModalidad = [...opcionesPorModalidad.keys()].sort();
         const responsablesOptions = todosLosResponsables.map(r => `<option value="${r.nombre_completo}">${r.nombre_completo}</option>`).join('');
         const tipoModalidadOptionsHTML = gruposModalidad.map(grupo => `<option value="${grupo}">${grupo}</option>`).join('');
 
-        // Generar todas las opciones de modalidad una sola vez
-        const todasLasOpcionesModalidadHTML = todasLasModalidades
-            .map(opt => `<option value="${opt.nombre}">${opt.nombre}</option>`)
-            .join('');
 
         solicitudes.forEach(solicitud => {
             const row = document.createElement('tr');
@@ -63,16 +59,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="border px-2 py-1">${solicitud.cuenta}</td>
                 <td class="border px-2 py-1">${solicitud.nombre_completo}</td>
                 <td class="border px-2 py-1">${solicitud.carrera}</td>
-                <td class="border px-2 py-1"> <!-- Columna Modalidad (nombre específico) -->
-                    <select class="w-full p-1 border rounded modalidad-select" data-initial-value="${solicitud.modalidad}">
-                         <option value="">Seleccionar...</option>
-                         ${todasLasOpcionesModalidadHTML}
-                    </select>
-                </td>
-                <td class="border px-2 py-1"> <!-- Columna Tipo de Modalidad (grupo) -->
+                <td class="border px-2 py-1"> <!-- Columna Modalidad (grupo) -->
                     <select class="w-full p-1 border rounded tipo-modalidad-select" data-initial-value="${solicitud.tipo_modalidad}">
                         <option value="">Seleccionar...</option>
                         ${tipoModalidadOptionsHTML}
+                    </select>
+                </td>
+                <td class="border px-2 py-1"> <!-- Columna Modalidad (nombre específico) -->
+                    <select class="w-full p-1 border rounded opcion-titulacion-select" data-initial-value="${solicitud.opcion_titulacion}">
+                         <option value="">Seleccionar...</option>
+                         <!-- Opciones se llenan dinámicamente -->
                     </select>
                 </td>
                 <td class="border px-2 py-1">
@@ -85,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <textarea class="w-full p-1 border rounded observacion-input" rows="2" placeholder="Añadir observación..."></textarea>
                 </td>
                 <td class="border px-2 py-1 text-center">
-                    <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded ver-observaciones-btn" data-id-alumno="${solicitud.cuenta}">Ver Observaciones</button>
+                    <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded ver-observaciones-btn" data-id-alumno="${solicitud.cuenta}">Observaciones</button>
                 </td>
                 <td class="border px-2 py-1 text-center">${solicitud.dias_transcurridos} días</td>
                 <td class="border px-2 py-1 text-center">
@@ -107,8 +103,27 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function addEventListenersToRows() {
-        document.querySelectorAll('.tipo-modalidad-select').forEach(select => {
-            // Ya no es necesario actualizar el segundo select, por lo que se elimina el listener.
+        document.querySelectorAll('.tipo-modalidad-select').forEach(tipoSelect => {
+            const row = tipoSelect.closest('tr');
+            const opcionSelect = row.querySelector('.opcion-titulacion-select');
+
+            function actualizarOpcionesModalidad(isInitialLoad = false) {
+                const tipoSeleccionado = tipoSelect.value;
+                const opciones = opcionesPorModalidad.get(tipoSeleccionado) || [];
+                opcionSelect.innerHTML = '<option value="">Seleccionar...</option>';
+                opciones.forEach(opt => {
+                    opcionSelect.innerHTML += `<option value="${opt.nombre}">${opt.nombre}</option>`;
+                });
+                // Solo restaurar el valor inicial en la carga inicial de la tabla
+                if (isInitialLoad) {
+                    const initialValue = opcionSelect.getAttribute('data-initial-value');
+                    opcionSelect.value = initialValue;
+                }
+            }
+
+            // Actualizar al cambiar y al cargar
+            tipoSelect.addEventListener('change', () => actualizarOpcionesModalidad(false));
+            actualizarOpcionesModalidad(true); // Llenar al inicio
         });
 
         document.querySelectorAll('.ver-observaciones-btn').forEach(button => {
@@ -122,18 +137,18 @@ document.addEventListener('DOMContentLoaded', () => {
             button.addEventListener('click', async (e) => {
                 const idExpediente = e.target.getAttribute('data-id-expediente');
                 const row = e.target.closest('tr');
-                const modalidad = row.querySelector('.modalidad-select').value;
+                const opcionTitulacion = row.querySelector('.opcion-titulacion-select').value;
                 const responsable = row.querySelector('.responsable-select').value;
                 const observacion = row.querySelector('.observacion-input').value;
 
-                if (!modalidad && !responsable && !observacion.trim()) {
+                if (!opcionTitulacion && !responsable && !observacion.trim()) {
                     alert('No hay cambios para guardar.');
                     return;
                 }
 
                 let idModalidad = null;
-                if (modalidad) {
-                    const modalidadEncontrada = todasLasModalidades.find(m => m.nombre === modalidad);
+                if (opcionTitulacion) {
+                    const modalidadEncontrada = todasLasModalidades.find(m => m.tipo === opcionTitulacion);
                     if (modalidadEncontrada) {
                         idModalidad = modalidadEncontrada.id_modalidad;
                     } else {
@@ -145,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 try {
                     let changesSaved = false;
                     let observationSaved = false;
-                    if (modalidad || responsable) {
+                    if (opcionTitulacion || responsable) {
                         const res = await fetch(`/api/expedientes/${idExpediente}`, {
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
