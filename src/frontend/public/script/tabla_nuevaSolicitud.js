@@ -32,6 +32,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
             });
 
+            // Actualizar el estatus de los expedientes mostrados
+            if (data.solicitudes && data.solicitudes.length > 0) {
+                const expedienteIds = data.solicitudes.map(s => s.id_expediente);
+                await fetch('/api/expedientes/estatus', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: expedienteIds, estatus: 'Nueva Solicitud' })
+                });
+            }
+
             renderizarTabla(data.solicitudes, data.total, page, limit);
         } catch (error) {
             console.error('Error al cargar nuevas solicitudes:', error);

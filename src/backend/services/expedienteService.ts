@@ -16,8 +16,7 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
        SET 
          id_modalidad = COALESCE($1, id_modalidad), 
          id_responsable = COALESCE($2, id_responsable),
-         id_forma_titulacion = COALESCE($3, id_forma_titulacion),
-         estatus = COALESCE((SELECT nombre FROM modalidades WHERE id_modalidad = $1), estatus)
+         id_forma_titulacion = COALESCE($3, id_forma_titulacion)
        WHERE id_expediente = $4
        RETURNING *`,
       [

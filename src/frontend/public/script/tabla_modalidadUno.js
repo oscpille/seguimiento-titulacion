@@ -41,6 +41,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
             });
 
+            // Actualizar el estatus de los expedientes mostrados
+            if (data.modalidadUno && data.modalidadUno.length > 0) {
+                const expedienteIds = data.modalidadUno.map(e => e.id_expediente);
+                await fetch('/api/expedientes/estatus', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: expedienteIds, estatus: 'Modalidades' })
+                });
+            }
+
             renderizarTabla(data.modalidadUno, data.total, page, limit);
         } catch (error) {
             console.error('Error al cargar expedientes de Modalidad Uno:', error);

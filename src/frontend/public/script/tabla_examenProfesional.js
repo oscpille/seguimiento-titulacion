@@ -34,6 +34,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
             });
 
+            // Actualizar el estatus de los expedientes mostrados
+            if (data.expedientes && data.expedientes.length > 0) {
+                const expedienteIds = data.expedientes.map(e => e.id_expediente);
+                await fetch('/api/expedientes/estatus', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: expedienteIds, estatus: 'Examen Profesional' })
+                });
+            }
+
             renderizarTabla(data.expedientes, data.total, page, limit);
         } catch (error) {
             console.error('Error al cargar expedientes de Examen Profesional:', error);

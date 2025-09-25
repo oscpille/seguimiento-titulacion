@@ -19,6 +19,23 @@ export default async function expedientes(fastify: FastifyInstance) {
         }
     });
 
+    // PUT /api/expedientes/estatus
+    fastify.put('/api/expedientes/estatus', async (req, reply) => {
+        const { ids, estatus } = req.body as { ids: number[]; estatus: string };
+
+        if (!ids || ids.length === 0 || !estatus) {
+            return reply.code(400).send({ message: 'Se requieren IDs de expedientes y un estatus.' });
+        }
+
+        try {
+            await fastify.pg.query('UPDATE expedientes SET estatus = $1 WHERE id_expediente = ANY($2::int[])', [estatus, ids]);
+            return reply.send({ message: `Estatus actualizado a "${estatus}" para ${ids.length} expedientes.` });
+        } catch (error) {
+            console.error('Error al actualizar estatus en lote:', error);
+            return reply.code(500).send({ message: 'Error al actualizar el estatus de los expedientes.' });
+        }
+    });
+
     // GET /api/expedientes/nuevas_solicitudes
     fastify.get('/api/expedientes/nuevas_solicitudes', async (req, reply) => {
         // requireLogin(req, reply);
