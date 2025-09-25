@@ -111,8 +111,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.querySelectorAll('select[data-initial-value]').forEach(select => {
             const initialValue = select.getAttribute('data-initial-value');
-            if (initialValue && initialValue !== 'No asignada' && initialValue !== 'Inicio de trámite' && initialValue !== 'No asignado' && initialValue !== 'null') {
+            if (initialValue && initialValue !== 'No asignada' && initialValue !== 'Inicio de trámite' && initialValue !== 'No asignado' && initialValue !== 'null' && initialValue !== null) {
                 select.value = initialValue;
+            } else {
+                select.value = ""; // Establecer "Seleccionar..." por defecto
             }
         });
 
@@ -132,10 +134,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 opciones.forEach(opt => {
                     opcionSelect.innerHTML += `<option value="${opt.nombre}">${opt.nombre}</option>`;
                 });
-                // Solo restaurar el valor inicial en la carga inicial de la tabla
                 if (isInitialLoad) {
                     const initialValue = opcionSelect.getAttribute('data-initial-value');
-                    opcionSelect.value = initialValue;
+                    if (initialValue && initialValue !== 'No asignada' && initialValue !== 'Inicio de trámite' && initialValue !== 'No asignado' && initialValue !== 'null' && initialValue !== null) {
+                        opcionSelect.value = initialValue;
+                    }
                 }
             }
 

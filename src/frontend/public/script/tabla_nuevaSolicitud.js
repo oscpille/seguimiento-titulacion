@@ -101,13 +101,6 @@ document.addEventListener('DOMContentLoaded', () => {
             tablaSolicitudesBody.appendChild(row);
         });
 
-        document.querySelectorAll('select[data-initial-value]').forEach(select => {
-            const initialValue = select.getAttribute('data-initial-value');
-            if (initialValue && initialValue !== 'No asignada' && initialValue !== 'Inicio de trámite' && initialValue !== 'No asignado' && initialValue !== 'null') {
-                select.value = initialValue;
-            }
-        });
-
         addEventListenersToRows();
         renderPaginationControls(total, page, limit);
     }
@@ -124,16 +117,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 opciones.forEach(opt => {
                     opcionSelect.innerHTML += `<option value="${opt.nombre}">${opt.nombre}</option>`;
                 });
-                // Solo restaurar el valor inicial en la carga inicial de la tabla
                 if (isInitialLoad) {
                     const initialValue = opcionSelect.getAttribute('data-initial-value');
-                    opcionSelect.value = initialValue;
+                    if (initialValue && initialValue !== 'No asignada' && initialValue !== 'Inicio de trámite' && initialValue !== 'No asignado' && initialValue !== 'null' && initialValue !== null) {
+                        opcionSelect.value = initialValue;
+                    }
                 }
             }
 
             // Actualizar al cambiar y al cargar
             tipoSelect.addEventListener('change', () => actualizarOpcionesModalidad(false));
             actualizarOpcionesModalidad(true); // Llenar al inicio
+        });
+
+        // Asegurarse de que todos los selects estáticos tengan el valor correcto
+        document.querySelectorAll('.responsable-select').forEach(select => {
+            const initialValue = select.getAttribute('data-initial-value');
+            if (initialValue && initialValue !== 'No asignado' && initialValue !== 'null' && initialValue !== null) {
+                select.value = initialValue;
+            } else {
+                select.value = ""; // Establecer "Seleccionar..." por defecto
+            }
         });
 
         document.querySelectorAll('.ver-observaciones-btn').forEach(button => {

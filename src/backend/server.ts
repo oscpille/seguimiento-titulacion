@@ -17,6 +17,7 @@ import examenProfesionalRoutes from './routes/examenProfesional';
 import integracionCarpetaRoutes from './routes/integracionCarpeta';
 import envioDgaeRoutes from './routes/envioDgae';
 import finalizadosRoutes from './routes/finalizados';
+import canceladosRoutes from './routes/cancelados';
 import usuarios from './routes/usuarios';
 
 // Cargar variables de entorno
@@ -50,6 +51,7 @@ app.register(examenProfesionalRoutes);
 app.register(integracionCarpetaRoutes);
 app.register(envioDgaeRoutes);
 app.register(finalizadosRoutes);
+app.register(canceladosRoutes);
 app.register(usuarios);
 app.register(fastifyStatic, {
   root: path.join(__dirname, '../frontend/public'),

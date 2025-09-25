@@ -97,6 +97,14 @@ export default async function homeRoutes(fastify: FastifyInstance) {
     if (user.rol) return reply.view(`admin_views/finalizados.ejs`, { user, title: 'Finalizados' });
   });
 
+  fastify.get('/cancelados', async (req, reply) => {
+    const user = req.session.user;
+    if (!user) {
+      return reply.redirect('/login');
+    }
+    if (user.rol) return reply.view(`admin_views/cancelados.ejs`, { user, title: 'Cancelados' });
+  });
+
 
 
 
