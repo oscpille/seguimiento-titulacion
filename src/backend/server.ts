@@ -17,6 +17,7 @@ import examenProfesionalRoutes from './routes/examenProfesional';
 import integracionCarpetaRoutes from './routes/integracionCarpeta';
 import envioDgaeRoutes from './routes/envioDgae';
 import finalizadosRoutes from './routes/finalizados';
+import notificationRoutes from './routes/notifications';
 import canceladosRoutes from './routes/cancelados';
 import usuarios from './routes/usuarios';
 
@@ -51,6 +52,7 @@ app.register(examenProfesionalRoutes);
 app.register(integracionCarpetaRoutes);
 app.register(envioDgaeRoutes);
 app.register(finalizadosRoutes);
+app.register(notificationRoutes);
 app.register(canceladosRoutes);
 app.register(usuarios);
 app.register(fastifyStatic, {
