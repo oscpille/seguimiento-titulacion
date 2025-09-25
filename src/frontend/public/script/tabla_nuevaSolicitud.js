@@ -97,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.querySelectorAll('select[data-initial-value]').forEach(select => {
             const initialValue = select.getAttribute('data-initial-value');
-            if (initialValue && initialValue !== 'No asignada' && initialValue !== 'Inicio de trámite' && initialValue !== 'No asignado') {
+            if (initialValue && initialValue !== 'No asignada' && initialValue !== 'Inicio de trámite' && initialValue !== 'No asignado' && initialValue !== 'null') {
                 select.value = initialValue;
             }
         });
@@ -123,11 +123,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const idExpediente = e.target.getAttribute('data-id-expediente');
                 const row = e.target.closest('tr');
                 const modalidad = row.querySelector('.modalidad-select').value;
-                const tipoModalidad = row.querySelector('.tipo-modalidad-select').value;
                 const responsable = row.querySelector('.responsable-select').value;
                 const observacion = row.querySelector('.observacion-input').value;
 
-                if (!tipoModalidad && !modalidad && !responsable && !observacion.trim()) {
+                if (!modalidad && !responsable && !observacion.trim()) {
                     alert('No hay cambios para guardar.');
                     return;
                 }
@@ -150,7 +149,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         const res = await fetch(`/api/expedientes/${idExpediente}`, {
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ id_modalidad: idModalidad, responsable: responsable }),
+                            body: JSON.stringify({ 
+                                id_modalidad: idModalidad, 
+                                responsable: responsable
+                            }),
                         });
                         if (!res.ok) {
                             const errorData = await res.json();

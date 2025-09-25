@@ -4,7 +4,7 @@ import { getIdByFullName } from "./userService";
 export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, id_forma_titulacion: number | null): Promise<void> {
   try {
     let id_responsable = null;
-    if (responsable) {
+    if (responsable && responsable.trim() !== '') {
       id_responsable = await getIdByFullName(fastify, responsable); // Esto puede ser null si no se encuentra
       if (!id_responsable) {
         throw new Error(`Responsable con nombre "${responsable}" no encontrado.`);
@@ -21,9 +21,9 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
        WHERE id_expediente = $4
        RETURNING *`,
       [
-        id_modalidad, 
-        id_responsable, 
-        id_forma_titulacion, 
+        id_modalidad,
+        (responsable === '' ? null : id_responsable), 
+        id_forma_titulacion,
         id_expediente
       ]
     );

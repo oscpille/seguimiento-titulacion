@@ -5,13 +5,12 @@ export async function obtener_nuevas_solicitudes(
   fastify: FastifyInstance,
   page: number,
   limit: number
-): Promise<{ solicitudes: any; total: any; modalidades: any[], responsables: any[], formas_titulacion: any[] }> {
+): Promise<{ solicitudes: any; total: any; modalidades: any[], responsables: any[] }> {
   try {
     const offset = (page - 1) * limit;
     // Obtener todas las modalidades y responsables para los dropdowns
     const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY tipo, nombre');
     const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
-    const formasTitulacionResult = await fastify.pg.query('SELECT id, proceso FROM forma_titulacion ORDER BY proceso');
     // Esta consulta es similar a obtener_expedientes pero filtrada para estos casos.
     const solicitudesResult = await fastify.pg.query(
       `SELECT
@@ -21,7 +20,6 @@ export async function obtener_nuevas_solicitudes(
         CONCAT(car.clave_carrera, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'Inicio de trámite') AS modalidad,
         COALESCE(m.tipo, 'No asignada') AS tipo_modalidad,
-        COALESCE(ft.proceso, 'No asignado') AS forma_titulacion,
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
         -- Historial concatenado
         STRING_AGG(
@@ -39,18 +37,16 @@ export async function obtener_nuevas_solicitudes(
     JOIN carreras car ON a.clave_carrera = car.clave_carrera
     LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
-    LEFT JOIN forma_titulacion ft ON e.id_forma_titulacion = ft.id
     LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
     JOIN citas c ON e.id_cita = c.id_cita
-    WHERE c.asistio = TRUE AND c.documentos_recibidos = TRUE
-    -- Opcional: filtrar explícitamente por lo que se considera "nuevo"
-    -- AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)
+    WHERE (c.asistio = TRUE AND c.documentos_recibidos = TRUE)
+    AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)
     GROUP BY
         e.id_expediente,
         a.id_alumno,
         a.nombre, a.apellido_paterno, a.apellido_materno,
         car.clave_carrera, car.nombre, m.tipo, e.estatus,
-        m.nombre, ft.proceso, ur.nombre, ur.apellido_paterno
+        m.nombre, ur.nombre, ur.apellido_paterno
     ORDER BY e.fecha_inicio DESC
     LIMIT $1 OFFSET $2`,
       [limit, offset]
@@ -60,17 +56,15 @@ export async function obtener_nuevas_solicitudes(
       `SELECT COUNT(*) AS count
        FROM expedientes e
        JOIN citas c ON e.id_cita = c.id_cita
-       WHERE c.asistio = TRUE AND c.documentos_recibidos = TRUE
-       -- Opcional: Alinear el conteo con el filtro de "nuevas"
-       -- AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)`
+       WHERE (c.asistio = TRUE AND c.documentos_recibidos = TRUE)
+       AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)`
     );
 
     return { 
       solicitudes: solicitudesResult.rows, 
       total: total.rows[0].count, 
       modalidades: modalidadesResult.rows, 
-      responsables: responsablesResult.rows,
-      formas_titulacion: formasTitulacionResult.rows };
+      responsables: responsablesResult.rows };
   } catch (error) {
     console.error(error);
     throw new Error("Error al obtener las nuevas solicitudes");
