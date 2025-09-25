@@ -8,7 +8,7 @@ export async function obtener_envioDgae(
   try {
     const offset = (page - 1) * limit;
 
-    const whereString = `WHERE e.estatus = 'Envío a DGAE'`;
+    const whereString = `WHERE e.id_forma_titulacion = 3`;
 
     const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY nombre, tipo');
     const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
