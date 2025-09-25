@@ -87,6 +87,14 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
         );
     }
 
+    // Si se proporcionó un comentario, guardarlo también en la tabla de observaciones
+    if (comentario && comentario.trim()) {
+      await fastify.pg.query(
+        `INSERT INTO observaciones (id_expediente, fecha_hora, tipo, detalle, atendido) VALUES ($1, NOW(), 'Seguimiento', $2, false)`,
+        [id_expediente, comentario.trim()]
+      );
+    }
+
   } catch (error) {
     console.error(error);
     const errorMessage = error instanceof Error ? error.message : "Error al actualizar el expediente";

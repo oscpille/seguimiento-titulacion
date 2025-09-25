@@ -149,6 +149,14 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: {id: numbe
       comentarioHistorial += ` Se espera una reagendación próxima.`;
     }
 
+    // Si hay una observación, guardarla en la tabla de observaciones
+    if (observaciones && observaciones.trim() && id_expediente) {
+      await fastify.pg.query(
+        `INSERT INTO observaciones (id_cita, id_expediente, fecha_hora, tipo, detalle, atendido) VALUES ($1, $2, NOW(), 'Cita', $3, false)`,
+        [id, id_expediente, observaciones.trim()]
+      );
+    }
+
     await fastify.pg.query(
       `INSERT INTO historial_expedientes (id_expediente, id_alumno, accion, comentario, id_usuario_accion, campo_estatus) VALUES ($1, $2, 'Actualización de Cita', $3, $4, 'Cita')`,
       [id_expediente, id_alumno, comentarioHistorial, id_receptor]
