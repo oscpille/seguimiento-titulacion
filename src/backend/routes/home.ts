@@ -65,6 +65,42 @@ export default async function homeRoutes(fastify: FastifyInstance) {
     
   });
 
+  fastify.get('/examen-profesional', async (req, reply) => {
+    const user = req.session.user;
+    if (!user) {
+      return reply.redirect('/login');
+    }
+    if (user.rol) return reply.view(`admin_views/examenProfesional.ejs`, { user, title: 'Examen Profesional' });
+  });
+
+  fastify.get('/integracion-carpeta', async (req, reply) => {
+    const user = req.session.user;
+    if (!user) {
+      return reply.redirect('/login');
+    }
+    if (user.rol) return reply.view(`admin_views/integracionCarpeta.ejs`, { user, title: 'Integración a Carpeta' });
+  });
+
+  fastify.get('/envio-dgae', async (req, reply) => {
+    const user = req.session.user;
+    if (!user) {
+      return reply.redirect('/login');
+    }
+    if (user.rol) return reply.view(`admin_views/envioDgae.ejs`, { user, title: 'Envío a DGAE' });
+  });
+
+  fastify.get('/finalizados', async (req, reply) => {
+    const user = req.session.user;
+    if (!user) {
+      return reply.redirect('/login');
+    }
+    if (user.rol) return reply.view(`admin_views/finalizados.ejs`, { user, title: 'Finalizados' });
+  });
+
+
+
+
+
   fastify.get('/dashboard', async (req, reply) => {
     const user = req.session.user;
     if (!user) {

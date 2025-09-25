@@ -1,5 +1,4 @@
 import { FastifyInstance } from 'fastify';
-import { actualizar_expediente, agregar_observacion_expediente } from "../services/expedienteService";
 import { obtener_modalidadUno } from "../services/modalidadUnoService";
 import { requireLogin } from '../utils/auth';
 

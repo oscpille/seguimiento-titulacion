@@ -13,6 +13,10 @@ import expedientes from './routes/nuevaSolicitud';
 import observaciones from './routes/observaciones';
 import modalidades from './routes/modalidades';
 import modalidadUnoRoutes from './routes/modalidadUno';
+import examenProfesionalRoutes from './routes/examenProfesional';
+import integracionCarpetaRoutes from './routes/integracionCarpeta';
+import envioDgaeRoutes from './routes/envioDgae';
+import finalizadosRoutes from './routes/finalizados';
 import usuarios from './routes/usuarios';
 
 // Cargar variables de entorno
@@ -42,6 +46,10 @@ app.register(expedientes);
 app.register(observaciones);
 app.register(modalidades);
 app.register(modalidadUnoRoutes);
+app.register(examenProfesionalRoutes);
+app.register(integracionCarpetaRoutes);
+app.register(envioDgaeRoutes);
+app.register(finalizadosRoutes);
 app.register(usuarios);
 app.register(fastifyStatic, {
   root: path.join(__dirname, '../frontend/public'),

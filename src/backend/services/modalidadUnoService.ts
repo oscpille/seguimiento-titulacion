@@ -16,7 +16,7 @@ export async function obtener_modalidadUno(
       '3': [9, 278, 282, 280]
     };
 
-    let whereClauses = ['c.asistio = TRUE', 'c.documentos_recibidos = TRUE'];
+    let whereClauses = ['c.asistio = TRUE', 'c.documentos_recibidos = TRUE', `(e.id_forma_titulacion IS NULL OR e.id_forma_titulacion NOT IN (1, 2))`];
 
     if (modalidad_tipo && modalidadIds[modalidad_tipo]) {
       const ids = modalidadIds[modalidad_tipo];
