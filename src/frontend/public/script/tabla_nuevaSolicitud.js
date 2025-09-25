@@ -172,41 +172,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 try {
-                    let changesSaved = false;
-                    let observationSaved = false;
-                    if (opcionTitulacion || responsable) {
-                        const res = await fetch(`/api/expedientes/${idExpediente}`, {
-                            method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ 
-                                id_modalidad: idModalidad, 
-                                responsable: responsable
-                            }),
-                        });
-                        if (!res.ok) {
-                            const errorData = await res.json();
-                            throw new Error(errorData.message || 'Error al actualizar el expediente.');
-                        }
-                        changesSaved = true;
+                    const res = await fetch(`/api/expedientes/${idExpediente}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                            id_modalidad: idModalidad, 
+                            responsable: responsable,
+                            comentario: observacion
+                        }),
+                    });
+
+                    if (!res.ok) {
+                        const errorData = await res.json();
+                        throw new Error(errorData.message || 'Error al actualizar el expediente.');
                     }
 
-                    if (observacion.trim()) {
-                        const resObs = await fetch(`/api/expedientes/${idExpediente}/observacion`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ comentario: observacion }),
-                        });
-                        if (!resObs.ok) {
-                            const errorData = await resObs.json();
-                            throw new Error(errorData.message || 'Error al guardar la observación.');
-                        }
-                        observationSaved = true;
-                    }
-
-                    if (changesSaved || observationSaved) {
-                        alert('Cambios guardados correctamente.');
-                        location.reload();
-                    }
+                    alert('Cambios guardados correctamente.');
+                    location.reload();
 
                 } catch (error) {
                     console.error('Error:', error);

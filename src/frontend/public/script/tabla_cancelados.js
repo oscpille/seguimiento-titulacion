@@ -164,37 +164,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 try {
-                    let changesSaved = false;
-                    let observationSaved = false;
-
-                    if (opcionTitulacion || idFormaTitulacion) {
-                        const res = await fetch(`/api/expedientes/${idExpediente}`, {
-                            method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ 
-                                id_modalidad: idModalidad, 
-                                id_forma_titulacion: idFormaTitulacion ? parseInt(idFormaTitulacion, 10) : null,
-                                responsable: null
-                            }),
-                        });
-                        if (!res.ok) throw new Error((await res.json()).message || 'Error al actualizar.');
-                        changesSaved = true;
-                    }
-
-                    if (observacion.trim()) {
-                        const resObs = await fetch(`/api/expedientes/${idExpediente}/observacion`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ comentario: observacion }),
-                        });
-                        if (!resObs.ok) throw new Error((await resObs.json()).message || 'Error al guardar la observación.');
-                        observationSaved = true;
-                    }
-
-                    if (changesSaved || observationSaved) {
-                        alert('Cambios guardados correctamente.');
-                        location.reload();
-                    }
+                    const res = await fetch(`/api/expedientes/${idExpediente}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                            id_modalidad: idModalidad, 
+                            id_forma_titulacion: idFormaTitulacion ? parseInt(idFormaTitulacion, 10) : null,
+                            responsable: null,
+                            comentario: observacion
+                        }),
+                    });
+                    if (!res.ok) throw new Error((await res.json()).message || 'Error al actualizar.');
+                    
+                    alert('Cambios guardados correctamente.');
+                    location.reload();
                 } catch (error) {
                     console.error('Error:', error);
                     alert(`Error al guardar: ${error.message}`);

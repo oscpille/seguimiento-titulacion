@@ -10,7 +10,7 @@ export async function crear_cita(fastify: FastifyInstance, id_alumno: string, fe
 
     // 2. Registrar el evento en el historial de expedientes
     await fastify.pg.query(
-      `INSERT INTO historial_expedientes (id_alumno, accion, comentario) VALUES ($1, 'Cita Agendada', 'Nueva Cita Agendada por el Sistema')`,
+      `INSERT INTO historial_expedientes (id_alumno, accion, comentario, campo_estatus) VALUES ($1, 'Cita Agendada', 'Se ha registrado una nueva cita.', 'Cita')`,
       [id_alumno]
     );
 
@@ -99,6 +99,7 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: {id: numbe
 
     // Lógica de creación/obtención de expediente
     let id_expediente = null;
+    let fueExpedienteNuevo = false;
     const citaResult = await fastify.pg.query(
       `SELECT id_alumno FROM citas WHERE id_cita = $1`,
       [id]
@@ -119,15 +120,39 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: {id: numbe
         [id_alumno, id]
       );
       id_expediente = newExpedienteResult.rows[0].id_expediente;
+      fueExpedienteNuevo = true;
     }
 
-    // Si hay observaciones, insertarlas
-    if (observaciones && id_expediente) {
-      await fastify.pg.query(
-        `INSERT INTO observaciones (id_cita, id_expediente, fecha_hora, tipo, detalle, atendido) VALUES ($1, $2, NOW(), $3, $4, $5)`,
-        [id, id_expediente, 'general', observaciones, false]
-      );
+    // Generar y registrar el comentario detallado en el historial
+    let comentarioHistorial = '';
+    if (asistio && documentos_recibidos) {
+      comentarioHistorial = `El alumno asistió en tiempo y forma y se recibieron documentos.`;
+      if (observaciones) {
+        comentarioHistorial += ` Quien atendió dejó la nota: '${observaciones}'.`;
+      } else {
+        comentarioHistorial += ` Quien atendió no dejó comentario alguno.`;
+      }
+      if (fueExpedienteNuevo) {
+        comentarioHistorial += ` Nueva Solicitud creada.`;
+      }
+    } else if (asistio && !documentos_recibidos) {
+      comentarioHistorial = `El alumno asiste pero no se reciben documentos.`;
+      if (observaciones) {
+        comentarioHistorial += ` Quien atendió dejó la nota: '${observaciones}'.`;
+      }
+      comentarioHistorial += ` Se espera una reagendación próxima.`;
+    } else { // No asistió
+      comentarioHistorial = `El alumno no asistió, no se recibieron documentos.`;
+      if (observaciones) {
+        comentarioHistorial += ` Se agregó el comentario: '${observaciones}'.`;
+      }
+      comentarioHistorial += ` Se espera una reagendación próxima.`;
     }
+
+    await fastify.pg.query(
+      `INSERT INTO historial_expedientes (id_expediente, id_alumno, accion, comentario, id_usuario_accion, campo_estatus) VALUES ($1, $2, 'Actualización de Cita', $3, $4, 'Cita')`,
+      [id_expediente, id_alumno, comentarioHistorial, id_receptor]
+    );
 
   } catch (error) {
     throw new Error('Error al actualizar la cita:'+ error);

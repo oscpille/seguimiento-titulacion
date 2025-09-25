@@ -179,43 +179,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 try {
-                    let changesSaved = false;
-                    let observationSaved = false;
+                    const res = await fetch(`/api/expedientes/${idExpediente}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                            id_modalidad: idModalidad, 
+                            id_forma_titulacion: idFormaTitulacion ? parseInt(idFormaTitulacion, 10) : null,
+                            responsable: null, // No estamos actualizando el responsable desde aquí
+                            comentario: observacion
+                        }),
+                    });
 
-                    if (opcionTitulacion || idFormaTitulacion) {
-                        const res = await fetch(`/api/expedientes/${idExpediente}`, {
-                            method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ 
-                                id_modalidad: idModalidad, 
-                                id_forma_titulacion: idFormaTitulacion ? parseInt(idFormaTitulacion, 10) : null,
-                                responsable: null // No estamos actualizando el responsable desde aquí
-                            }),
-                        });
-                        if (!res.ok) {
-                            const errorData = await res.json();
-                            throw new Error(errorData.message || 'Error al actualizar el expediente.');
-                        }
-                        changesSaved = true;
+                    if (!res.ok) {
+                        const errorData = await res.json();
+                        throw new Error(errorData.message || 'Error al actualizar el expediente.');
                     }
-
-                    if (observacion.trim()) {
-                        const resObs = await fetch(`/api/expedientes/${idExpediente}/observacion`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ comentario: observacion }),
-                        });
-                        if (!resObs.ok) {
-                            const errorData = await resObs.json();
-                            throw new Error(errorData.message || 'Error al guardar la observación.');
-                        }
-                        observationSaved = true;
-                    }
-
-                    if (changesSaved || observationSaved) {
-                        alert('Cambios guardados correctamente.');
-                        location.reload();
-                    }
+                    alert('Cambios guardados correctamente.');
+                    location.reload();
 
                 } catch (error) {
                     console.error('Error:', error);

@@ -8,9 +8,13 @@ export default async function expedientes(fastify: FastifyInstance) {
     // PUT /expedientes/:id
     fastify.put('/api/expedientes/:id', async (req, reply) => {
         const { id } = req.params as { id: string };
-        const { id_modalidad, responsable, id_forma_titulacion } = req.body as { id_modalidad: number | null; responsable: string | null; id_forma_titulacion: number | null };
+        const user = req.session.user;
+        if (!user) {
+            return reply.code(401).send({ message: 'No autorizado.' });
+        }
+        const { id_modalidad, responsable, id_forma_titulacion, comentario } = req.body as { id_modalidad: number | null; responsable: string | null; id_forma_titulacion: number | null; comentario: string | null };
         try {
-            await actualizar_expediente(fastify, parseInt(id, 10), id_modalidad, responsable, id_forma_titulacion);
+            await actualizar_expediente(fastify, parseInt(id, 10), id_modalidad, responsable, id_forma_titulacion, comentario, user.id);
             return reply.send({ message: 'Expediente actualizado correctamente' });
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : 'Error al actualizar el expediente';
