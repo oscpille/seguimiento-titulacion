@@ -41,8 +41,8 @@ CREATE TABLE citas (
     fecha_hora          TIMESTAMP NOT NULL,
     id_alumno           CHAR(9) REFERENCES alumnos(id_alumno),
     id_receptor         INT REFERENCES usuarios(id_usuario),
-    asistio             BOOLEAN,
-    documentos_recibidos BOOLEAN
+    asistencia          BOOLEAN,
+    documentacion       BOOLEAN
 );
 
 -- ============================================
@@ -53,13 +53,22 @@ CREATE TABLE expedientes (
     id_expediente  SERIAL PRIMARY KEY,
     id_alumno      CHAR(9) REFERENCES alumnos(id_alumno),
     id_modalidad   INT REFERENCES modalidades(id_modalidad),
+    id_rev_ofic    INT REFERENCES revision(id),
+    id_rev_jefe    INT REFERENCES revision(id),
+    id_rev_acad    INT REFERENCES revision(id),
     id_responsable INT REFERENCES usuarios(id_usuario),
     id_cita        INT REFERENCES citas(id_cita),
+    id_examen      INT REFERENCES examen_profesional(id_examen),
     estatus        VARCHAR(50),
-    fecha_inicio   TIMESTAMP,
-    fecha_examen   TIMESTAMP,
-    recepcion_acta TIMESTAMP,
-    envio_acta     TIMESTAMP
+    prioridad      VARCHAR(20),
+    fecha_inicio   TIMESTAMP
+);
+
+CREATE TABLE examen_profesional (
+    id_examen     SERIAL PRIMARY KEY,
+    fecha_examen  TIMESTAMP,
+    aprobacion    BOOLEAN,
+    reagendacion  BOOLEAN
 );
 
 -- ============================================
@@ -72,11 +81,8 @@ CREATE TABLE historial_expedientes (
     id_expediente     INT REFERENCES expedientes(id_expediente),
     id_usuario_accion INT REFERENCES usuarios(id_usuario),      -- quién hizo el cambio
     fecha_hora        TIMESTAMP NOT NULL DEFAULT NOW(),
-    accion            VARCHAR(50) NOT NULL,                     -- INSERT, UPDATE, DELETE, OBSERVACION, etc.
-    campo_afectado    VARCHAR(100),                             -- nombre de la columna que cambió
-    valor_anterior    TEXT,
-    valor_nuevo       TEXT,
-    comentario        TEXT                                       -- detalle libre
+    comentario        TEXT,                                     -- detalle libre
+    campo_estatus     VARCHAR(50)                               -- estatus anterior
 );
 
 -- ============================================
@@ -107,20 +113,14 @@ BEGIN
             (id_alumno,
              id_expediente,
              id_usuario_accion,
-             accion,
-             campo_afectado,
-             valor_anterior,
-             valor_nuevo,
-             comentario)
+             comentario,
+             campo_estatus)
         VALUES
             (OLD.id_alumno,
              OLD.id_expediente,
              current_setting('app.current_user_id', true)::INT,
-             'UPDATE',
-             'estatus',
-             OLD.estatus,
-             NEW.estatus,
-             'Cambio de estatus del expediente');
+             'Cambio de estatus del expediente de ' || OLD.estatus || ' a ' || NEW.estatus,
+             OLD.estatus);
     END IF;
     RETURN NEW;
 END;

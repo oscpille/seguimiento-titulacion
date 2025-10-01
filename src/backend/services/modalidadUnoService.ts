@@ -1,12 +1,10 @@
 import { FastifyInstance } from "fastify";
 
-
 export async function obtener_modalidadUno(
   fastify: FastifyInstance,
   page: number,
-  limit: number,
-  modalidad_tipo?: string
-): Promise<{ modalidadUno: any; total: any; modalidades: any[], responsables: any[], formas_titulacion: any[] }> {
+  limit: number
+): Promise<{ modalidadUno: any; total: any; modalidades: any[], responsables: any[], revisiones: any[] }> {
   try {
     const offset = (page - 1) * limit;
 
@@ -16,18 +14,21 @@ export async function obtener_modalidadUno(
       '3': [9, 278, 282, 280]
     };
 
-    let whereClauses = ['c.asistio = TRUE', 'c.documentos_recibidos = TRUE', `(e.id_forma_titulacion IS NULL OR e.id_forma_titulacion NOT IN (1, 2, 3, 4, 5))`, `(e.id_modalidad IS NOT NULL OR e.id_responsable IS NOT NULL)`];
+    // Filtro permanente para Modalidad 1
+    const idsModalidadUno = modalidadIds['1'];
+    let whereClauses = [
+      'c.asistencia = TRUE', 
+      'c.documentacion = TRUE',
+      `e.id_modalidad IN (${idsModalidadUno.join(',')})`,
+      // Ocultar solo si es VERDAD que las 3 revisiones son 1 (Aprobado)
+      `((e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1) IS NOT TRUE)`
+    ];
 
-    if (modalidad_tipo && modalidadIds[modalidad_tipo]) {
-      const ids = modalidadIds[modalidad_tipo];
-      whereClauses.push(`e.id_modalidad IN (${ids.join(',')})`);
-    }
-
-    const whereString = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+    const whereString = `WHERE ${whereClauses.join(' AND ')}`;
 
     const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY tipo, nombre');
     const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
-    const formasTitulacionResult = await fastify.pg.query('SELECT id, proceso FROM forma_titulacion ORDER BY proceso');
+    const revisionesResult = await fastify.pg.query('SELECT id, rev_estatus FROM revision ORDER BY id');
     // Esta consulta es similar a obtener_expedientes pero filtrada para estos casos.
     const modalidadUnoResult = await fastify.pg.query(
       `SELECT
@@ -37,16 +38,18 @@ export async function obtener_modalidadUno(
         CONCAT(car.clave_carrera, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
         COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
-        e.id_forma_titulacion,
-        COALESCE(ft.proceso, 'No asignado') AS forma_titulacion,
+        e.id_rev_ofic,
+        e.id_rev_jefe,
+        e.id_rev_acad,
+        COALESCE(r_ofic.rev_estatus, 'No asignado') AS texto_revision_oficinista,
+        COALESCE(r_jefe.rev_estatus, 'No asignado') AS texto_revision_jefe,
+        COALESCE(r_acad.rev_estatus, 'No asignado') AS texto_revision_liberacion,
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
         -- Historial concatenado
         STRING_AGG(
          CASE
-             WHEN he.fecha_hora IS NOT NULL AND he.accion IS NOT NULL THEN
-                 he.fecha_hora::text || ' - ' || he.accion
-             ELSE
-                 NULL  -- o una cadena vacía '', dependiendo de cómo quieras manejar los casos sin historial
+             WHEN he.fecha_hora IS NOT NULL AND he.comentario IS NOT NULL THEN
+                 he.fecha_hora::text || ' - ' || he.comentario
          END,
          '; ' ORDER BY he.fecha_hora) AS historial,
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
@@ -56,7 +59,9 @@ export async function obtener_modalidadUno(
     JOIN carreras car ON a.clave_carrera = car.clave_carrera
     LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
-    LEFT JOIN forma_titulacion ft ON e.id_forma_titulacion = ft.id
+    LEFT JOIN revision r_ofic ON e.id_rev_ofic = r_ofic.id
+    LEFT JOIN revision r_jefe ON e.id_rev_jefe = r_jefe.id
+    LEFT JOIN revision r_acad ON e.id_rev_acad = r_acad.id
     LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
     JOIN citas c ON e.id_cita = c.id_cita
     ${whereString}
@@ -64,8 +69,10 @@ export async function obtener_modalidadUno(
         e.id_expediente,
         a.id_alumno,
         a.nombre, a.apellido_paterno, a.apellido_materno,
-        car.clave_carrera, car.nombre, m.tipo, e.estatus,
-        m.nombre, e.id_forma_titulacion, ft.proceso, ur.nombre, ur.apellido_paterno
+        car.clave_carrera, car.nombre, m.tipo, e.estatus, m.nombre, 
+        e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad,
+        r_ofic.rev_estatus, r_jefe.rev_estatus, r_acad.rev_estatus,
+        ur.nombre, ur.apellido_paterno, m.id_modalidad
     ORDER BY e.fecha_inicio DESC, e.id_expediente
     LIMIT $1 OFFSET $2`,
       [limit, offset]
@@ -86,7 +93,7 @@ export async function obtener_modalidadUno(
       total: total.rows[0].count, 
       modalidades: modalidadesResult.rows, 
       responsables: responsablesResult.rows,
-      formas_titulacion: formasTitulacionResult.rows };
+      revisiones: revisionesResult.rows };
   } catch (error) {
     console.error(error);
     throw new Error("Error al obtener las Modalidades Uno");

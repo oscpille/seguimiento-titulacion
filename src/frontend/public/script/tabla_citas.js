@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const tablaCitasBody = document.getElementById('tablaCitasBody');
     const selectEntradas = document.getElementById('entriesPerPage');
     const paginacion = document.getElementById('paginacion');
-
+    
     async function cargarCitas(page = 1, limit = 10) {
         console.log(`cargarCitas called with page: ${page}, limit: ${limit}`);
         try {
@@ -36,17 +36,17 @@ document.addEventListener('DOMContentLoaded', () => {
         citas.forEach(cita => {
             const row = document.createElement('tr');
             row.innerHTML = `
-                <td class="border px-2 py-1">${cita.Fecha}</td>
-                <td class="border px-2 py-1">${cita.Horario}</td>
-                <td class="border px-2 py-1">${cita["Número de cuenta"]}</td>
-                <td class="border px-2 py-1">${cita["Nombre del alumno"]}</td>
-                <td class="border px-2 py-1">${cita.Carrera}</td>
-                <td class="border px-2 py-1 text-center"><input type="checkbox" ${cita["¿Vino?"] === 'Sí' ? 'checked' : ''}></td>
-                <td class="border px-2 py-1"><input type="text" value="${cita["¿Quién le atendió?"]}"></td>
-                <td class="border px-2 py-1 text-center"><input type="checkbox" ${cita["¿Se recibió?"] === 'Sí' ? 'checked' : ''}></td>
-                <td class="border px-2 py-1"><textarea class="border rounded p-1 w-full">${cita.Observaciones}</textarea></td>
+                <td class="border px-2 py-1">${cita.fecha}</td>
+                <td class="border px-2 py-1">${cita.horario}</td>
+                <td class="border px-2 py-1">${cita.numero_cuenta}</td>
+                <td class="border px-2 py-1">${cita.nombre_alumno}</td>
+                <td class="border px-2 py-1">${cita.carrera}</td>
+                <td class="border px-2 py-1 text-center"><input type="checkbox" ${cita.asistencia ? 'checked' : ''}></td>
+                <td class="border px-2 py-1"><input type="text" value="${cita.atendido_por || ''}"></td>
+                <td class="border px-2 py-1 text-center"><input type="checkbox" ${cita.documentacion ? 'checked' : ''}></td>
+                <td class="border px-2 py-1"><textarea class="border rounded p-1 w-full">${cita.observaciones || ''}</textarea></td>
                 <td class="border px-2 py-1 text-center">
-                  <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded" data-id="${cita.id}" onclick="guardarCita(this)">Guardar</button>
+                  <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded guardar-cita-btn" data-id="${cita.id_cita}">Guardar</button>
                 </td>
             `;
             tablaCitasBody.appendChild(row);
@@ -102,6 +102,12 @@ document.addEventListener('DOMContentLoaded', () => {
         paginacion.appendChild(buttons);
     }
 
+    tablaCitasBody.addEventListener('click', (e) => {
+        if (e.target.classList.contains('guardar-cita-btn')) {
+            guardarCita(e.target);
+        }
+    });
+
     selectEntradas.addEventListener('change', () => {
         entriesPerPage = parseInt(selectEntradas.value, 10);
         currentPage = 1;
@@ -113,15 +119,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function guardarCita(button) {
     const row = button.closest('tr');
-    const asistio = row.children[5].querySelector('input').checked;
-    const atentido_por = row.children[6].querySelector('input').value;
-    const documentos_recibidos = row.children[7].querySelector('input').checked;
-    const observaciones = row.children[8].querySelector('textarea').value;
+    const asistencia = row.cells[5].querySelector('input').checked;
+    const atentido_por = row.cells[6].querySelector('input').value;
+    const documentacion = row.cells[7].querySelector('input').checked;
+    const observaciones = row.cells[8].querySelector('textarea').value;
     const idCita = button.getAttribute('data-id');
     const cita = {
-        asistio: asistio,
+        asistencia: asistencia,
         atentido_por: atentido_por,
-        documentos_recibidos: documentos_recibidos,
+        documentacion: documentacion,
         observaciones: observaciones,
     };
 
@@ -134,14 +140,17 @@ async function guardarCita(button) {
             body: JSON.stringify(cita)
         });
         if (res.ok) {
-            alert('Guardado');
+            // Idealmente, se podría actualizar solo la fila en el DOM.
+            // Por simplicidad y para asegurar consistencia, recargamos.
+            alert('Cita guardada correctamente.');
             location.reload();
         } else {
-            const errorData = await res.json();
-            alert(`Error al guardar: ${errorData.message || 'Error desconocido'}`);
+            // Intenta parsear el error del servidor para un mensaje más claro.
+            const errorData = await res.json().catch(() => ({ message: 'Error desconocido del servidor.' }));
+            alert(`Error al guardar la cita: ${errorData.message}`);
         }
     } catch (err) {
         console.error(err);
-        alert('Error al guardar la cita.');
+        alert('Error de conexión al guardar la cita.');
     }
 }

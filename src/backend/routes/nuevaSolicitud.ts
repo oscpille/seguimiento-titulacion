@@ -1,6 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { obtener_nuevas_solicitudes } from "../services/nueva_solicitudService";
-import { actualizar_expediente, agregar_observacion_expediente } from '../services/expedienteService';
+import { actualizar_expediente } from '../services/expedienteService';
 import { requireLogin } from '../utils/auth';
 
 export default async function expedientes(fastify: FastifyInstance) {
@@ -12,9 +12,10 @@ export default async function expedientes(fastify: FastifyInstance) {
         if (!user) {
             return reply.code(401).send({ message: 'No autorizado.' });
         }
-        const { id_modalidad, responsable, id_forma_titulacion, comentario } = req.body as { id_modalidad: number | null; responsable: string | null; id_forma_titulacion: number | null; comentario: string | null };
+        const { id_modalidad, responsable, id_rev_ofic, id_rev_jefe, id_rev_acad, comentario, fecha_examen, aprobacion } = req.body as { id_modalidad: number | null; responsable: string | null; id_rev_ofic: number | null; id_rev_jefe: number | null; id_rev_acad: number | null; comentario: string | null; fecha_examen?: string; aprobacion?: boolean; };
         try {
-            await actualizar_expediente(fastify, parseInt(id, 10), id_modalidad, responsable, id_forma_titulacion, comentario, user.id);
+            // Llamada unificada para actualizar y registrar en el historial
+            await actualizar_expediente(fastify, parseInt(id, 10), id_modalidad, responsable, id_rev_ofic, id_rev_jefe, id_rev_acad, comentario, user.id, fecha_examen, aprobacion);
             return reply.send({ message: 'Expediente actualizado correctamente' });
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : 'Error al actualizar el expediente';
@@ -53,31 +54,4 @@ export default async function expedientes(fastify: FastifyInstance) {
         }
     });
 
-    // POST /api/expedientes/:id/observacion
-    fastify.post('/api/expedientes/:id/observacion', async (req, reply) => {
-        // requireLogin(req, reply);
-        const { id } = req.params as { id: string };
-        const { comentario } = req.body as { comentario: string };
-        const user = req.session.user;
-
-        if (!comentario || !comentario.trim()) {
-            return reply.code(400).send({ message: 'El comentario no puede estar vacío.' });
-        }
-
-        if (!user) {
-            return reply.code(401).send({ message: 'No autorizado. Inicie sesión para continuar.' });
-        }
-
-        try {
-            const result = await agregar_observacion_expediente(fastify, parseInt(id, 10), comentario, user.id);
-            if (result.rowCount > 0) {
-                return reply.code(201).send({ message: 'Observación guardada correctamente.', observacion: result.rows[0] });
-            } else {
-                return reply.code(500).send({ message: 'Error: La observación no pudo ser guardada.' });
-            }
-        } catch (error) {
-            console.error('Error al guardar la observación:', error);
-            return reply.code(500).send({ message: 'Error interno del servidor al guardar la observación.' });
-        }
-    });
 }

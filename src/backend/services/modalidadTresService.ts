@@ -1,0 +1,97 @@
+import { FastifyInstance } from "fastify";
+
+export async function obtener_modalidadTres(
+  fastify: FastifyInstance,
+  page: number,
+  limit: number
+): Promise<{ modalidadTres: any; total: any; modalidades: any[], responsables: any[], revisiones: any[] }> {
+  try {
+    const offset = (page - 1) * limit;
+
+    const modalidadIds: { [key: string]: number[] } = {
+      '1': [1, 74, 81, 127],
+      '2': [6, 7, 10, 5, 8, 279],
+      '3': [9, 278, 282, 280]
+    };
+
+    // Filtro permanente para Modalidad 3
+    const idsModalidadTres = modalidadIds['3'];
+    let whereClauses = [
+      'c.asistencia = TRUE', 
+      'c.documentacion = TRUE',
+      `e.id_modalidad IN (${idsModalidadTres.join(',')})`,
+      // Añadir esta línea para ocultar expedientes ya aprobados
+      `((e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1) IS NOT TRUE)`
+    ];
+
+    const whereString = `WHERE ${whereClauses.join(' AND ')}`;
+
+    const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY tipo, nombre');
+    const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
+    const revisionesResult = await fastify.pg.query('SELECT id, rev_estatus FROM revision ORDER BY id');
+    
+    const modalidadTresResult = await fastify.pg.query(
+      `SELECT
+        e.id_expediente,
+        a.id_alumno AS cuenta,
+        CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
+        CONCAT(car.clave_carrera, ' - ', car.nombre) AS carrera,
+        COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
+        COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
+        e.id_rev_ofic,
+        e.id_rev_jefe,
+        e.id_rev_acad,
+        COALESCE(r_ofic.rev_estatus, 'No asignado') AS texto_revision_oficinista,
+        COALESCE(r_jefe.rev_estatus, 'No asignado') AS texto_revision_jefe,
+        COALESCE(r_acad.rev_estatus, 'No asignado') AS texto_revision_liberacion,
+        COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
+        STRING_AGG(
+         CASE
+             WHEN he.fecha_hora IS NOT NULL AND he.comentario IS NOT NULL THEN
+                 he.fecha_hora::text || ' - ' || he.comentario
+         END,
+         '; ' ORDER BY he.fecha_hora) AS historial,
+        COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
+        a.id_alumno
+    FROM expedientes e
+    JOIN alumnos a ON e.id_alumno = a.id_alumno
+    JOIN carreras car ON a.clave_carrera = car.clave_carrera
+    LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
+    LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
+    LEFT JOIN revision r_ofic ON e.id_rev_ofic = r_ofic.id
+    LEFT JOIN revision r_jefe ON e.id_rev_jefe = r_jefe.id
+    LEFT JOIN revision r_acad ON e.id_rev_acad = r_acad.id
+    LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
+    JOIN citas c ON e.id_cita = c.id_cita
+    ${whereString}
+    GROUP BY 
+        e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
+        car.clave_carrera, car.nombre, m.tipo, e.estatus, m.nombre, 
+        e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad,
+        r_ofic.rev_estatus, r_jefe.rev_estatus, r_acad.rev_estatus,
+        ur.nombre, ur.apellido_paterno, m.id_modalidad
+    ORDER BY e.fecha_inicio DESC, e.id_expediente
+    LIMIT $1 OFFSET $2`,
+      [limit, offset]
+    );
+
+    const countQuery = `
+      SELECT COUNT(DISTINCT e.id_expediente) as count
+      FROM expedientes e
+      JOIN citas c ON e.id_cita = c.id_cita
+      ${whereString}
+    `;
+
+    const total = await fastify.pg.query(countQuery, []);
+
+    return { 
+      modalidadTres: modalidadTresResult.rows, 
+      total: total.rows[0].count, 
+      modalidades: modalidadesResult.rows, 
+      responsables: responsablesResult.rows,
+      revisiones: revisionesResult.rows };
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error al obtener las Modalidades Tres");
+  }
+}

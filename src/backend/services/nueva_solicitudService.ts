@@ -23,13 +23,10 @@ export async function obtener_nuevas_solicitudes(
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
         -- Historial concatenado
         STRING_AGG(
-         CASE
-             WHEN he.fecha_hora IS NOT NULL AND he.accion IS NOT NULL THEN
-                 he.fecha_hora::text || ' - ' || he.accion
-             ELSE
-                 NULL  -- o una cadena vacía '', dependiendo de cómo quieras manejar los casos sin historial
-         END,
-         '; ' ORDER BY he.fecha_hora) AS historial,
+            CASE
+                WHEN he.fecha_hora IS NOT NULL AND he.comentario IS NOT NULL THEN he.fecha_hora::text || ' - ' || he.comentario
+            END, '; ' ORDER BY he.fecha_hora
+        ) AS historial,
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
         a.id_alumno -- Se necesita para el botón de observaciones
     FROM expedientes e
@@ -39,7 +36,7 @@ export async function obtener_nuevas_solicitudes(
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
     LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
     JOIN citas c ON e.id_cita = c.id_cita
-    WHERE (c.asistio = TRUE AND c.documentos_recibidos = TRUE)
+    WHERE (c.asistencia = TRUE AND c.documentacion = TRUE)
     AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)
     GROUP BY
         e.id_expediente,
@@ -56,7 +53,7 @@ export async function obtener_nuevas_solicitudes(
       `SELECT COUNT(*) AS count
        FROM expedientes e
        JOIN citas c ON e.id_cita = c.id_cita
-       WHERE (c.asistio = TRUE AND c.documentos_recibidos = TRUE)
+       WHERE (c.asistencia = TRUE AND c.documentacion = TRUE)
        AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)`
     );
 

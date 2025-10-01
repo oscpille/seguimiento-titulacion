@@ -24,15 +24,15 @@ export default async function citas(fastify: FastifyInstance) {
     fastify.put('/api/citas/:id', async (req, reply) => {
         requireLogin(req, reply);
         const { id } = req.params as { id: number };
-        const { asistio, atentido_por, documentos_recibidos, observaciones } = req.body as {
-            asistio: boolean;
+        const { asistencia, atentido_por, documentacion, observaciones } = req.body as {
+            asistencia: boolean;
             atentido_por: string;
-            documentos_recibidos: boolean;
+            documentacion: boolean;
             observaciones: string;
         };
         try {
             // Pasamos el id de la URL y el cuerpo de la petición al servicio
-            await actualizar_cita(fastify, {id, asistio, atentido_por, documentos_recibidos, observaciones});
+            await actualizar_cita(fastify, {id, asistencia, atentido_por, documentacion, observaciones});
             return reply.send({ message: 'Cita actualizada correctamente' });
         } catch (error) {
             

@@ -3,7 +3,7 @@ console.log("tabla_examenProfesional.js loaded");
 const opcionesPorModalidad = new Map();
 let todasLasModalidades = [];
 let todosLosResponsables = [];
-let todasLasFormasTitulacion = [];
+let todasLasRevisiones = [];
 
 let currentPage = 1;
 let entriesPerPage = 10;
@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             todasLasModalidades = data.modalidades;
             todosLosResponsables = data.responsables;
-            todasLasFormasTitulacion = data.formas_titulacion;
+            todasLasRevisiones = data.revisiones;
 
             opcionesPorModalidad.clear();
             data.modalidades.forEach(mod => {
@@ -33,16 +33,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
             });
-
-            // Actualizar el estatus de los expedientes mostrados
-            if (data.expedientes && data.expedientes.length > 0) {
-                const expedienteIds = data.expedientes.map(e => e.id_expediente);
-                await fetch('/api/expedientes/estatus', {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ids: expedienteIds, estatus: 'Examen Profesional' })
-                });
-            }
 
             renderizarTabla(data.expedientes, data.total, page, limit);
         } catch (error) {
@@ -53,6 +43,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderizarTabla(expedientes, total, page, limit) {
         tablaBody.innerHTML = '';
+        const headers = document.getElementById('tablaExamenProfesionalHeader');
+        if (headers) { // Check if header element exists
+            headers.innerHTML = `
+                <tr>
+                    <th class="px-2 py-2">Cuenta</th>
+                    <th class="px-2 py-2">Nombre Completo</th>
+                    <th class="px-2 py-2">Carrera</th>
+                    <th class="px-2 py-2">Modalidad</th>
+                    <th class="px-2 py-2">Opción de Titulación</th>
+                    <th class="px-2 py-2">Fecha de Exámen</th>
+                    <th class="px-2 py-2">Aprobado</th>
+                    <th class="px-2 py-2">Reagendación</th>
+                    <th class="px-2 py-2">Observaciones</th>
+                    <th class="px-2 py-2">Historial de Observaciones</th>
+                    <th class="px-2 py-2">Días</th>
+                    <th class="px-2 py-2">Acción</th>
+                </tr>
+            `;
+        }
 
         if (!expedientes || expedientes.length === 0) {
             tablaBody.innerHTML = `<tr><td colspan="10" class="text-center">No hay expedientes en esta etapa.</td></tr>`;
@@ -61,10 +70,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const gruposModalidad = [...opcionesPorModalidad.keys()].sort();
         const tipoModalidadOptionsHTML = gruposModalidad.map(grupo => `<option value="${grupo}">${grupo}</option>`).join('');
-        const formasTitulacionOptionsHTML = todasLasFormasTitulacion.map(ft => `<option value="${ft.id}">${ft.proceso}</option>`).join('');
 
         expedientes.forEach(expediente => {
             const row = document.createElement('tr');
+
             row.innerHTML = `
                 <td class="border px-2 py-1">${expediente.cuenta}</td>
                 <td class="border px-2 py-1">${expediente.nombre_completo}</td>
@@ -78,15 +87,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="border px-2 py-1">
                     <select class="w-full p-1 border rounded opcion-titulacion-select" data-initial-value="${expediente.opcion_titulacion}">
                          <option value="">Seleccionar...</option>
+                         <!-- Opciones se llenan dinámicamente -->
                     </select>
                 </td>
-                <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded forma-titulacion-select" data-initial-value="${expediente.id_forma_titulacion}">
-                        <option value="">Seleccionar...</option>
-                        ${formasTitulacionOptionsHTML}
-                    </select>
+                 <td class="border px-2 py-1">
+                    <input type="datetime-local" class="w-full p-1 border rounded fecha-examen-input" value="${expediente.fecha_examen ? new Date(expediente.fecha_examen).toISOString().slice(0, 16) : ''}">
+                </td>
+                <td class="border px-2 py-1 text-center">
+                    <input type="checkbox" class="h-5 w-5 aprobado-checkbox" data-initial-checked="${expediente.aprobacion}" ${expediente.aprobacion ? 'checked' : ''}>
                 </td>
                 <td class="border px-2 py-1">
+                    <button class="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded reagendar-btn" data-id-expediente="${expediente.id_expediente}" data-id-alumno="${expediente.cuenta}">Reagendar</button>
+                </td>
+                <td class="border px-2 py-1" style="min-width: 200px;">
                     <textarea class="w-full p-1 border rounded observacion-input" rows="2" placeholder="Añadir observación..."></textarea>
                 </td>
                 <td class="border px-2 py-1 text-center">
@@ -133,8 +146,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
+            // Actualizar al cambiar y al cargar
             tipoSelect.addEventListener('change', () => actualizarOpcionesModalidad(false));
-            actualizarOpcionesModalidad(true);
+            actualizarOpcionesModalidad(true); // Llenar al inicio
         });
 
         document.querySelectorAll('.ver-observaciones-btn').forEach(button => {
@@ -149,17 +163,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 const idExpediente = e.target.getAttribute('data-id-expediente');
                 const row = e.target.closest('tr');
                 const opcionTitulacion = row.querySelector('.opcion-titulacion-select').value;
-                const idFormaTitulacion = row.querySelector('.forma-titulacion-select').value;
+                const fechaExamen = row.querySelector('.fecha-examen-input').value;
+                const aprobadoCheckbox = row.querySelector('.aprobado-checkbox');
+                const aprobado = aprobadoCheckbox.checked;
+                const aprobadoInicial = aprobadoCheckbox.getAttribute('data-initial-checked') === 'true';
                 const observacion = row.querySelector('.observacion-input').value;
 
-                if (!opcionTitulacion && !idFormaTitulacion && !observacion.trim()) {
+                // Validar que al menos un campo tenga datos para guardar
+                // Se comprueba si el valor de 'aprobado' ha cambiado respecto a su valor inicial
+                if (!opcionTitulacion && !fechaExamen && (aprobado === aprobadoInicial) && !observacion.trim()) {
                     alert('No hay cambios para guardar.');
                     return;
                 }
 
                 let idModalidad = null;
                 if (opcionTitulacion) {
-                    const modalidadEncontrada = todasLasModalidades.find(m => m.nombre === opcionTitulacion);
+                    const modalidadEncontrada = todasLasModalidades.find(m => m.tipo === opcionTitulacion);
                     if (modalidadEncontrada) idModalidad = modalidadEncontrada.id_modalidad;
                 }
 
@@ -169,8 +188,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ 
                             id_modalidad: idModalidad, 
-                            id_forma_titulacion: idFormaTitulacion ? parseInt(idFormaTitulacion, 10) : null,
-                            responsable: null,
+                            fecha_examen: fechaExamen || null,
+                            aprobacion: aprobado,
                             comentario: observacion
                         }),
                     });
@@ -181,6 +200,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 } catch (error) {
                     console.error('Error:', error);
                     alert(`Error al guardar: ${error.message}`);
+                }
+            });
+        });
+
+        document.querySelectorAll('.reagendar-btn').forEach(button => {
+            button.addEventListener('click', async (e) => {
+                const idExpediente = e.target.getAttribute('data-id-expediente');
+                const idAlumno = e.target.getAttribute('data-id-alumno');
+                const row = e.target.closest('tr');
+                const fechaExamen = row.querySelector('.fecha-examen-input').value;
+
+                if (!confirm(`¿Estás seguro de que deseas reagendar el examen para el alumno ${idAlumno}? Esto limpiará la fecha de examen actual y preparará una nueva entrada.`)) {
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`/api/expedientes/reagendar-examen`, { // Note: This is the correct endpoint for this action
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id_expediente: idExpediente, id_alumno: idAlumno, fecha_examen: fechaExamen || null }),
+                    });
+                    if (!res.ok) throw new Error((await res.json()).message || 'Error al reagendar.');
+                    
+                    alert('Examen preparado para reagendación. La página se recargará.');
+                    location.reload();
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert(`Error al reagendar: ${error.message}`);
                 }
             });
         });

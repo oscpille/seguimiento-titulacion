@@ -1,12 +1,23 @@
-import { FastifyInstance } from 'fastify';
-import { requireLogin, requireRole } from '../utils/auth';
-import { error } from 'console';
+import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import { requireLogin } from '../utils/auth';
+import { User } from '../types/user';
 import { title } from 'process';
 import { estadisticasTitulacion } from '../services/estadisticasService';
 import { obtener_historial } from '../services/historialService';
+import { reagendar_examen } from '../services/examenProfesionalService';
+import { actualizar_expediente, agregar_observacion_expediente_con_usuario } from '../services/expedienteService';
 
 export default async function homeRoutes(fastify: FastifyInstance) {
 
+  // Hook para verificar la sesión en las rutas de las vistas
+  const requireLoginView = (req: FastifyRequest, reply: FastifyReply, done: (err?: Error) => void) => {
+    if (!req.session.user) {
+      return reply.redirect('/login');
+    }
+    done();
+  };
+
+  // Manejadores de errores
   fastify.setNotFoundHandler((request, reply) => {
     const title = 'Página no encontrada';
     const message = 'Lo sentimos, la página que buscas no existe.';
@@ -30,114 +41,64 @@ export default async function homeRoutes(fastify: FastifyInstance) {
     }
   });
 
+  // Rutas de vistas protegidas por el hook de login
+  fastify.register(async (instance) => {
+    instance.addHook('preHandler', requireLoginView);
 
+    instance.get('/citas_recibidas', async (req, reply) => {
+      const user = req.session.user as User;
+      return reply.view(`${user.rol}_views/citas_recibidas.ejs`, { user, title: 'citas recibidas' });
+    });
 
-  fastify.get('/citas_recibidas', async (req, reply) => {
+    instance.get('/nuevas_solicitudes', async (req, reply) => {
+      const user = req.session.user as User;
+      return reply.view(`${user.rol}_views/nuevaSolicitud.ejs`, { user, title: 'nuevas solicitudes' });
+    });
 
-    const user = req.session.user;
+    instance.get('/modalidad-uno', async (req, reply) => {
+      return reply.view(`admin_views/modalidadUno.ejs`, { user: req.session.user, title: 'Modalidad Uno' });
+    });
 
-    if (!user) {
-      return reply.redirect('/login'); // Redirigir al login si no hay usuario en sesión
-    }
+    instance.get('/modalidad-dos', async (req, reply) => {
+      return reply.view(`admin_views/modalidadDos.ejs`, { user: req.session.user, title: 'Modalidad Dos' });
+    });
 
-    if (user.rol) return reply.view(`${user.rol}_views/citas_recibidas.ejs`, { user, title: 'citas recibidas' });
+    instance.get('/modalidad-tres', async (req, reply) => {
+      return reply.view(`admin_views/modalidadTres.ejs`, { user: req.session.user, title: 'Modalidad Tres' });
+    });
 
-  });
+    instance.get('/examen-profesional', async (req, reply) => {
+      return reply.view(`admin_views/examenProfesional.ejs`, { user: req.session.user, title: 'Examen Profesional' });
+    });
 
-  fastify.get('/nuevas_solicitudes', async (req, reply) => {
-    const user = req.session.user;
+    instance.get('/integracion-carpeta', async (req, reply) => {
+      return reply.view(`admin_views/integracionCarpeta.ejs`, { user: req.session.user, title: 'Liberados' });
+    });
 
-    if (!user) {
-      return reply.redirect('/login'); // Redirigir al login si no hay usuario en sesión
-    }
+    instance.get('/envio-dgae', async (req, reply) => {
+      return reply.view(`admin_views/envioDgae.ejs`, { user: req.session.user, title: 'Envío a DGAE' });
+    });
 
-    if (user.rol) return reply.view(`${user.rol}_views/nuevaSolicitud.ejs`, { user, title: 'nuevas solicitudes' });
+    instance.get('/finalizados', async (req, reply) => {
+      return reply.view(`admin_views/finalizados.ejs`, { user: req.session.user, title: 'Finalizados' });
+    });
 
-  });
+    instance.get('/cancelados', async (req, reply) => {
+      return reply.view(`admin_views/cancelados.ejs`, { user: req.session.user, title: 'Cancelados' });
+    });
 
-  fastify.get('/modalidad-uno', async (req, reply) => {
-    const user = req.session.user;
+    instance.get('/dashboard', async (req, reply) => {
+      const data = await estadisticasTitulacion(fastify);
+      return reply.view(`${(req.session.user as User).rol}_views/dashboard.ejs`, { user: req.session.user, title: 'Dashboard', data });
+    });
 
-    if (!user) {
-      return reply.redirect('/login'); // Redirigir al login si no hay usuario en sesión
-    }
-    if (user.rol) return reply.view(`admin_views/modalidadUno.ejs`, { user, title: 'Modalidad Uno' });
-    
-  });
+    instance.get('/observaciones', async (req, reply) => {
+      return reply.view(`${(req.session.user as User).rol}_views/observaciones.ejs`, { user: req.session.user, title: 'Observaciones' });
+    });
 
-  fastify.get('/examen-profesional', async (req, reply) => {
-    const user = req.session.user;
-    if (!user) {
-      return reply.redirect('/login');
-    }
-    if (user.rol) return reply.view(`admin_views/examenProfesional.ejs`, { user, title: 'Examen Profesional' });
-  });
-
-  fastify.get('/integracion-carpeta', async (req, reply) => {
-    const user = req.session.user;
-    if (!user) {
-      return reply.redirect('/login');
-    }
-    if (user.rol) return reply.view(`admin_views/integracionCarpeta.ejs`, { user, title: 'Integración a Carpeta' });
-  });
-
-  fastify.get('/envio-dgae', async (req, reply) => {
-    const user = req.session.user;
-    if (!user) {
-      return reply.redirect('/login');
-    }
-    if (user.rol) return reply.view(`admin_views/envioDgae.ejs`, { user, title: 'Envío a DGAE' });
-  });
-
-  fastify.get('/finalizados', async (req, reply) => {
-    const user = req.session.user;
-    if (!user) {
-      return reply.redirect('/login');
-    }
-    if (user.rol) return reply.view(`admin_views/finalizados.ejs`, { user, title: 'Finalizados' });
-  });
-
-  fastify.get('/cancelados', async (req, reply) => {
-    const user = req.session.user;
-    if (!user) {
-      return reply.redirect('/login');
-    }
-    if (user.rol) return reply.view(`admin_views/cancelados.ejs`, { user, title: 'Cancelados' });
-  });
-
-
-
-
-
-  fastify.get('/dashboard', async (req, reply) => {
-    const user = req.session.user;
-    if (!user) {
-      return reply.redirect('/login'); // Redirigir al login si no hay usuario en sesión
-    }
-
-    const data = await estadisticasTitulacion(fastify)
-    return reply.view(`${user.rol}_views/dashboard.ejs`, { user, title: 'Dashboard', data });
-  });
-
-  fastify.get('/observaciones', async (req, reply) => {
-    const user = req.session.user;
-
-    if (!user) {
-      return reply.redirect('/login'); // Redirigir al login si no hay usuario en sesión
-    }
-
-    if (user.rol) return reply.view(`${user.rol}_views/observaciones.ejs`, { user, title: 'Observaciones' });
-
-  });
-
-  fastify.get('/historial', async (req, reply) => {
-    const user = req.session.user;
-
-    if (!user) {
-      return reply.redirect('/login'); // Redirigir al login si no hay usuario en sesión
-    }
-
-    if (user.rol) return reply.view(`${user.rol}_views/historial.ejs`, { user, title: 'Historial de Expedientes' });
+    instance.get('/historial', async (req, reply) => {
+      return reply.view(`${(req.session.user as User).rol}_views/historial.ejs`, { user: req.session.user, title: 'Historial de Expedientes' });
+    });
   });
 
   // RUTA DE API PARA EL HISTORIAL
@@ -149,6 +110,19 @@ export default async function homeRoutes(fastify: FastifyInstance) {
         return reply.send(historial);
     } catch (error) {
         return reply.code(500).send('Error al obtener el historial');
+    }
+  });
+
+  // RUTA DE API PARA REAGENDAR EXAMEN PROFESIONAL
+  fastify.post('/api/expedientes/reagendar-examen', async (req, reply) => {
+    requireLogin(req, reply);
+    const { id_expediente, id_alumno, fecha_examen } = req.body as { id_expediente: number, id_alumno: string, fecha_examen?: string };
+    const id_usuario = req.session.user.id_usuario;
+    try {
+        await reagendar_examen(fastify, id_expediente, id_alumno, id_usuario, fecha_examen);
+        return reply.send({ message: 'Examen reagendado correctamente.' });
+    } catch (error) {
+        return reply.code(500).send({ message: (error as Error).message || 'Error al reagendar el examen.' });
     }
   });
 }

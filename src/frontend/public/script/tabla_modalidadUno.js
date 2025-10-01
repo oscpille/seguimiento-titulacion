@@ -1,10 +1,9 @@
 console.log("tabla_modalidadUno.js loaded");
 
-// Mapas para almacenar las opciones de titulación por modalidad
 const opcionesPorModalidad = new Map();
 let todasLasModalidades = [];
-let todosLosResponsables = [];
-let todasLasFormasTitulacion = [];
+let todosLosResponsables = []; // No se usa en esta tabla, pero se obtiene
+let todasLasRevisiones = [];
 
 let currentPage = 1;
 let entriesPerPage = 10;
@@ -12,27 +11,22 @@ let entriesPerPage = 10;
 document.addEventListener('DOMContentLoaded', () => {
     const tablaModalidadUnoBody = document.getElementById('tablaModalidadUnoBody');
     const entriesPerPageSelect = document.getElementById('entriesPerPage');
-    const filterModalidadSelect = document.getElementById('filterModalidad');
 
-    async function cargarModalidadUno(page = 1, limit = 10, modalidad_tipo = '') {
-        console.log(`cargarModalidadUno called with page: ${page}, limit: ${limit}, modalidad_tipo: ${modalidad_tipo}`);
+    async function cargarModalidadUno(page = 1, limit = 10) {
+        console.log(`cargarModalidadUno called with page: ${page}, limit: ${limit}`);
         try {
-            let url = `/api/expedientes/modalidadUno?page=${page}&limit=${limit}`;
-            if (modalidad_tipo) {
-                url += `&modalidad_tipo=${modalidad_tipo}`;
-            }
+            const url = `/api/expedientes/modalidadUno?page=${page}&limit=${limit}`;
+
             const res = await fetch(url);
             if (!res.ok) {
                 throw new Error(`Error HTTP: ${res.status}`);
             }
             const data = await res.json();
             
-            // Guardar datos para los dropdowns
             todasLasModalidades = data.modalidades;
-            todosLosResponsables = data.responsables;
-            todasLasFormasTitulacion = data.formas_titulacion;
+            todosLosResponsables = data.responsables; // No se usa aquí, pero se recibe
+            todasLasRevisiones = data.revisiones;
 
-            // Agrupar opciones por tipo de modalidad
             opcionesPorModalidad.clear();
             todasLasModalidades.forEach(mod => {
                 if (!opcionesPorModalidad.has(mod.nombre)) {
@@ -40,16 +34,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
             });
-
-            // Actualizar el estatus de los expedientes mostrados
-            if (data.modalidadUno && data.modalidadUno.length > 0) {
-                const expedienteIds = data.modalidadUno.map(e => e.id_expediente);
-                await fetch('/api/expedientes/estatus', {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ids: expedienteIds, estatus: 'Modalidades' })
-                });
-            }
 
             renderizarTabla(data.modalidadUno, data.total, page, limit);
         } catch (error) {
@@ -60,17 +44,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderizarTabla(expedientes, total, page, limit) {
         tablaModalidadUnoBody.innerHTML = '';
+        const headers = document.getElementById('tablaModalidadUnoHeader');
+        headers.innerHTML = `
+            <tr>
+                <th class="px-2 py-2">Cuenta</th>
+                <th class="px-2 py-2">Nombre Completo</th>
+                <th class="px-2 py-2">Carrera</th>
+                <th class="px-2 py-2">Modalidad</th>
+                <th class="px-2 py-2">Opción de Titulación</th>
+                <th class="px-2 py-2">Revisión Oficinista</th>
+                <th class="px-2 py-2">Revisión Jefe</th>
+                <th class="px-2 py-2">Revisión Académica</th>
+                <th class="px-2 py-2">Observaciones</th>
+                <th class="px-2 py-2">Historial</th>
+                <th class="px-2 py-2">Días</th>
+                <th class="px-2 py-2">Acción</th>
+            </tr>
+        `;
 
         if (!expedientes || expedientes.length === 0) {
-            tablaModalidadUnoBody.innerHTML = `<tr><td colspan="10" class="text-center">No hay expedientes en Modalidad Uno.</td></tr>`;
+            tablaModalidadUnoBody.innerHTML = `<tr><td colspan="12" class="text-center">No hay expedientes en Modalidad Uno.</td></tr>`;
             return;
         }
 
         const gruposModalidad = [...opcionesPorModalidad.keys()].sort();
         const tipoModalidadOptionsHTML = gruposModalidad.map(grupo => `<option value="${grupo}">${grupo}</option>`).join('');
-        const formasTitulacionOptionsHTML = todasLasFormasTitulacion.map(ft => `<option value="${ft.id}">${ft.proceso}</option>`).join('');
 
-
+        const revisionesOptionsHTML = todasLasRevisiones.map(r => `<option value="${r.id}">${r.rev_estatus}</option>`).join('');
         expedientes.forEach(expediente => {
             const row = document.createElement('tr');
             row.innerHTML = `
@@ -86,13 +86,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="border px-2 py-1"> <!-- Columna Modalidad (nombre específico) -->
                     <select class="w-full p-1 border rounded opcion-titulacion-select" data-initial-value="${expediente.opcion_titulacion}">
                          <option value="">Seleccionar...</option>
-                         <!-- Opciones se llenan dinámicamente -->
                     </select>
                 </td>
                 <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded forma-titulacion-select" data-initial-value="${expediente.id_forma_titulacion}">
-                        <option value="">Seleccionar...</option>
-                        ${formasTitulacionOptionsHTML}
+                    <select class="w-full p-1 border rounded revision-oficinista-select" data-initial-value="${expediente.id_rev_ofic}">
+                        <option value="">Pendiente</option>
+                        ${revisionesOptionsHTML}
+                    </select>
+                </td>
+                <td class="border px-2 py-1">
+                    <select class="w-full p-1 border rounded revision-jefe-select" data-initial-value="${expediente.id_rev_jefe}">
+                        <option value="">Pendiente</option>
+                        ${revisionesOptionsHTML}
+                    </select>
+                </td>
+                <td class="border px-2 py-1">
+                    <select class="w-full p-1 border rounded revision-liberacion-select" data-initial-value="${expediente.id_rev_acad}">
+                        <option value="">Pendiente</option>
+                        ${revisionesOptionsHTML}
                     </select>
                 </td>
                 <td class="border px-2 py-1">
@@ -142,7 +153,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            // Actualizar al cambiar y al cargar
             tipoSelect.addEventListener('change', () => actualizarOpcionesModalidad(false));
             actualizarOpcionesModalidad(true); // Llenar al inicio
         });
@@ -159,10 +169,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 const idExpediente = e.target.getAttribute('data-id-expediente');
                 const row = e.target.closest('tr');
                 const opcionTitulacion = row.querySelector('.opcion-titulacion-select').value;
-                const idFormaTitulacion = row.querySelector('.forma-titulacion-select').value;
+                const idRevision = row.querySelector('.revision-oficinista-select').value;
+                const idRevisionJefe = row.querySelector('.revision-jefe-select').value;
+                const idRevisionLiberacion = row.querySelector('.revision-liberacion-select').value;
                 const observacion = row.querySelector('.observacion-input').value;
 
-                if (!opcionTitulacion && !idFormaTitulacion && !observacion.trim()) {
+                if (!opcionTitulacion && !idRevision && !idRevisionJefe && !idRevisionLiberacion && !observacion.trim()) {
                     alert('No hay cambios para guardar.');
                     return;
                 }
@@ -173,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (modalidadEncontrada) {
                         idModalidad = modalidadEncontrada.id_modalidad;
                     } else {
-                        alert(`La modalidad "${modalidad}" no es válida.`);
+                        alert(`La modalidad "${opcionTitulacion}" no es válida.`);
                         return;
                     }
                 }
@@ -184,7 +196,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ 
                             id_modalidad: idModalidad, 
-                            id_forma_titulacion: idFormaTitulacion ? parseInt(idFormaTitulacion, 10) : null,
+                            id_rev_ofic: idRevision ? parseInt(idRevision, 10) : null,
+                            id_rev_jefe: idRevisionJefe ? parseInt(idRevisionJefe, 10) : null,
+                            id_rev_acad: idRevisionLiberacion ? parseInt(idRevisionLiberacion, 10) : null,
                             responsable: null, // No estamos actualizando el responsable desde aquí
                             comentario: observacion
                         }),
@@ -226,8 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
         prevButton.addEventListener('click', () => {
             if (currentPage > 1) {
                 currentPage--;
-                const modalidad_tipo = filterModalidadSelect.value;
-                cargarModalidadUno(currentPage, entriesPerPage, modalidad_tipo);
+                cargarModalidadUno(currentPage, entriesPerPage);
             }
         });
         buttons.appendChild(prevButton);
@@ -238,8 +251,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pageButton.className = `px-3 py-1 border rounded mr-2 ${i === page ? 'bg-gray-800 text-white' : ''}`;
             pageButton.addEventListener('click', () => {
                 currentPage = i;
-                const modalidad_tipo = filterModalidadSelect.value;
-                cargarModalidadUno(currentPage, entriesPerPage, modalidad_tipo);
+                cargarModalidadUno(currentPage, entriesPerPage);
             });
             buttons.appendChild(pageButton);
         }
@@ -251,8 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
         nextButton.addEventListener('click', () => {
             if (currentPage < totalPages) {
                 currentPage++;
-                const modalidad_tipo = filterModalidadSelect.value;
-                cargarModalidadUno(currentPage, entriesPerPage, modalidad_tipo);
+                cargarModalidadUno(currentPage, entriesPerPage);
             }
         });
         buttons.appendChild(nextButton);
@@ -263,16 +274,8 @@ document.addEventListener('DOMContentLoaded', () => {
     entriesPerPageSelect.addEventListener('change', (e) => {
         entriesPerPage = parseInt(e.target.value, 10);
         currentPage = 1; // Reset to first page
-        const modalidad_tipo = filterModalidadSelect.value;
-        cargarModalidadUno(currentPage, entriesPerPage, modalidad_tipo);
+        cargarModalidadUno(currentPage, entriesPerPage);
     });
 
-    filterModalidadSelect.addEventListener('change', (e) => {
-        const modalidad_tipo = e.target.value;
-        currentPage = 1; // Reset to first page
-        cargarModalidadUno(currentPage, entriesPerPage, modalidad_tipo);
-    });
-
-    // Carga inicial
-    cargarModalidadUno(currentPage, entriesPerPage, filterModalidadSelect.value);
+    cargarModalidadUno(currentPage, entriesPerPage);
 });

@@ -3,7 +3,7 @@ console.log("tabla_envioDgae.js loaded");
 const opcionesPorModalidad = new Map();
 let todasLasModalidades = [];
 let todosLosResponsables = [];
-let todasLasFormasTitulacion = [];
+let todasLasRevisiones = [];
 
 let currentPage = 1;
 let entriesPerPage = 10;
@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             todasLasModalidades = data.modalidades;
             todosLosResponsables = data.responsables;
-            todasLasFormasTitulacion = data.formas_titulacion;
+            todasLasRevisiones = data.revisiones;
 
             opcionesPorModalidad.clear();
             data.modalidades.forEach(mod => {
@@ -51,7 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const gruposModalidad = [...opcionesPorModalidad.keys()].sort();
         const tipoModalidadOptionsHTML = gruposModalidad.map(grupo => `<option value="${grupo}">${grupo}</option>`).join('');
-        const formasTitulacionOptionsHTML = todasLasFormasTitulacion.map(ft => `<option value="${ft.id}">${ft.proceso}</option>`).join('');
+        const revisionesOptionsHTML = todasLasRevisiones.map(r => `<option value="${r.id}">${r.proceso}</option>`).join('');
 
         expedientes.forEach(expediente => {
             const row = document.createElement('tr');
@@ -71,9 +71,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     </select>
                 </td>
                 <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded forma-titulacion-select" data-initial-value="${expediente.id_forma_titulacion}">
+                    <select class="w-full p-1 border rounded revision-select" data-initial-value="${expediente.id_revision}">
                         <option value="">Seleccionar...</option>
-                        ${formasTitulacionOptionsHTML}
+                        ${revisionesOptionsHTML}
                     </select>
                 </td>
                 <td class="border px-2 py-1">
@@ -135,10 +135,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const idExpediente = e.target.getAttribute('data-id-expediente');
                 const row = e.target.closest('tr');
                 const opcionTitulacion = row.querySelector('.opcion-titulacion-select').value;
-                const idFormaTitulacion = row.querySelector('.forma-titulacion-select').value;
+                const idRevision = row.querySelector('.revision-select').value;
                 const observacion = row.querySelector('.observacion-input').value;
 
-                if (!opcionTitulacion && !idFormaTitulacion && !observacion.trim()) {
+                if (!opcionTitulacion && !idRevision && !observacion.trim()) {
                     alert('No hay cambios para guardar.');
                     return;
                 }
@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ 
                             id_modalidad: idModalidad, 
-                            id_forma_titulacion: idFormaTitulacion ? parseInt(idFormaTitulacion, 10) : null,
+                            id_revision: idRevision ? parseInt(idRevision, 10) : null,
                             responsable: null,
                             comentario: observacion
                         }),

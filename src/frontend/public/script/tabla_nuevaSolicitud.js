@@ -32,16 +32,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
             });
 
-            // Actualizar el estatus de los expedientes mostrados
-            if (data.solicitudes && data.solicitudes.length > 0) {
-                const expedienteIds = data.solicitudes.map(s => s.id_expediente);
-                await fetch('/api/expedientes/estatus', {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ids: expedienteIds, estatus: 'Nueva Solicitud' })
-                });
-            }
-
             renderizarTabla(data.solicitudes, data.total, page, limit);
         } catch (error) {
             console.error('Error al cargar nuevas solicitudes:', error);
@@ -133,7 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Asegurarse de que todos los selects estáticos tengan el valor correcto
         document.querySelectorAll('.responsable-select').forEach(select => {
             const initialValue = select.getAttribute('data-initial-value');
-            if (initialValue && initialValue !== 'No asignado' && initialValue !== 'null' && initialValue !== null) {
+            if (initialValue && initialValue !== 'No asignado' && initialValue !== 'null' && initialValue !== null && initialValue.trim() !== '') {
                 select.value = initialValue;
             } else {
                 select.value = ""; // Establecer "Seleccionar..." por defecto
@@ -177,6 +167,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ 
                             id_modalidad: idModalidad, 
+                            id_rev_ofic: null,
+                            id_rev_jefe: null,
+                            id_rev_acad: null,
                             responsable: responsable,
                             comentario: observacion
                         }),

@@ -1,7 +1,7 @@
 import { FastifyInstance } from "fastify";
 import { getIdByFullName } from "./userService";
 
-export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, id_forma_titulacion: number | null, comentario: string | null, id_usuario_accion: number): Promise<void> {
+export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, id_rev_ofic: number | null, id_rev_jefe: number | null, id_rev_acad: number | null, comentario: string | null, id_usuario_accion: number, fecha_examen?: string, aprobacion?: boolean): Promise<void> {
   try {
     let id_responsable = null;
     if (responsable && responsable.trim() !== '') {
@@ -11,40 +11,61 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
       }
     }
 
+    // Si se proporcionan datos del examen, actualizamos la tabla examen_profesional
+    if (fecha_examen || typeof aprobacion === 'boolean') {
+        const expedienteResult = await fastify.pg.query(`SELECT id_examen, id_alumno FROM expedientes WHERE id_expediente = $1`, [id_expediente]);
+        
+        if (expedienteResult.rowCount > 0) {
+            let id_examen = expedienteResult.rows[0].id_examen;
+            const id_alumno_exp = expedienteResult.rows[0].id_alumno;
+
+            // Si no hay un examen asociado, lo creamos.
+            if (!id_examen) {
+                console.log(`No se encontró id_examen para el expediente ${id_expediente}. Creando uno nuevo.`);
+                const nuevoExamenResult = await fastify.pg.query(
+                    `INSERT INTO examen_profesional (id_exa_alumno, fecha_examen, aprobacion) VALUES ($1, $2, $3) RETURNING id_examen`,
+                    [id_alumno_exp, fecha_examen || null, aprobacion]
+                );
+                id_examen = nuevoExamenResult.rows[0].id_examen;
+                // Asociamos el nuevo examen al expediente
+                await fastify.pg.query(`UPDATE expedientes SET id_examen = $1 WHERE id_expediente = $2`, [id_examen, id_expediente]);
+            }
+            await fastify.pg.query(`UPDATE examen_profesional SET fecha_examen = $1, aprobacion = $2 WHERE id_examen = $3`, [fecha_examen || null, aprobacion, id_examen]);
+        }
+    }
+
     // Obtener estado actual para generar el comentario
     const expedienteActual = await fastify.pg.query('SELECT * FROM expedientes WHERE id_expediente = $1', [id_expediente]);
     if (expedienteActual.rowCount === 0) {
       throw new Error(`Expediente con id ${id_expediente} no encontrado.`);
     }
-    const { id_alumno, estatus: estatus_anterior, id_modalidad: id_modalidad_anterior, id_responsable: id_responsable_anterior, id_forma_titulacion: id_forma_titulacion_anterior } = expedienteActual.rows[0];
+    const { id_alumno, estatus: estatus_anterior, id_modalidad: id_modalidad_anterior, id_responsable: id_responsable_anterior, id_rev_ofic: id_rev_ofic_anterior, id_rev_jefe: id_rev_jefe_anterior, id_rev_acad: id_rev_acad_anterior } = expedienteActual.rows[0];
 
     // Determinar el nuevo estatus si cambia la forma de titulación
     let nuevoEstatus = estatus_anterior;
-    const formaTitulacionActual = id_forma_titulacion || id_forma_titulacion_anterior;
+    const revisionActual = id_rev_ofic || id_rev_ofic_anterior;
 
-    if (formaTitulacionActual) {
-        const formaTitulacionRes = await fastify.pg.query('SELECT proceso FROM forma_titulacion WHERE id = $1', [formaTitulacionActual]);
-        if (formaTitulacionRes.rowCount > 0) {
-            nuevoEstatus = formaTitulacionRes.rows[0].proceso;
+    if (revisionActual) {
+        const revisionRes = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id = $1', [revisionActual]);
+        if (revisionRes.rowCount > 0) {
+            nuevoEstatus = revisionRes.rows[0].rev_estatus;
         }
     }
 
+    // Desde la tabla de Examen Profesional, solo se actualiza la modalidad.
+    // Los demás campos como responsable o revisiones se manejan en otras tablas.
     const result = await fastify.pg.query(
       `UPDATE expedientes 
        SET 
-         id_modalidad = COALESCE($1, id_modalidad), 
+         id_modalidad = COALESCE($1, id_modalidad),
          id_responsable = COALESCE($2, id_responsable),
-         id_forma_titulacion = COALESCE($3, id_forma_titulacion),
-         estatus = $5
-       WHERE id_expediente = $4
+         id_rev_ofic = COALESCE($3, id_rev_ofic),
+         id_rev_jefe = COALESCE($4, id_rev_jefe),
+         id_rev_acad = COALESCE($5, id_rev_acad),
+         estatus = CASE WHEN $1 IS NOT NULL AND $2 IS NOT NULL THEN 'En Revisión' ELSE estatus END
+       WHERE id_expediente = $6
        RETURNING *`,
-      [
-        id_modalidad,
-        (responsable === '' ? null : id_responsable), 
-        id_forma_titulacion,
-        id_expediente,
-        nuevoEstatus
-      ]
+      [id_modalidad, id_responsable, id_rev_ofic, id_rev_jefe, id_rev_acad, id_expediente]
     );
 
     if (result.rowCount === 0) {
@@ -60,9 +81,17 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     if (id_responsable && id_responsable !== id_responsable_anterior) {
       cambios.push(`Responsable actualizado a: '${responsable}'`);
     }
-    if (id_forma_titulacion && id_forma_titulacion !== id_forma_titulacion_anterior) {
-      const res = await fastify.pg.query('SELECT proceso FROM forma_titulacion WHERE id = $1', [id_forma_titulacion]);
-      cambios.push(`Siguiente Proceso actualizado a: '${res.rows[0].proceso}'`);
+    if (id_rev_ofic && id_rev_ofic !== id_rev_ofic_anterior) {
+      const res = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id = $1', [id_rev_ofic]);
+      cambios.push(`Estatus actualizado a: '${res.rows[0].rev_estatus}'`);
+    }
+    if (id_rev_jefe && id_rev_jefe !== id_rev_jefe_anterior) {
+      const res = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id = $1', [id_rev_jefe]);
+      cambios.push(`Revisión Jefe actualizada a: '${res.rows[0].rev_estatus}'`);
+    }
+    if (id_rev_acad && id_rev_acad !== id_rev_acad_anterior) {
+      const res = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id = $1', [id_rev_acad]);
+      cambios.push(`Revisión Académica actualizada a: '${res.rows[0].rev_estatus}'`);
     }
 
     if (cambios.length > 0) {
@@ -72,8 +101,8 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
       }
 
       await fastify.pg.query(
-        `INSERT INTO historial_expedientes (id_expediente, id_alumno, accion, comentario, id_usuario_accion, campo_estatus)
-         VALUES ($1, $2, 'Actualización de Expediente', $3, $4, $5)`,
+        `INSERT INTO historial_expedientes (id_expediente, id_alumno, comentario, id_usuario_accion, campo_estatus)
+         VALUES ($1, $2, $3, $4, $5)`,
         [id_expediente, id_alumno, comentarioHistorial, id_usuario_accion, estatus_anterior]
       );
     }
@@ -81,8 +110,8 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     // Si solo hay un comentario, pero no hay otros cambios
     if (cambios.length === 0 && comentario && comentario.trim()) {
         await fastify.pg.query(
-            `INSERT INTO historial_expedientes (id_expediente, id_alumno, accion, comentario, id_usuario_accion, campo_estatus)
-             VALUES ($1, $2, 'Observación', $3, $4, $5)`,
+            `INSERT INTO historial_expedientes (id_expediente, id_alumno, comentario, id_usuario_accion, campo_estatus)
+             VALUES ($1, $2, $3, $4, $5)`,
             [id_expediente, id_alumno, comentario.trim(), id_usuario_accion, estatus_anterior]
         );
     }
@@ -102,7 +131,7 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
   }
 }
 
-export async function agregar_observacion_expediente(fastify: FastifyInstance, id_expediente: number, comentario: string, id_usuario: number): Promise<any> {
+export async function agregar_observacion_expediente_con_usuario(fastify: FastifyInstance, id_expediente: number, comentario: string, id_usuario: number): Promise<any> {
   try {
     const expedienteResult = await fastify.pg.query(`SELECT id_alumno FROM expedientes WHERE id_expediente = $1`, [id_expediente]);
     if (expedienteResult.rowCount === 0) {
@@ -111,10 +140,10 @@ export async function agregar_observacion_expediente(fastify: FastifyInstance, i
     const id_alumno = expedienteResult.rows[0].id_alumno;
 
     const result = await fastify.pg.query(
-      `INSERT INTO historial_expedientes (id_expediente, id_alumno, accion, comentario, id_usuario_accion, campo_estatus)
-       VALUES ($1, $2, 'Observación', $3, $4, (SELECT estatus FROM expedientes WHERE id_expediente = $1))
+      `INSERT INTO historial_expedientes (id_expediente, id_alumno, comentario, id_usuario_accion, campo_estatus)
+       VALUES ($1, $2, $3, $4, (SELECT estatus FROM expedientes WHERE id_expediente = $1))
        RETURNING id_historial`,
-      [id_expediente, id_alumno, comentario, id_usuario]
+      [id_expediente, id_alumno, `Observación: ${comentario}`, id_usuario]
     );
     return result;
   } catch (error) {
