@@ -4,7 +4,6 @@ import { requireLogin } from '../utils/auth';
 
 export default async function modalidadTresRoutes(fastify: FastifyInstance) {
 
-  // GET /api/expedientes/modalidadTres
   fastify.get('/api/expedientes/modalidadTres', async (req, reply) => {
     requireLogin(req, reply);
     try {

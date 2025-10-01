@@ -52,6 +52,11 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
         }
     }
 
+    // Si el examen es aprobado, el estatus del expediente cambia a 'Liberado'
+    if (aprobacion === true) {
+        nuevoEstatus = 'Liberado';
+    }
+
     // Desde la tabla de Examen Profesional, solo se actualiza la modalidad.
     // Los demás campos como responsable o revisiones se manejan en otras tablas.
     const result = await fastify.pg.query(
@@ -62,10 +67,10 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
          id_rev_ofic = COALESCE($3, id_rev_ofic),
          id_rev_jefe = COALESCE($4, id_rev_jefe),
          id_rev_acad = COALESCE($5, id_rev_acad),
-         estatus = CASE WHEN $1 IS NOT NULL AND $2 IS NOT NULL THEN 'En Revisión' ELSE estatus END
+         estatus = $7
        WHERE id_expediente = $6
        RETURNING *`,
-      [id_modalidad, id_responsable, id_rev_ofic, id_rev_jefe, id_rev_acad, id_expediente]
+      [id_modalidad, id_responsable, id_rev_ofic, id_rev_jefe, id_rev_acad, id_expediente, nuevoEstatus]
     );
 
     if (result.rowCount === 0) {
@@ -75,8 +80,8 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     // Generar comentario detallado para el historial
     const cambios = [];
     if (id_modalidad && id_modalidad !== id_modalidad_anterior) {
-      const res = await fastify.pg.query('SELECT tipo FROM modalidades WHERE id_modalidad = $1', [id_modalidad]);
-      cambios.push(`Opción de Titulación actualizada a: '${res.rows[0].tipo}'`);
+      const res = await fastify.pg.query('SELECT nombre FROM modalidades WHERE id_modalidad = $1', [id_modalidad]);
+      cambios.push(`Opción de Titulación actualizada a: '${res.rows[0].nombre}'`);
     }
     if (id_responsable && id_responsable !== id_responsable_anterior) {
       cambios.push(`Responsable actualizado a: '${responsable}'`);

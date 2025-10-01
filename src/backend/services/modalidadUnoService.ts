@@ -45,7 +45,6 @@ export async function obtener_modalidadUno(
         COALESCE(r_jefe.rev_estatus, 'No asignado') AS texto_revision_jefe,
         COALESCE(r_acad.rev_estatus, 'No asignado') AS texto_revision_liberacion,
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
-        -- Historial concatenado
         STRING_AGG(
          CASE
              WHEN he.fecha_hora IS NOT NULL AND he.comentario IS NOT NULL THEN
@@ -66,9 +65,7 @@ export async function obtener_modalidadUno(
     JOIN citas c ON e.id_cita = c.id_cita
     ${whereString}
     GROUP BY 
-        e.id_expediente,
-        a.id_alumno,
-        a.nombre, a.apellido_paterno, a.apellido_materno,
+        e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
         car.clave_carrera, car.nombre, m.tipo, e.estatus, m.nombre, 
         e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad,
         r_ofic.rev_estatus, r_jefe.rev_estatus, r_acad.rev_estatus,
@@ -78,7 +75,6 @@ export async function obtener_modalidadUno(
       [limit, offset]
     );
 
-    // Para el conteo total, necesitamos una subconsulta que refleje el GROUP BY de la consulta principal.
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
       FROM expedientes e
