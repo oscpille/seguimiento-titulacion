@@ -8,18 +8,18 @@ export async function obtener_integracionCarpeta(
   try {
     const offset = (page - 1) * limit;
 
-    const whereString = `WHERE ep.aprobacion = TRUE`;
+    const whereString = `WHERE e.id_status = 7`;
 
     const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY nombre, tipo');
     const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
-    const revisionesResult = await fastify.pg.query('SELECT id, rev_estatus FROM revision ORDER BY id');
+    const revisionesResult = await fastify.pg.query('SELECT id_revsion, rev_estatus FROM revision ORDER BY id_revsion');
     
     const expedientesResult = await fastify.pg.query(
       `SELECT
         e.id_expediente,
         a.id_alumno AS cuenta,
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
-        CONCAT(car.clave_carrera, ' - ', car.nombre) AS carrera,
+        CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
         COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
         e.id_rev_ofic,
@@ -37,7 +37,7 @@ export async function obtener_integracionCarpeta(
         a.id_alumno
     FROM expedientes e
     JOIN alumnos a ON e.id_alumno = a.id_alumno
-    JOIN carreras car ON a.clave_carrera = car.clave_carrera
+    JOIN carreras car ON a.id_carrera = car.id_carrera
     LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
     LEFT JOIN examen_profesional ep ON e.id_examen = ep.id_examen
@@ -46,7 +46,7 @@ export async function obtener_integracionCarpeta(
     ${whereString}
     GROUP BY 
         e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno, 
-        car.clave_carrera, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno
+        car.id_carrera, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno
     ORDER BY e.fecha_inicio DESC, e.id_expediente
     LIMIT $1 OFFSET $2`,
       [limit, offset]

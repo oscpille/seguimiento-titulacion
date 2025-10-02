@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error(`Error HTTP: ${res.status}`);
             }
             const observaciones = await res.json();
-            renderizarTabla(observaciones, idAlumno);
+            renderizarTabla(observaciones);
         } catch (error) {
             console.error('Error al cargar observaciones:', error);
             tablaObservacionesBody.innerHTML = `<tr><td colspan="5" class="text-center text-red-500">Error al cargar las observaciones.</td></tr>`;
@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
             row.innerHTML = `
                 <td class="border px-2 py-1">${obs.fecha}</td>
                 <td class="border px-2 py-1">${obs.hora}</td>
-                <td class="border px-2 py-1">${obs.tipo}</td>
+                <td class="border px-2 py-1">${obs.tipo_observacion}</td>
                 <td class="border px-2 py-1">${obs.detalle}</td>
                 <td class="border px-2 py-1">${obs.atendido ? 'Sí' : 'No'}</td>
             `;

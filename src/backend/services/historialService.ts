@@ -8,7 +8,7 @@ export async function obtener_historial(fastify: FastifyInstance, id_alumno?: st
           CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', a.apellido_materno) AS "nombre_del_alumno",
           he.comentario,
           COALESCE(CONCAT(u_accion.nombre, ' ', u_accion.apellido_paterno), 'Sistema') AS "usuario_que_realizo_la_accion",
-          he.campo_estatus AS "estatus"
+          he.campo_status AS "estatus"
       FROM historial_expedientes he
       LEFT JOIN expedientes e ON he.id_expediente = e.id_expediente
       JOIN alumnos a     ON he.id_alumno = a.id_alumno

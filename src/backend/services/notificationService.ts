@@ -38,14 +38,14 @@ export async function getNotificationCounts(fastify: FastifyInstance) {
     counts.examen_profesional = await getCount(fastify, `WHERE (e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1)`);
 
     // Liberados (antes Integracion Carpeta)
-    counts.liberados = await getCount(fastify, `WHERE e.estatus = 'Liberado'`);
+    counts.liberados = await getCount(fastify, `WHERE e.id_status = 7`);
 
     // Envio DGAE
-    counts.envio_dgae = await getCount(fastify, `WHERE e.estatus = 'Enviado a DGAE'`);
+    counts.envio_dgae = await getCount(fastify, `WHERE e.id_status = 8`);
 
     // Finalizados y Cancelados
-    counts.finalizados = await getCount(fastify, `WHERE e.estatus = 'Finalizado'`);
-    counts.cancelados = await getCount(fastify, `WHERE e.estatus = 'Cancelado'`);
+    counts.finalizados = await getCount(fastify, `WHERE e.id_status = 11`);
+    counts.cancelados = await getCount(fastify, `WHERE e.id_status = 12`);
 
     return counts;
 }

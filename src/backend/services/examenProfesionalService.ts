@@ -10,18 +10,18 @@ export async function obtener_examenProfesional(
     const offset = (page - 1) * limit;
 
     // Mostrar expedientes que son para examen profesional O que han sido aprobados en las 3 revisiones de modalidad 1
-    const whereString = `WHERE (e.estatus = 'Examen Profesional' OR (e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1))`;
+    const whereString = `WHERE (e.id_status = 6 OR (e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1))`;
 
     const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY tipo, nombre');
     const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
-    const revisionesResult = await fastify.pg.query('SELECT id, rev_estatus FROM revision ORDER BY id');
+    const revisionesResult = await fastify.pg.query('SELECT id_revsion, rev_estatus FROM revision ORDER BY id_revsion');
     
     const expedientesResult = await fastify.pg.query(
       `SELECT
         e.id_expediente,
         a.id_alumno AS cuenta,
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
-        CONCAT(car.clave_carrera, ' - ', car.nombre) AS carrera,
+        CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
         COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
         e.id_rev_ofic,
@@ -40,19 +40,19 @@ export async function obtener_examenProfesional(
         a.id_alumno
     FROM expedientes e
     JOIN alumnos a ON e.id_alumno = a.id_alumno
-    JOIN carreras car ON a.clave_carrera = car.clave_carrera
+    JOIN carreras car ON a.id_carrera = car.id_carrera
     LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
-    LEFT JOIN revision r_ofic ON e.id_rev_ofic = r_ofic.id
-    LEFT JOIN revision r_jefe ON e.id_rev_jefe = r_jefe.id
-    LEFT JOIN revision r_acad ON e.id_rev_acad = r_acad.id
+    LEFT JOIN revision r_ofic ON e.id_rev_ofic = r_ofic.id_revsion
+    LEFT JOIN revision r_jefe ON e.id_rev_jefe = r_jefe.id_revsion
+    LEFT JOIN revision r_acad ON e.id_rev_acad = r_acad.id_revsion
     LEFT JOIN examen_profesional ep ON e.id_examen = ep.id_examen
     LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
     JOIN citas c ON e.id_cita = c.id_cita
     ${whereString}
     GROUP BY 
         e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
-        car.clave_carrera, car.nombre, m.tipo, e.estatus, m.nombre, 
+        car.id_carrera, car.nombre, m.tipo, e.id_status, m.nombre, 
         e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad, ep.fecha_examen, ep.aprobacion, m.nombre,
         ur.nombre, ur.apellido_paterno, m.id_modalidad
     ORDER BY e.fecha_inicio DESC, e.id_expediente
@@ -119,7 +119,7 @@ export async function reagendar_examen(
 
     // 5. Registrar en el historial
     const comentario = `Se solicitó reagendar el examen profesional. Se creó una nueva instancia de examen (ID: ${nuevo_id_examen}).`;
-    await agregar_observacion_expediente_con_usuario(fastify, id_expediente, comentario, id_usuario_accion);
+    await agregar_observacion_expediente_con_usuario(client, id_expediente, comentario, id_usuario_accion);
 
     await client.query('COMMIT');
   } catch (error) {

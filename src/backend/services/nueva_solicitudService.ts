@@ -17,8 +17,9 @@ export async function obtener_nuevas_solicitudes(
         e.id_expediente,
         a.id_alumno AS cuenta,
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
-        CONCAT(car.clave_carrera, ' - ', car.nombre) AS carrera,
+        CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
+        e.id_status as estatus,
         COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
         -- Historial concatenado
@@ -31,7 +32,7 @@ export async function obtener_nuevas_solicitudes(
         a.id_alumno -- Se necesita para el botón de observaciones
     FROM expedientes e
     JOIN alumnos a ON e.id_alumno = a.id_alumno
-    JOIN carreras car ON a.clave_carrera = car.clave_carrera
+    JOIN carreras car ON a.id_carrera = car.id_carrera
     LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
     LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
@@ -42,7 +43,7 @@ export async function obtener_nuevas_solicitudes(
         e.id_expediente,
         a.id_alumno,
         a.nombre, a.apellido_paterno, a.apellido_materno,
-        car.clave_carrera, car.nombre, m.tipo, e.estatus,
+        car.id_carrera, car.nombre, m.tipo, e.id_status,
         m.nombre, ur.nombre, ur.apellido_paterno
     ORDER BY e.fecha_inicio DESC
     LIMIT $1 OFFSET $2`,

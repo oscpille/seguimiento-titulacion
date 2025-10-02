@@ -10,7 +10,7 @@ export async function crear_cita(fastify: FastifyInstance, id_alumno: string, fe
 
     // 2. Registrar el evento en el historial de expedientes
     await fastify.pg.query(
-      `INSERT INTO historial_expedientes (id_alumno, comentario, campo_estatus) VALUES ($1, 'Se ha registrado una nueva cita.', 'Cita')`,
+      `INSERT INTO historial_expedientes (id_alumno, comentario, campo_status) VALUES ($1, 'Se ha registrado una nueva cita.', 'Cita')`,
       [id_alumno]
     );
 
@@ -43,7 +43,7 @@ export async function obtener_citas(
         COALESCE(string_agg(obs.detalle, ' | '), '') AS observaciones
       FROM citas c
       JOIN alumnos a ON c.id_alumno = a.id_alumno
-      JOIN carreras ca ON a.clave_carrera = ca.clave_carrera
+      JOIN carreras ca ON a.id_carrera = ca.id_carrera
       LEFT JOIN usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN observaciones obs ON c.id_cita = obs.id_cita
       WHERE c.asistencia = false OR c.documentacion = false
@@ -71,13 +71,16 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: {id: numbe
     // HACK: This is not ideal, but we need to get the user id from the name.
     // This assumes that the user name is unique.
     const userResult = await fastify.pg.query(
-      `SELECT id_usuario FROM usuarios WHERE nombre || ' ' || COALESCE(apellido_paterno, '') = $1`,
-      [atentido_por]
+      `SELECT id_usuario FROM usuarios WHERE lower(trim(nombre || ' ' || COALESCE(apellido_paterno, ''))) = lower(trim($1))`,
+      [atentido_por.trim()]
     );
 
     let id_receptor = null;
     if (userResult.rowCount > 0) {
       id_receptor = userResult.rows[0].id_usuario;
+    } else if (atentido_por && atentido_por.trim() !== '') {
+      // Si se proporcionó un nombre pero no se encontró, lanzar un error.
+      throw new Error(`El usuario "${atentido_por}" no fue encontrado.`);
     }
 
     const result = await fastify.pg.query(
@@ -108,7 +111,7 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: {id: numbe
     } else if (asistencia && documentacion) {
       // Crear un nuevo expediente solo si no existe uno para este estudiante y se cumplen las condiciones
       const newExpedienteResult = await fastify.pg.query(
-        `INSERT INTO expedientes (id_alumno, id_cita, id_modalidad) VALUES ($1, $2, NULL) RETURNING id_expediente`,
+        `INSERT INTO expedientes (id_alumno, id_cita, id_modalidad, fecha_inicio, id_status) VALUES ($1, $2, NULL, NOW(), 2) RETURNING id_expediente`,
         [id_alumno, id]
       );
       id_expediente = newExpedienteResult.rows[0].id_expediente;
@@ -144,13 +147,13 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: {id: numbe
     // Si hay una observación, guardarla en la tabla de observaciones
     if (observaciones && observaciones.trim() && id_expediente) {
       await fastify.pg.query(
-        `INSERT INTO observaciones (id_cita, id_expediente, fecha_hora, tipo, detalle, atendido) VALUES ($1, $2, NOW(), 'Cita', $3, false)`,
+        `INSERT INTO observaciones (id_cita, id_expediente, fecha_hora, id_tipo_observacion, detalle, atendido) VALUES ($1, $2, NOW(), 1, $3, false)`,
         [id, id_expediente, observaciones.trim()]
       );
     }
 
     await fastify.pg.query(
-      `INSERT INTO historial_expedientes (id_expediente, id_alumno, comentario, id_usuario_accion, campo_estatus) VALUES ($1, $2, $3, $4, 'Cita')`,
+      `INSERT INTO historial_expedientes (id_expediente, id_alumno, comentario, id_usuario_accion, campo_status) VALUES ($1, $2, $3, $4, 'Cita')`,
       [id_expediente, id_alumno, comentarioHistorial, id_receptor]
     );
 

@@ -26,15 +26,15 @@ export default async function expedientes(fastify: FastifyInstance) {
 
     // PUT /api/expedientes/estatus
     fastify.put('/api/expedientes/estatus', async (req, reply) => {
-        const { ids, estatus } = req.body as { ids: number[]; estatus: string };
+        const { ids, id_status } = req.body as { ids: number[]; id_status: number };
 
-        if (!ids || ids.length === 0 || !estatus) {
+        if (!ids || ids.length === 0 || !id_status) {
             return reply.code(400).send({ message: 'Se requieren IDs de expedientes y un estatus.' });
         }
 
         try {
-            await fastify.pg.query('UPDATE expedientes SET estatus = $1 WHERE id_expediente = ANY($2::int[])', [estatus, ids]);
-            return reply.send({ message: `Estatus actualizado a "${estatus}" para ${ids.length} expedientes.` });
+            await fastify.pg.query('UPDATE expedientes SET id_status = $1 WHERE id_expediente = ANY($2::int[])', [id_status, ids]); // id_status is now a number
+            return reply.send({ message: `Estatus actualizado a "${id_status}" para ${ids.length} expedientes.` });
         } catch (error) {
             console.error('Error al actualizar estatus en lote:', error);
             return reply.code(500).send({ message: 'Error al actualizar el estatus de los expedientes.' });
