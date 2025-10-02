@@ -1,7 +1,7 @@
 import { FastifyInstance } from "fastify";
 import { getIdByFullName } from "./userService";
 
-export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, id_rev_ofic: number | null, id_rev_jefe: number | null, id_rev_acad: number | null, comentario: string | null, id_usuario_accion: number, fecha_examen?: string, aprobacion?: boolean): Promise<void> {
+export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, id_rev_ofic: number | null, id_rev_jefe: number | null, id_rev_acad: number | null, comentario: string | null, id_usuario_accion: number, fecha_examen?: string, aprobacion?: boolean, id_tipo_observacion?: number): Promise<void> {
   try {
     let id_responsable = null;
     if (responsable && responsable.trim() !== '') {
@@ -150,8 +150,8 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     // Si se proporcionó un comentario, guardarlo también en la tabla de observaciones
     if (comentario && comentario.trim()) {
       await fastify.pg.query(
-        `INSERT INTO observaciones (id_expediente, id_cita, fecha_hora, id_tipo_observacion, detalle, atendido) VALUES ($1, $2, NOW(), 1, $3, false)`,
-        [id_expediente, id_cita, comentario.trim()]
+        `INSERT INTO observaciones (id_expediente, id_cita, fecha_hora, id_tipo_observacion, detalle, atendido) VALUES ($1, $2, NOW(), $3, $4, false)`,
+        [id_expediente, id_cita, id_tipo_observacion || 1, comentario.trim()] // Default a 1 si no se provee
       );
     }
 

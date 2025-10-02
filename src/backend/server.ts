@@ -23,6 +23,8 @@ import notificationRoutes from './routes/notifications';
 import canceladosRoutes from './routes/cancelados';
 import usuarios from './routes/usuarios';
 
+
+
 // Cargar variables de entorno
 dotenv.config();
 
@@ -59,6 +61,8 @@ app.register(finalizadosRoutes);
 app.register(notificationRoutes);
 app.register(canceladosRoutes);
 app.register(usuarios);
+
+
 app.register(fastifyStatic, {
   root: path.join(__dirname, '../frontend/public'),
   prefix: '/public/', // los archivos estarán accesibles desde /public/

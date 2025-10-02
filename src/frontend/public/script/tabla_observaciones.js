@@ -42,6 +42,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         observaciones.forEach(obs => {
             const row = document.createElement('tr');
+            if (obs.tipo_observacion !== 'General') {
+                row.classList.add('bg-yellow-200');
+            }
             row.innerHTML = `
                 <td class="border px-2 py-1">${obs.fecha}</td>
                 <td class="border px-2 py-1">${obs.hora}</td>

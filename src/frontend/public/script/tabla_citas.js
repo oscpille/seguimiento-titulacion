@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="border px-2 py-1 text-center"><input type="checkbox" ${cita.asistencia ? 'checked' : ''}></td>
                 <td class="border px-2 py-1"><input type="text" value="${cita.atendido_por || ''}"></td>
                 <td class="border px-2 py-1 text-center"><input type="checkbox" ${cita.documentacion ? 'checked' : ''}></td>
-                <td class="border px-2 py-1"><textarea class="border rounded p-1 w-full">${cita.observaciones || ''}</textarea></td>
+                <td class="border px-2 py-1"><textarea class="border rounded p-1 w-full observacion-input" readonly style="cursor: pointer; background-color: #f9f9f9;" data-id-expediente="${cita.id_expediente}" data-id-alumno="${cita.numero_cuenta}">${cita.observaciones || ''}</textarea></td>
                 <td class="border px-2 py-1 text-center">
                   <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded guardar-cita-btn" data-id="${cita.id_cita}">Guardar</button>
                 </td>
@@ -105,6 +105,15 @@ document.addEventListener('DOMContentLoaded', () => {
     tablaCitasBody.addEventListener('click', (e) => {
         if (e.target.classList.contains('guardar-cita-btn')) {
             guardarCita(e.target);
+        }
+        if (e.target.classList.contains('observacion-input')) {
+            const idExpediente = e.target.getAttribute('data-id-expediente');
+            const idAlumno = e.target.getAttribute('data-id-alumno');
+            if (idExpediente && idExpediente !== 'null') {
+                window.openObservacionModal(idExpediente, idAlumno);
+            } else {
+                alert('No se puede añadir observación porque no existe un expediente para este alumno.');
+            }
         }
     });
 

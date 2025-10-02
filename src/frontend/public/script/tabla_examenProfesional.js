@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <button class="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded reagendar-btn" data-id-expediente="${expediente.id_expediente}" data-id-alumno="${expediente.cuenta}">Reagendar</button>
                 </td>
                 <td class="border px-2 py-1" style="min-width: 200px;">
-                    <textarea class="w-full p-1 border rounded observacion-input" rows="2" placeholder="Añadir observación..."></textarea>
+                    <input type="text" class="w-full p-1 border rounded observacion-input" placeholder="Añadir observación..." readonly style="cursor: pointer; background-color: #f9f9f9;">
                 </td>
                 <td class="border px-2 py-1 text-center">
                     <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded ver-observaciones-btn" data-id-alumno="${expediente.cuenta}">Observaciones</button>
@@ -125,6 +125,16 @@ document.addEventListener('DOMContentLoaded', () => {
         addEventListenersToRows();
         renderPaginationControls(total, page, limit);
     }
+
+    document.getElementById('tablaExamenProfesionalBody').addEventListener('click', function(e) {
+        // Listener para el modal de observaciones
+        if (e.target && e.target.classList.contains('observacion-input')) {
+            const row = e.target.closest('tr');
+            const idExpediente = row.querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
+            const idAlumno = row.querySelector('.ver-observaciones-btn').getAttribute('data-id-alumno');
+            window.openObservacionModal(idExpediente, idAlumno);
+        }
+    });
 
     function addEventListenersToRows() {
         document.querySelectorAll('.tipo-modalidad-select').forEach(tipoSelect => {
@@ -168,6 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const aprobado = aprobadoCheckbox.checked;
                 const aprobadoInicial = aprobadoCheckbox.getAttribute('data-initial-checked') === 'true';
                 const observacion = row.querySelector('.observacion-input').value;
+                const idTipoObservacion = row.querySelector('.observacion-input').getAttribute('data-id-tipo');
 
                 // Validar que al menos un campo tenga datos para guardar
                 // Se comprueba si el valor de 'aprobado' ha cambiado respecto a su valor inicial
@@ -190,7 +201,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             id_modalidad: idModalidad, 
                             fecha_examen: fechaExamen || null,
                             aprobacion: aprobado,
-                            comentario: observacion
+                            comentario: observacion,
+                            id_tipo_observacion: idTipoObservacion ? parseInt(idTipoObservacion, 10) : null
                         }),
                     });
                     if (!res.ok) throw new Error((await res.json()).message || 'Error al actualizar.');

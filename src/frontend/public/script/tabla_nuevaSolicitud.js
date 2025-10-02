@@ -78,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </select>
                 </td>
                 <td class="border px-2 py-1">
-                    <textarea class="w-full p-1 border rounded observacion-input" rows="2" placeholder="Añadir observación..."></textarea>
+                    <input type="text" class="w-full p-1 border rounded observacion-input" placeholder="Añadir observación..." readonly style="cursor: pointer; background-color: #f9f9f9;">
                 </td>
                 <td class="border px-2 py-1 text-center">
                     <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded ver-observaciones-btn" data-id-alumno="${solicitud.cuenta}">Observaciones</button>
@@ -94,6 +94,17 @@ document.addEventListener('DOMContentLoaded', () => {
         addEventListenersToRows();
         renderPaginationControls(total, page, limit);
     }
+
+    document.getElementById('tablaNuevaSolicitudBody').addEventListener('click', function(e) {
+        // Listener para el modal de observaciones
+        if (e.target && e.target.classList.contains('observacion-input')) {
+            const row = e.target.closest('tr');
+            const idExpediente = row.querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
+            const idAlumno = row.querySelector('.ver-observaciones-btn').getAttribute('data-id-alumno');
+            window.openObservacionModal(idExpediente, idAlumno);
+        }
+    });
+
 
     function addEventListenersToRows() {
         document.querySelectorAll('.tipo-modalidad-select').forEach(tipoSelect => {
@@ -144,7 +155,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const opcionTitulacion = row.querySelector('.opcion-titulacion-select').value;
                 const responsable = row.querySelector('.responsable-select').value;
                 const observacion = row.querySelector('.observacion-input').value;
-
+                const idTipoObservacion = row.querySelector('.observacion-input').getAttribute('data-id-tipo');
+                
                 if (!opcionTitulacion && !responsable && !observacion.trim()) {
                     alert('No hay cambios para guardar.');
                     return;
@@ -171,7 +183,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             id_rev_jefe: null,
                             id_rev_acad: null,
                             responsable: responsable,
-                            comentario: observacion
+                            comentario: observacion,
+                            id_tipo_observacion: idTipoObservacion ? parseInt(idTipoObservacion, 10) : null
                         }),
                     });
 

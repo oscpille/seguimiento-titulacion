@@ -32,6 +32,7 @@ export async function obtener_citas(
     const query = `
       SELECT 
         c.id_cita,
+        e.id_expediente,
         to_char(c.fecha_hora, 'YYYY-MM-DD') AS fecha,
         to_char(c.fecha_hora, 'HH24:MI') AS horario,
         a.id_alumno AS numero_cuenta,
@@ -44,11 +45,12 @@ export async function obtener_citas(
       FROM citas c
       JOIN alumnos a ON c.id_alumno = a.id_alumno
       JOIN carreras ca ON a.id_carrera = ca.id_carrera
+      LEFT JOIN expedientes e ON a.id_alumno = e.id_alumno
       LEFT JOIN usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN observaciones obs ON c.id_cita = obs.id_cita
       WHERE c.asistencia = false OR c.documentacion = false
       GROUP BY 
-        c.id_cita, c.fecha_hora, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
+        c.id_cita, e.id_expediente, c.fecha_hora, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
         ca.nombre, c.asistencia, u.nombre, u.apellido_paterno, c.documentacion
       ORDER BY c.fecha_hora ASC
       LIMIT $1 OFFSET $2
@@ -64,7 +66,7 @@ export async function obtener_citas(
   }
 }
 
-export async function actualizar_cita(fastify: FastifyInstance, cita: {id: number, asistencia: boolean, atentido_por: string, documentacion: boolean, observaciones: string}): Promise<void> {
+export async function actualizar_cita(fastify: FastifyInstance, cita: {id: number, asistencia: boolean, atentido_por: string, documentacion: boolean, observaciones: string, id_tipo_observacion?: number}): Promise<void> {
   const {asistencia, atentido_por, documentacion, observaciones, id} = cita;
   console.log("Updating cita with id:", id);
   try {
@@ -147,8 +149,8 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: {id: numbe
     // Si hay una observación, guardarla en la tabla de observaciones
     if (observaciones && observaciones.trim() && id_expediente) {
       await fastify.pg.query(
-        `INSERT INTO observaciones (id_cita, id_expediente, fecha_hora, id_tipo_observacion, detalle, atendido) VALUES ($1, $2, NOW(), 1, $3, false)`,
-        [id, id_expediente, observaciones.trim()]
+        `INSERT INTO observaciones (id_cita, id_expediente, fecha_hora, id_tipo_observacion, detalle, atendido) VALUES ($1, $2, NOW(), $3, $4, false)`,
+        [id, id_expediente, cita.id_tipo_observacion || 1, observaciones.trim()]
       );
     }
 

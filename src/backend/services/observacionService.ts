@@ -35,3 +35,16 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
     throw error; // Re-lanzar el error para que el manejador de errores de la ruta lo capture
   }
 }
+
+export async function agregar_observacion(fastify: FastifyInstance, id_expediente: number, id_tipo_observacion: number, detalle: string): Promise<void> {
+  try {
+    await fastify.pg.query(
+      `INSERT INTO observaciones (id_expediente, id_tipo_observacion, detalle, fecha_hora, atendido)
+       VALUES ($1, $2, $3, NOW(), false)`,
+      [id_expediente, id_tipo_observacion, detalle]
+    );
+  } catch (error) {
+    console.error("Error al agregar la observación:", error);
+    throw new Error("Error al agregar la observación");
+  }
+}
