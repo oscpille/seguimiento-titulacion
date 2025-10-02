@@ -115,8 +115,30 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
       }
 
       // Obtener el texto del estatus anterior para el historial
+      let estatusAnteriorTexto = 'Nueva Solicitud';
       const estatusAnteriorRes = await fastify.pg.query('SELECT tipo_status FROM status WHERE id_status = $1', [estatus_anterior]);
-      const estatusAnteriorTexto = estatusAnteriorRes.rowCount > 0 ? estatusAnteriorRes.rows[0].tipo_status : 'Desconocido';
+      if (estatusAnteriorRes.rowCount > 0) {
+        estatusAnteriorTexto = estatusAnteriorRes.rows[0].tipo_status;
+      }
+
+      // Determinar el estatus contextual basado en la modalidad o si está en etapa de examen profesional
+      const modalidadIds: { [key: string]: { ids: number[], name: string } } = {
+        '1': { ids: [1, 74, 81, 127], name: 'Modalidad 1' },
+        '2': { ids: [6, 7, 10, 5, 8, 279], name: 'Modalidad 2' },
+        '3': { ids: [9, 278, 282, 280], name: 'Modalidad 3' }
+      };
+
+      // Un expediente está en Examen Profesional si sus 3 revisiones son 1 (Aprobado)
+      if (id_rev_ofic_anterior === 1 && id_rev_jefe_anterior === 1 && id_rev_acad_anterior === 1) {
+        estatusAnteriorTexto = 'Examen Profesional';
+      } else {
+        for (const key in modalidadIds) {
+          if (id_modalidad_anterior && modalidadIds[key].ids.includes(id_modalidad_anterior)) {
+            estatusAnteriorTexto = modalidadIds[key].name;
+            break;
+          }
+        }
+      }
 
       await fastify.pg.query(
         `INSERT INTO historial_expedientes (id_expediente, id_alumno, comentario, id_usuario_accion, campo_status)

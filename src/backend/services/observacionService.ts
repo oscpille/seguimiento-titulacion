@@ -11,6 +11,7 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
         t_obs.tipo_observacion,
         o.detalle,
         o.atendido,
+        'Observaciones' AS estatus,
         u.nombre || ' ' || u.apellido_paterno AS atendido_por,
         he.comentario AS accion_historial  -- Corregido de he.accion a he.comentario
       FROM observaciones o 
