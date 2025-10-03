@@ -29,26 +29,9 @@
         <%- body -%>    
 
     </div>
-    <div id="observacionModal" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden items-center justify-center z-50">
-        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
-            <h2 class="text-xl font-bold mb-4">Agregar Observación</h2>
-            <div class="mb-4">
-                <label for="tipoComentario" class="block text-sm font-medium text-gray-700">Tipo de Comentario:</label>
-                <select id="tipoComentario" class="mt-1 block w-full p-2 border border-gray-300 rounded-md"></select>
-            </div>
-            <div class="mb-4">
-                <label for="comentarioText" class="block text-sm font-medium text-gray-700">Comentario:</label>
-                <textarea id="comentarioText" rows="4" class="mt-1 block w-full p-2 border border-gray-300 rounded-md"></textarea>
-            </div>
-            <div class="flex justify-end space-x-4">
-                <button id="cancelarModal" class="px-4 py-2 bg-gray-300 text-gray-800 rounded-md hover:bg-gray-400">Cancelar</button>
-                <button id="todasObservaciones" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600">Todas las Observaciones</button>
-                <button id="aceptarModal" class="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600">Aceptar</button>
-            </div>
-        </div>
-    </div>
+    
     <script src="/public/script/notifications.js"></script>
-    <script src="/public/script/modal.js"></script>
+    <script src="/public/script/observacionesModal.js"></script>
 </body>
 
 </html>

@@ -1,7 +1,6 @@
-0,0 @@
 console.log("observacionesModal.js loaded");
 
-function createObservacionesModal() {
+function initObservacionesModal() {
     // Inyectar CSS para el modal
     const modalStyle = document.createElement('style');
     modalStyle.textContent = `
@@ -40,10 +39,10 @@ function createObservacionesModal() {
     const modalHTML = `
         <div id="observacionesModal" class="modal-overlay modal-hidden">
             <div class="modal-content">
-                <h3 class="text-lg font-bold mb-4">Añadir/Editar Observación</h3>
+                <h3 class="text-lg font-bold mb-4">Añadir Nota u Observación</h3>
                 <textarea id="modalObservacionTextarea" class="w-full p-2 border rounded" rows="4" placeholder="Escribe tu comentario aquí..."></textarea>
                 <div class="mt-4">
-                    <label for="modalTipoObservacion" class="block text-sm font-medium text-gray-700">Tipo de Comentario:</label>
+                    <label for="modalTipoObservacion" class="block text-sm font-medium text-gray-700">Dirigir a:</label>
                     <select id="modalTipoObservacion" class="w-full p-2 border rounded mt-1">
                         <!-- Opciones se cargarán dinámicamente -->
                     </select>
@@ -60,7 +59,7 @@ function createObservacionesModal() {
 }
 
 async function showObservacionesModal(options) {
-    const { initialValue, idExpediente, idAlumno, onSave } = options;
+    const { initialValue = '', idExpediente, idAlumno, onSave } = options;
 
     const modal = document.getElementById('observacionesModal');
     const textarea = document.getElementById('modalObservacionTextarea');
@@ -94,7 +93,12 @@ async function showObservacionesModal(options) {
     aceptarBtn.onclick = () => {
         const comentario = textarea.value;
         const idTipo = tipoSelect.value;
-        onSave(comentario, idTipo);
+        if (onSave) {
+            onSave(comentario, idTipo);
+        } else {
+            // Comportamiento por defecto si no se proporciona onSave
+            guardarObservacion(idExpediente, comentario, idTipo);
+        }
         closeModal();
     };
 
@@ -109,4 +113,37 @@ async function showObservacionesModal(options) {
     cancelarBtn.onclick = closeModal;
 }
 
-document.addEventListener('DOMContentLoaded', createObservacionesModal);
+async function guardarObservacion(id_expediente, detalle, id_tipo_observacion) {
+    if (!detalle.trim()) {
+        alert('Por favor, escriba un comentario.');
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/observaciones', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ 
+                id_expediente, 
+                id_tipo_observacion, 
+                detalle 
+            })
+        });
+
+        if (res.ok) {
+            alert('Observación guardada correctamente.');
+        } else {
+            const error = await res.json();
+            alert(`Error al guardar la observación: ${error.message}`);
+        }
+    } catch (error) {
+        console.error('Error al guardar la observación:', error);
+        alert('Error al conectar con el servidor.');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', initObservacionesModal);
+
+window.openObservacionModal = showObservacionesModal;

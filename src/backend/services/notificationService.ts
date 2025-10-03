@@ -35,16 +35,16 @@ export async function getNotificationCounts(fastify: FastifyInstance) {
     counts['modalidad-tres'] = await getCount(fastify, `WHERE e.id_modalidad IN (${modalidadIds['3'].join(',')}) AND ((e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1) IS NOT TRUE)`);
 
     // Examen Profesional
-    counts.examen_profesional = await getCount(fastify, `WHERE e.id_status = 6`);
+    counts.examen_profesional = await getCount(fastify, `WHERE e.id_status = 7`);
 
     // Liberados (antes Integracion Carpeta)
-    counts.liberados = await getCount(fastify, `JOIN citas c ON e.id_cita = c.id_cita WHERE e.id_status = 7 AND c.asistencia = TRUE AND c.documentacion = TRUE`);
+    counts.liberados = await getCount(fastify, `JOIN citas c ON e.id_cita = c.id_cita WHERE e.id_status = 6 AND c.asistencia = TRUE AND c.documentacion = TRUE`);
 
     // Impresión de Acta (usa el mismo estatus que Envío DGAE)
     counts.impresion_acta = await getCount(fastify, `WHERE e.id_status = 8`);
 
     // Envio DGAE
-    counts.envio_dgae = await getCount(fastify, `WHERE e.id_status = 8`);
+    counts.envio_dgae = await getCount(fastify, `WHERE e.id_status = 9`);
 
     // Finalizados y Cancelados
     counts.finalizados = await getCount(fastify, `WHERE e.id_status = 11`);

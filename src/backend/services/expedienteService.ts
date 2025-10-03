@@ -1,7 +1,7 @@
 import { FastifyInstance } from "fastify";
 import { getIdByFullName } from "./userService";
 
-export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, id_rev_ofic: number | null, id_rev_jefe: number | null, id_rev_acad: number | null, comentario: string | null, id_usuario_accion: number, fecha_examen?: string, aprobacion?: boolean, id_tipo_observacion?: number): Promise<void> {
+export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, id_rev_ofic: number | null, id_rev_jefe: number | null, id_rev_acad: number | null, comentario: string | null, id_usuario_accion: number, fecha_examen?: string, aprobacion?: boolean, id_tipo_observacion?: number, liberado?: boolean): Promise<void> {
   try {
     let id_responsable = null;
     if (responsable && responsable.trim() !== '') {
@@ -45,7 +45,8 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     let nuevoEstatusId = estatus_anterior;
     const revisionActual = id_rev_ofic ?? id_rev_ofic_anterior;
 
-    if (revisionActual) {
+    // Esta lógica solo debe aplicarse si el estatus no es ya uno de los finales (Liberado, Examen, etc.)
+    if (revisionActual && ![6, 7, 8, 9, 11, 12].includes(estatus_anterior)) {
         const revisionRes = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id_revision = $1', [revisionActual]);
         if (revisionRes.rowCount > 0) {
             const nuevoEstatusTexto = revisionRes.rows[0].rev_estatus;
@@ -61,16 +62,30 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     const revJefeFinal = id_rev_jefe ?? id_rev_jefe_anterior;
     const revAcadFinal = id_rev_acad ?? id_rev_acad_anterior;
 
-    if (revOficFinal === 1 && revJefeFinal === 1 && revAcadFinal === 1) {
-        nuevoEstatusId = 7; // ID para 'Liberado'
+    // Si las 3 revisiones son correctas, pasa a 'Liberados' (ID 6)
+    if (revOficFinal === 1 && revJefeFinal === 1 && revAcadFinal === 1 && ![6, 7, 8].includes(estatus_anterior)) {
+        nuevoEstatusId = 6; // ID para 'Liberados'
     }
 
-    // Si el examen es aprobado, el estatus del expediente cambia a 'Liberado'
-    if (aprobacion === true) {
-        const statusRes = await fastify.pg.query(`SELECT id_status FROM status WHERE tipo_status = 'Liberado'`);
-        if (statusRes.rowCount > 0) {
-            nuevoEstatusId = statusRes.rows[0].id_status;
+    // Lógica para "Siguiente Paso" desde la tabla Liberados
+    if (liberado === true && estatus_anterior === 6) {
+        const modalidadIds: { [key: string]: number[] } = {
+            '1': [1, 74, 81, 127],
+            '2': [6, 7, 10, 5, 8, 279],
+            '3': [9, 278, 282, 280]
+        };
+        if (id_modalidad_anterior && modalidadIds['1'].includes(id_modalidad_anterior)) {
+            nuevoEstatusId = 7; // Examen Profesional
+        } else if (id_modalidad_anterior && (modalidadIds['2'].includes(id_modalidad_anterior) || modalidadIds['3'].includes(id_modalidad_anterior))) {
+            nuevoEstatusId = 8; // Impresión de Acta
         }
+    } else if (typeof liberado === 'boolean' && liberado === false) { // Solo revierte si se desmarca explícitamente desde Liberados
+        nuevoEstatusId = 6; // Revertir a Liberado
+    }
+
+    // Si el examen es aprobado, el estatus del expediente cambia a 'Impresión de Acta' (ID 8)
+    if (aprobacion === true) {
+        nuevoEstatusId = 8; // ID para 'Impresión de Acta'
     }
 
     // Desde la tabla de Examen Profesional, solo se actualiza la modalidad.
@@ -83,10 +98,11 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
          id_rev_ofic = COALESCE($3, id_rev_ofic),
          id_rev_jefe = COALESCE($4, id_rev_jefe),
          id_rev_acad = COALESCE($5, id_rev_acad),
-         id_status = $7 -- Aquí se guarda el ID numérico
+         id_status = $7, -- Aquí se guarda el ID numérico
+         liberado = COALESCE($8, liberado)
        WHERE id_expediente = $6
        RETURNING *`,
-      [id_modalidad, id_responsable, id_rev_ofic, id_rev_jefe, id_rev_acad, id_expediente, nuevoEstatusId]
+      [id_modalidad, id_responsable, id_rev_ofic, id_rev_jefe, id_rev_acad, id_expediente, nuevoEstatusId, liberado]
     );
 
     if (result.rowCount === 0) {
@@ -141,7 +157,7 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     if (comentario && comentario.trim()) {
       await fastify.pg.query(
         `INSERT INTO observaciones (id_expediente, id_cita, fecha_hora, id_tipo_observacion, detalle, atendido) VALUES ($1, $2, NOW(), $3, $4, false)`,
-        [id_expediente, id_cita, id_tipo_observacion || 1, comentario.trim()] // Default a 1 si no se provee
+        [id_expediente, id_cita, id_tipo_observacion, comentario.trim()]
       );
     }
 

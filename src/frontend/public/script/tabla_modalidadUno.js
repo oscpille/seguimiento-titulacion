@@ -16,8 +16,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target && e.target.classList.contains('observacion-input')) {
             const row = e.target.closest('tr');
             const idExpediente = row.querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
-            const idAlumno = row.querySelector('.ver-observaciones-btn').getAttribute('data-id-alumno');
-            window.openObservacionModal(idExpediente, idAlumno);
+            const idAlumno = e.target.closest('tr').querySelector('.ver-observaciones-btn').getAttribute('data-id-alumno');
+            const textarea = e.target;
+
+            window.openObservacionModal({
+                idExpediente: idExpediente,
+                idAlumno: idAlumno,
+                onSave: (comentario, idTipo) => {
+                    textarea.value = comentario;
+                    textarea.dataset.idTipoObservacion = idTipo; // Guardamos el id del tipo en el textarea
+                }
+            });
         }
     });
 
@@ -116,7 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </select>
                 </td>
                 <td class="border px-2 py-1">
-                    <textarea class="w-full p-1 border rounded observacion-input" rows="2" placeholder="Añadir observación..." readonly style="cursor: pointer; background-color: #f9f9f9;"></textarea>
+                    <textarea class="w-full p-1 border rounded observacion-input" rows="2" placeholder="Añadir observación..." readonly style="cursor: pointer; background-color: #f9f9f9;" data-id-tipo-observacion="1"></textarea>
                 </td>
                 <td class="border px-2 py-1 text-center">
                     <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded ver-observaciones-btn" data-id-alumno="${expediente.cuenta}">Observaciones</button>
@@ -181,7 +190,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const idRevision = row.querySelector('.revision-oficinista-select').value;
                 const idRevisionJefe = row.querySelector('.revision-jefe-select').value;
                 const idRevisionLiberacion = row.querySelector('.revision-liberacion-select').value;
-                const observacion = row.querySelector('.observacion-input').value;
+                const observacionTextarea = row.querySelector('.observacion-input');
+                const observacion = observacionTextarea.value;
+                const idTipoObservacion = observacionTextarea.dataset.idTipoObservacion;
 
                 if (!opcionTitulacion && !idRevision && !idRevisionJefe && !idRevisionLiberacion && !observacion.trim()) {
                     alert('No hay cambios para guardar.');
@@ -209,7 +220,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             id_rev_jefe: idRevisionJefe ? parseInt(idRevisionJefe, 10) : null,
                             id_rev_acad: idRevisionLiberacion ? parseInt(idRevisionLiberacion, 10) : null,
                             responsable: null, // No estamos actualizando el responsable desde aquí
-                            comentario: observacion
+                            comentario: observacion,
+                            id_tipo_observacion: idTipoObservacion ? parseInt(idTipoObservacion, 10) : 1
                         }),
                     });
 

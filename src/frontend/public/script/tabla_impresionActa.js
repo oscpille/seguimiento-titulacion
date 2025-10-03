@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const row = e.target.closest('tr');
             const idExpediente = row.querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
             const idAlumno = row.querySelector('.observacion-input').getAttribute('data-id-alumno');
-            window.openObservacionModal(idExpediente, idAlumno);
+            window.openObservacionModal({ idExpediente, idAlumno });
         }
     });
 

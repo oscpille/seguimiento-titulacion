@@ -150,7 +150,7 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: {id: numbe
     if (observaciones && observaciones.trim() && id_expediente) {
       await fastify.pg.query(
         `INSERT INTO observaciones (id_cita, id_expediente, fecha_hora, id_tipo_observacion, detalle, atendido) VALUES ($1, $2, NOW(), $3, $4, false)`,
-        [id, id_expediente, cita.id_tipo_observacion || 1, observaciones.trim()]
+        [id, id_expediente, cita.id_tipo_observacion, observaciones.trim()]
       );
     }
 

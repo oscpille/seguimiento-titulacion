@@ -154,8 +154,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const row = e.target.closest('tr');
                 const opcionTitulacion = row.querySelector('.opcion-titulacion-select').value;
                 const responsable = row.querySelector('.responsable-select').value;
-                const observacion = row.querySelector('.observacion-input').value;
-                const idTipoObservacion = row.querySelector('.observacion-input').getAttribute('data-id-tipo');
+                const observacionTextarea = row.querySelector('.observacion-input');
+                const observacion = observacionTextarea.value;
+                const idTipoObservacion = observacionTextarea.dataset.idTipoObservacion;
                 
                 if (!opcionTitulacion && !responsable && !observacion.trim()) {
                     alert('No hay cambios para guardar.');
@@ -184,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             id_rev_acad: null,
                             responsable: responsable,
                             comentario: observacion,
-                            id_tipo_observacion: idTipoObservacion ? parseInt(idTipoObservacion, 10) : null
+                            id_tipo_observacion: idTipoObservacion ? parseInt(idTipoObservacion, 10) : 1
                         }),
                     });
 

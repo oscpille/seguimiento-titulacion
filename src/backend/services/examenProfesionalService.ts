@@ -9,8 +9,8 @@ export async function obtener_examenProfesional(
   try {
     const offset = (page - 1) * limit;
 
-    // Mostrar expedientes que tienen el estatus de 'Examen Profesional' (ID 6)
-    const whereString = `WHERE e.id_status = 6`;
+    // Mostrar expedientes que tienen el estatus de 'Examen Profesional' (ID 7)
+    const whereString = `WHERE e.id_status = 7`;
 
     const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY tipo, nombre');
     const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");

@@ -8,7 +8,7 @@ export async function obtener_liberados(
   try {
     const offset = (page - 1) * limit;
 
-    const whereString = `WHERE e.id_status = 7 AND c.asistencia = TRUE AND c.documentacion = TRUE`;
+    const whereString = `WHERE e.id_status = 6 AND c.asistencia = TRUE AND c.documentacion = TRUE`;
 
     const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY nombre, tipo');
     const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
@@ -23,6 +23,7 @@ export async function obtener_liberados(
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
         COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
+        e.liberado,
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
         a.id_alumno
     FROM expedientes e
@@ -33,7 +34,7 @@ export async function obtener_liberados(
     JOIN citas c ON e.id_cita = c.id_cita
     ${whereString}
     GROUP BY 
-        e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno, 
+        e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
         car.id_carrera, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno
     ORDER BY e.fecha_inicio DESC, e.id_expediente
     LIMIT $1 OFFSET $2`,

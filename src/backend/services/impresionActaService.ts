@@ -8,7 +8,7 @@ export async function obtener_impresionActa(
   try {
     const offset = (page - 1) * limit;
 
-    // Muestra expedientes con estatus 'Envío DGAE' (ID 8)
+    // Muestra expedientes con estatus 'Impresión de Acta' (ID 8)
     const whereString = `WHERE e.id_status = 8`;
 
     const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY nombre, tipo');

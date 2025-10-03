@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         observaciones.forEach(obs => {
             const row = document.createElement('tr');
-            if (obs.tipo_observacion !== 'General') {
+            if (obs.tipo_observacion !== 'Nota') {
                 row.classList.add('bg-yellow-200');
             }
             row.innerHTML = `

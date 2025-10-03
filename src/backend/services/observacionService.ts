@@ -8,7 +8,7 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
       `SELECT 
         to_char(o.fecha_hora, 'YYYY-MM-DD') AS fecha,
         to_char(o.fecha_hora, 'HH24:MI') AS hora,
-        t_obs.tipo_observacion,
+        COALESCE(t_obs.tipo_observacion, 'Nota') as tipo_observacion,
         o.detalle,
         o.atendido,
         'Observaciones' AS estatus,

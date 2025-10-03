@@ -110,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const idExpediente = e.target.getAttribute('data-id-expediente');
             const idAlumno = e.target.getAttribute('data-id-alumno');
             if (idExpediente && idExpediente !== 'null') {
-                window.openObservacionModal(idExpediente, idAlumno);
+                window.openObservacionModal({ idExpediente, idAlumno });
             } else {
                 alert('No se puede añadir observación porque no existe un expediente para este alumno.');
             }
