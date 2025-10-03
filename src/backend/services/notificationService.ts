@@ -50,5 +50,10 @@ export async function getNotificationCounts(fastify: FastifyInstance) {
     counts.finalizados = await getCount(fastify, `WHERE e.id_status = 11`);
     counts.cancelados = await getCount(fastify, `WHERE e.id_status = 12`);
 
+    const citasResult = await fastify.pg.query(
+      `SELECT COUNT(*) FROM citas WHERE asistencia = false OR documentacion = false`
+    );
+    counts.citas = parseInt(citasResult.rows[0].count, 10) || 0;
+
     return counts;
 }

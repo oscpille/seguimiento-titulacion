@@ -10,11 +10,33 @@ document.addEventListener('DOMContentLoaded', () => {
     tablaBody.addEventListener('click', function(e) {
         if (e.target && e.target.classList.contains('observacion-input')) {
             const row = e.target.closest('tr');
-            const idExpediente = row.querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
+            const idExpediente = e.target.closest('tr').querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
             const idAlumno = row.querySelector('.observacion-input').getAttribute('data-id-alumno');
-            window.openObservacionModal({ idExpediente, idAlumno });
+            
+            const onSave = (comentario, idTipo) => {
+                const impresionActa = row.querySelector('.siguiente-paso-checkbox').checked;
+                guardarCambios(idExpediente, comentario, idTipo, impresionActa);
+            };
+
+            window.openObservacionModal({ idExpediente, idAlumno, onSave });
         }
     });
+
+    async function guardarCambios(idExpediente, comentario, idTipo, impresionActa) {
+        try {
+            const res = await fetch(`/api/expedientes/${idExpediente}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ comentario, id_tipo_observacion: idTipo, impresion_acta: impresionActa }),
+            });
+            if (!res.ok) throw new Error((await res.json()).message);
+            alert('Cambios guardados correctamente.');
+            cargarImpresionActa(currentPage, entriesPerPage);
+        } catch (error) {
+            console.error('Error:', error);
+            alert(`Error al guardar: ${error.message}`);
+        }
+    }
 
     async function cargarImpresionActa(page = 1, limit = 10) {
         try {
@@ -27,7 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
             renderizarTabla(data.expedientes, data.total, page, limit);
         } catch (error) {
             console.error('Error al cargar expedientes para impresión de acta:', error);
-            tablaBody.innerHTML = `<tr><td colspan="9" class="text-center text-red-500">Error al cargar los expedientes.</td></tr>`;
+            tablaBody.innerHTML = `<tr><td colspan="10" class="text-center text-red-500">Error al cargar los expedientes.</td></tr>`;
         }
     }
 
@@ -42,6 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <th class="px-2 py-2">Usuario</th>
                 <th class="px-2 py-2">Modalidad</th>
                 <th class="px-2 py-2">Opción de Titulación</th>
+                <th class="px-2 py-2">Siguiente Paso</th>
                 <th class="px-2 py-2">Observaciones</th>
                 <th class="px-2 py-2">Tiempo Transcurrido</th>
                 <th class="px-2 py-2">Guardar</th>
@@ -49,7 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
 
         if (!expedientes || expedientes.length === 0) {
-            tablaBody.innerHTML = `<tr><td colspan="9" class="text-center">No hay expedientes para impresión de acta.</td></tr>`;
+            tablaBody.innerHTML = `<tr><td colspan="10" class="text-center">No hay expedientes para impresión de acta.</td></tr>`;
             return;
         }
 
@@ -62,6 +85,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="border px-2 py-1">${expediente.usuario}</td>
                 <td class="border px-2 py-1">${expediente.tipo_modalidad}</td>
                 <td class="border px-2 py-1">${expediente.opcion_titulacion}</td>
+                <td class="border px-2 py-1 text-center">
+                    <input type="checkbox" class="siguiente-paso-checkbox" ${expediente.impresion_acta ? 'checked data-initial-checked' : ''}>
+                </td>
                 <td class="border px-2 py-1">
                     <textarea class="w-full p-1 border rounded observacion-input" rows="2" placeholder="Añadir observación..." readonly style="cursor: pointer; background-color: #f9f9f9;" data-id-alumno="${expediente.cuenta}"></textarea>
                 </td>
@@ -81,30 +107,14 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.guardar-cambios-btn').forEach(button => {
             button.addEventListener('click', async (e) => {
                 const idExpediente = e.target.getAttribute('data-id-expediente');
-                const row = e.target.closest('tr');
-                const observacion = row.querySelector('.observacion-input').value;
+                const row = button.closest('tr');
+                const impresionActa = row.querySelector('.siguiente-paso-checkbox').checked;
+                const eraImpresionActa = row.querySelector('.siguiente-paso-checkbox').hasAttribute('data-initial-checked');
 
-                if (!observacion.trim()) {
-                    alert('No hay observación para guardar.');
-                    return;
-                }
-
-                try {
-                    const res = await fetch(`/api/expedientes/${idExpediente}`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ comentario: observacion }),
-                    });
-
-                    if (!res.ok) {
-                        const errorData = await res.json();
-                        throw new Error(errorData.message || 'Error al guardar la observación.');
-                    }
-                    alert('Observación guardada correctamente.');
-                    location.reload();
-                } catch (error) {
-                    console.error('Error:', error);
-                    alert(`Error al guardar: ${error.message}`);
+                if (impresionActa !== eraImpresionActa) {
+                    guardarCambios(idExpediente, '', null, impresionActa);
+                } else {
+                    alert('No hay cambios para guardar.');
                 }
             });
         });

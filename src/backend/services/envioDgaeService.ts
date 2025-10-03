@@ -7,7 +7,7 @@ export async function obtener_envioDgae(
 ): Promise<{ expedientes: any; total: any; modalidades: any[], responsables: any[], formas_titulacion: any[] }> {
   try {
     const offset = (page - 1) * limit;
-    const whereString = `WHERE e.id_status = 8`;
+    const whereString = `WHERE e.id_status = 9`;
 
     const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY nombre, tipo');
     const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
@@ -19,16 +19,10 @@ export async function obtener_envioDgae(
         a.id_alumno AS cuenta,
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
         CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera,
+        COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
         COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
-        e.id_status as forma_titulacion,
-        COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
-        STRING_AGG(
-         CASE
-             WHEN he.fecha_hora IS NOT NULL AND he.comentario IS NOT NULL THEN
-                 he.fecha_hora::text || ' - ' || he.comentario
-         END,
-         '; ' ORDER BY he.fecha_hora) AS historial,
+        e.dgae,
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
         a.id_alumno
     FROM expedientes e
@@ -36,7 +30,6 @@ export async function obtener_envioDgae(
     JOIN carreras car ON a.id_carrera = car.id_carrera
     LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad 
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
-    LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
     JOIN citas c ON e.id_cita = c.id_cita
     ${whereString}
     GROUP BY 

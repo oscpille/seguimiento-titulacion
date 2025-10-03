@@ -8,7 +8,6 @@ export async function obtener_impresionActa(
   try {
     const offset = (page - 1) * limit;
 
-    // Muestra expedientes con estatus 'Impresión de Acta' (ID 8)
     const whereString = `WHERE e.id_status = 8`;
 
     const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY nombre, tipo');
@@ -24,6 +23,7 @@ export async function obtener_impresionActa(
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
         COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
+        e.impresion_acta,
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
         a.id_alumno
     FROM expedientes e
@@ -34,7 +34,7 @@ export async function obtener_impresionActa(
     JOIN citas c ON e.id_cita = c.id_cita
     ${whereString}
     GROUP BY 
-        e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno, 
+        e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
         car.id_carrera, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno
     ORDER BY e.fecha_inicio DESC, e.id_expediente
     LIMIT $1 OFFSET $2`,
@@ -44,6 +44,7 @@ export async function obtener_impresionActa(
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
       FROM expedientes e
+      JOIN citas c ON e.id_cita = c.id_cita
       ${whereString}
     `;
 

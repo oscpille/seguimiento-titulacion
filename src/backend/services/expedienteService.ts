@@ -1,7 +1,7 @@
 import { FastifyInstance } from "fastify";
 import { getIdByFullName } from "./userService";
 
-export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, id_rev_ofic: number | null, id_rev_jefe: number | null, id_rev_acad: number | null, comentario: string | null, id_usuario_accion: number, fecha_examen?: string, aprobacion?: boolean, id_tipo_observacion?: number, liberado?: boolean): Promise<void> {
+export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, id_rev_ofic: number | null, id_rev_jefe: number | null, id_rev_acad: number | null, comentario: string | null, id_usuario_accion: number, fecha_examen?: string, aprobacion?: boolean, id_tipo_observacion?: number, liberado?: boolean, impresion_acta?: boolean, dgae?: boolean): Promise<void> {
   try {
     let id_responsable = null;
     if (responsable && responsable.trim() !== '') {
@@ -83,6 +83,20 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
         nuevoEstatusId = 6; // Revertir a Liberado
     }
 
+    // Lógica para "Siguiente Paso" desde la tabla Impresión de Acta
+    if (impresion_acta === true && estatus_anterior === 8) {
+        nuevoEstatusId = 9; // Envío DGAE
+    } else if (impresion_acta === false && estatus_anterior === 9) {
+        nuevoEstatusId = 8; // Revertir a Impresión de Acta
+    }
+
+    // Lógica para "Siguiente Paso" desde la tabla Envío DGAE
+    if (dgae === true && estatus_anterior === 9) {
+        nuevoEstatusId = 11; // Finalizados
+    } else if (dgae === false && estatus_anterior === 11) {
+        nuevoEstatusId = 9; // Revertir a Envío DGAE
+    }
+
     // Si el examen es aprobado, el estatus del expediente cambia a 'Impresión de Acta' (ID 8)
     if (aprobacion === true) {
         nuevoEstatusId = 8; // ID para 'Impresión de Acta'
@@ -99,10 +113,12 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
          id_rev_jefe = COALESCE($4, id_rev_jefe),
          id_rev_acad = COALESCE($5, id_rev_acad),
          id_status = $7, -- Aquí se guarda el ID numérico
-         liberado = COALESCE($8, liberado)
+         liberado = COALESCE($8, liberado),
+         impresion_acta = COALESCE($9, impresion_acta),
+         dgae = COALESCE($10, dgae)
        WHERE id_expediente = $6
        RETURNING *`,
-      [id_modalidad, id_responsable, id_rev_ofic, id_rev_jefe, id_rev_acad, id_expediente, nuevoEstatusId, liberado]
+      [id_modalidad, id_responsable, id_rev_ofic, id_rev_jefe, id_rev_acad, id_expediente, nuevoEstatusId, liberado, impresion_acta, dgae]
     );
 
     if (result.rowCount === 0) {

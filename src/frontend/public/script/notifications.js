@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     async function checkNotifications() {
         try {
-            const res = await fetch('/api/notifications/counts');
+            const res = await fetch(`/api/notifications/counts?_=${new Date().getTime()}`);
             if (!res.ok) return;
 
             const serverCounts = await res.json();

@@ -1,10 +1,5 @@
 console.log("tabla_envioDgae.js loaded");
 
-const opcionesPorModalidad = new Map();
-let todasLasModalidades = [];
-let todosLosResponsables = [];
-let todasLasRevisiones = [];
-
 let currentPage = 1;
 let entriesPerPage = 10;
 
@@ -15,52 +10,71 @@ document.addEventListener('DOMContentLoaded', () => {
     tablaBody.addEventListener('click', function(e) {
         if (e.target && e.target.classList.contains('observacion-input')) {
             const row = e.target.closest('tr');
-            const idExpediente = row.querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
-            const idAlumno = row.querySelector('.ver-observaciones-btn').getAttribute('data-id-alumno');
-            window.openObservacionModal({ idExpediente, idAlumno });
+            const idExpediente = e.target.closest('tr').querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
+            const idAlumno = row.querySelector('.observacion-input').getAttribute('data-id-alumno');
+            
+            const onSave = (comentario, idTipo) => {
+                const dgae = row.querySelector('.siguiente-paso-checkbox').checked;
+                guardarCambios(idExpediente, comentario, idTipo, dgae);
+            };
+
+            window.openObservacionModal({ idExpediente, idAlumno, onSave });
         }
     });
 
-    async function cargarDatos(page = 1, limit = 10) {
-        console.log(`cargarDatos called with page: ${page}, limit: ${limit}`);
+    async function guardarCambios(idExpediente, comentario, idTipo, dgae) {
         try {
-            let url = `/api/expedientes/envio-dgae?page=${page}&limit=${limit}`;
+            const res = await fetch(`/api/expedientes/${idExpediente}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ comentario, id_tipo_observacion: idTipo, dgae: dgae }),
+            });
+            if (!res.ok) throw new Error((await res.json()).message);
+            alert('Cambios guardados correctamente.');
+            cargarEnvioDgae(currentPage, entriesPerPage);
+        } catch (error) {
+            console.error('Error:', error);
+            alert(`Error al guardar: ${error.message}`);
+        }
+    }
+
+    async function cargarEnvioDgae(page = 1, limit = 10) {
+        try {
+            const url = `/api/expedientes/envio-dgae?page=${page}&limit=${limit}`;
             const res = await fetch(url);
             if (!res.ok) {
                 throw new Error(`Error HTTP: ${res.status}`);
             }
             const data = await res.json();
-            
-            todasLasModalidades = data.modalidades;
-            todosLosResponsables = data.responsables;
-            todasLasRevisiones = data.revisiones;
-
-            opcionesPorModalidad.clear();
-            data.modalidades.forEach(mod => {
-                if (!opcionesPorModalidad.has(mod.nombre)) {
-                    opcionesPorModalidad.set(mod.nombre, []);
-                }
-                opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
-            });
-
             renderizarTabla(data.expedientes, data.total, page, limit);
         } catch (error) {
-            console.error('Error al cargar expedientes de Envío a DGAE:', error);
+            console.error('Error al cargar expedientes para envío a DGAE:', error);
             tablaBody.innerHTML = `<tr><td colspan="10" class="text-center text-red-500">Error al cargar los expedientes.</td></tr>`;
         }
     }
 
     function renderizarTabla(expedientes, total, page, limit) {
         tablaBody.innerHTML = '';
+        const headers = document.getElementById('tablaEnvioDgaeHeader');
+        headers.innerHTML = `
+            <tr>
+                <th class="px-2 py-2">Cuenta</th>
+                <th class="px-2 py-2">Nombre Completo</th>
+                <th class="px-2 py-2">Carrera</th>
+                <th class="px-2 py-2">Usuario</th>
+                <th class="px-2 py-2">Modalidad</th>
+                <th class="px-2 py-2">Opción de Titulación</th>
+                <th class="px-2 py-2">Siguiente Paso</th>
+                <th class="px-2 py-2">Observaciones</th>
+                <th class="px-2 py-2">Tiempo Transcurrido</th>
+                <th class="px-2 py-2">Guardar</th>
+            </tr>
+        `;
 
         if (!expedientes || expedientes.length === 0) {
-            tablaBody.innerHTML = `<tr><td colspan="10" class="text-center">No hay expedientes en esta etapa.</td></tr>`;
+            tablaBody.innerHTML = `<tr><td colspan="10" class="text-center">No hay expedientes para envío a DGAE.</td></tr>`;
             return;
         }
-
-        const gruposModalidad = [...opcionesPorModalidad.keys()].sort();
-        const tipoModalidadOptionsHTML = gruposModalidad.map(grupo => `<option value="${grupo}">${grupo}</option>`).join('');
-        const revisionesOptionsHTML = todasLasRevisiones.map(r => `<option value="${r.id}">${r.proceso}</option>`).join('');
 
         expedientes.forEach(expediente => {
             const row = document.createElement('tr');
@@ -68,28 +82,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="border px-2 py-1">${expediente.cuenta}</td>
                 <td class="border px-2 py-1">${expediente.nombre_completo}</td>
                 <td class="border px-2 py-1">${expediente.carrera}</td>
-                <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded tipo-modalidad-select" data-initial-value="${expediente.tipo_modalidad}">
-                        <option value="">Seleccionar...</option>
-                        ${tipoModalidadOptionsHTML}
-                    </select>
-                </td>
-                <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded opcion-titulacion-select" data-initial-value="${expediente.opcion_titulacion}">
-                         <option value="">Seleccionar...</option>
-                    </select>
-                </td>
-                <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded revision-select" data-initial-value="${expediente.id_revision}">
-                        <option value="">Seleccionar...</option>
-                        ${revisionesOptionsHTML}
-                    </select>
-                </td>
-                <td class="border px-2 py-1">
-                    <textarea class="w-full p-1 border rounded observacion-input" rows="2" placeholder="Añadir observación..." readonly style="cursor: pointer; background-color: #f9f9f9;"></textarea>
-                </td>
+                <td class="border px-2 py-1">${expediente.usuario}</td>
+                <td class="border px-2 py-1">${expediente.tipo_modalidad}</td>
+                <td class="border px-2 py-1">${expediente.opcion_titulacion}</td>
                 <td class="border px-2 py-1 text-center">
-                    <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded ver-observaciones-btn" data-id-alumno="${expediente.cuenta}">Observaciones</button>
+                    <input type="checkbox" class="siguiente-paso-checkbox" ${expediente.dgae ? 'checked data-initial-checked' : ''}>
+                </td>
+                <td class="border px-2 py-1">
+                    <textarea class="w-full p-1 border rounded observacion-input" rows="2" placeholder="Añadir observación..." readonly style="cursor: pointer; background-color: #f9f9f9;" data-id-alumno="${expediente.cuenta}"></textarea>
                 </td>
                 <td class="border px-2 py-1 text-center">${expediente.dias_transcurridos} días</td>
                 <td class="border px-2 py-1 text-center">
@@ -99,83 +99,22 @@ document.addEventListener('DOMContentLoaded', () => {
             tablaBody.appendChild(row);
         });
 
-        document.querySelectorAll('select[data-initial-value]').forEach(select => {
-            const initialValue = select.getAttribute('data-initial-value');
-            if (initialValue && initialValue !== 'No asignada' && initialValue !== 'Inicio de trámite' && initialValue !== 'No asignado' && initialValue !== 'null') {
-                select.value = initialValue;
-            }
-        });
-
         addEventListenersToRows();
         renderPaginationControls(total, page, limit);
     }
 
     function addEventListenersToRows() {
-        document.querySelectorAll('.tipo-modalidad-select').forEach(tipoSelect => {
-            const row = tipoSelect.closest('tr');
-            const opcionSelect = row.querySelector('.opcion-titulacion-select');
-
-            function actualizarOpcionesModalidad(isInitialLoad = false) {
-                const tipoSeleccionado = tipoSelect.value;
-                const opciones = opcionesPorModalidad.get(tipoSeleccionado) || [];
-                opcionSelect.innerHTML = '<option value="">Seleccionar...</option>';
-                opciones.forEach(opt => {
-                    opcionSelect.innerHTML += `<option value="${opt.nombre}">${opt.nombre}</option>`;
-                });
-                if (isInitialLoad) {
-                    const initialValue = opcionSelect.getAttribute('data-initial-value');
-                    opcionSelect.value = initialValue;
-                }
-            }
-
-            tipoSelect.addEventListener('change', () => actualizarOpcionesModalidad(false));
-            actualizarOpcionesModalidad(true);
-        });
-
-        document.querySelectorAll('.ver-observaciones-btn').forEach(button => {
-            button.addEventListener('click', (e) => {
-                const idAlumno = e.target.getAttribute('data-id-alumno');
-                window.location.href = `/observaciones?id_alumno=${idAlumno}`;
-            });
-        });
-
         document.querySelectorAll('.guardar-cambios-btn').forEach(button => {
             button.addEventListener('click', async (e) => {
                 const idExpediente = e.target.getAttribute('data-id-expediente');
-                const row = e.target.closest('tr');
-                const opcionTitulacion = row.querySelector('.opcion-titulacion-select').value;
-                const idRevision = row.querySelector('.revision-select').value;
-                const observacion = row.querySelector('.observacion-input').value;
+                const row = button.closest('tr');
+                const dgae = row.querySelector('.siguiente-paso-checkbox').checked;
+                const eraDgae = row.querySelector('.siguiente-paso-checkbox').hasAttribute('data-initial-checked');
 
-                if (!opcionTitulacion && !idRevision && !observacion.trim()) {
+                if (dgae !== eraDgae) {
+                    guardarCambios(idExpediente, '', null, dgae);
+                } else {
                     alert('No hay cambios para guardar.');
-                    return;
-                }
-
-                let idModalidad = null;
-                if (opcionTitulacion) {
-                    const modalidadEncontrada = todasLasModalidades.find(m => m.tipo === opcionTitulacion);
-                    if (modalidadEncontrada) idModalidad = modalidadEncontrada.id_modalidad;
-                }
-
-                try {
-                    const res = await fetch(`/api/expedientes/${idExpediente}`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ 
-                            id_modalidad: idModalidad, 
-                            id_revision: idRevision ? parseInt(idRevision, 10) : null,
-                            responsable: null,
-                            comentario: observacion
-                        }),
-                    });
-                    if (!res.ok) throw new Error((await res.json()).message || 'Error al actualizar.');
-                    
-                    alert('Cambios guardados correctamente.');
-                    location.reload();
-                } catch (error) {
-                    console.error('Error:', error);
-                    alert(`Error al guardar: ${error.message}`);
                 }
             });
         });
@@ -199,22 +138,14 @@ document.addEventListener('DOMContentLoaded', () => {
         prevButton.innerText = 'Anterior';
         prevButton.className = 'px-3 py-1 border rounded mr-2';
         prevButton.disabled = page === 1;
-        prevButton.addEventListener('click', () => {
-            if (currentPage > 1) {
-                currentPage--;
-                cargarDatos(currentPage, entriesPerPage);
-            }
-        });
+        prevButton.addEventListener('click', () => { if (currentPage > 1) { currentPage--; cargarEnvioDgae(currentPage, entriesPerPage); } });
         buttons.appendChild(prevButton);
 
         for (let i = 1; i <= totalPages; i++) {
             const pageButton = document.createElement('button');
             pageButton.innerText = i;
             pageButton.className = `px-3 py-1 border rounded mr-2 ${i === page ? 'bg-gray-800 text-white' : ''}`;
-            pageButton.addEventListener('click', () => {
-                currentPage = i;
-                cargarDatos(currentPage, entriesPerPage);
-            });
+            pageButton.addEventListener('click', () => { currentPage = i; cargarEnvioDgae(currentPage, entriesPerPage); });
             buttons.appendChild(pageButton);
         }
 
@@ -222,12 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
         nextButton.innerText = 'Siguiente';
         nextButton.className = 'px-3 py-1 border rounded';
         nextButton.disabled = page === totalPages;
-        nextButton.addEventListener('click', () => {
-            if (currentPage < totalPages) {
-                currentPage++;
-                cargarDatos(currentPage, entriesPerPage);
-            }
-        });
+        nextButton.addEventListener('click', () => { if (currentPage < totalPages) { currentPage++; cargarEnvioDgae(currentPage, entriesPerPage); } });
         buttons.appendChild(nextButton);
 
         paginationControls.appendChild(buttons);
@@ -236,8 +162,8 @@ document.addEventListener('DOMContentLoaded', () => {
     entriesPerPageSelect.addEventListener('change', (e) => {
         entriesPerPage = parseInt(e.target.value, 10);
         currentPage = 1;
-        cargarDatos(currentPage, entriesPerPage);
+        cargarEnvioDgae(currentPage, entriesPerPage);
     });
 
-    cargarDatos(currentPage, entriesPerPage);
+    cargarEnvioDgae(currentPage, entriesPerPage);
 });
