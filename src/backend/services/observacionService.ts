@@ -48,3 +48,29 @@ export async function agregar_observacion(fastify: FastifyInstance, id_expedient
     throw new Error("Error al agregar la observación");
   }
 }
+
+export async function agregar_observacion_para_alumno(fastify: FastifyInstance, id_alumno: string, id_tipo_observacion: number, detalle: string): Promise<void> {
+    let id_expediente;
+    try {
+        // Verificar si ya existe un expediente para el alumno
+        const expedienteExistente = await fastify.pg.query('SELECT id_expediente FROM expedientes WHERE id_alumno = $1', [id_alumno]);
+
+        if (expedienteExistente.rows.length > 0) {
+            id_expediente = expedienteExistente.rows[0].id_expediente;
+        } else {
+            // Si no existe, crear un nuevo expediente
+            const nuevoExpediente = await fastify.pg.query(
+                'INSERT INTO expedientes (id_alumno, id_status) VALUES ($1, $2) RETURNING id_expediente',
+                [id_alumno, 2] // 2 es el id_status para 'Nuevas Solicitudes'
+            );
+            id_expediente = nuevoExpediente.rows[0].id_expediente;
+        }
+
+        // Agregar la observación
+        await agregar_observacion(fastify, id_expediente, id_tipo_observacion, detalle);
+
+    } catch (error) {
+        console.error("Error al agregar la observación para el alumno:", error);
+        throw new Error("Error al agregar la observación para el alumno");
+    }
+}

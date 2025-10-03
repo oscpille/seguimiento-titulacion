@@ -2,24 +2,30 @@ document.addEventListener('DOMContentLoaded', () => {
     const tablaHistorialBody = document.getElementById('tablaHistorialBody');
     const searchButton = document.getElementById('searchButton');
     const searchAlumnoInput = document.getElementById('searchAlumno');
+    const entriesPerPageSelect = document.getElementById('entriesPerPage');
+    const paginationControls = document.getElementById('paginationControls');
 
-    async function cargarHistorial(idAlumno = '') {
+    let currentPage = 1;
+    let entriesPerPage = 10;
+
+    async function cargarHistorial(idAlumno = '', page = 1, limit = 10) {
         try {
-            let url = `/api/historial`;
+            let url = `/api/historial?page=${page}&limit=${limit}`;
             if (idAlumno) {
-                url += `?id_alumno=${idAlumno}`;
+                url += `&id_alumno=${idAlumno}`;
             }
             const res = await fetch(url);
             if (!res.ok) {
-                // Si no se encuentra el alumno, mostrar tabla vacía en lugar de error.
                 if (res.status === 404 && idAlumno) {
                     renderizarTabla([]);
+                    renderPaginationControls(0, page, limit);
                     return;
                 }
                 throw new Error(`Error HTTP: ${res.status}`);
             }
-            const historial = await res.json();
-            renderizarTabla(historial);
+            const data = await res.json();
+            renderizarTabla(data.historial);
+            renderPaginationControls(data.total, page, limit);
         } catch (error) {
             console.error('Error al cargar el historial:', error);
             tablaHistorialBody.innerHTML = `<tr><td colspan="10" class="text-center text-red-500">Error al cargar el historial.</td></tr>`;
@@ -48,9 +54,64 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function renderPaginationControls(total, page, limit) {
+        if (!paginationControls) return;
+
+        const totalPages = Math.ceil(total / limit);
+        paginationControls.innerHTML = '';
+
+        const info = document.createElement('div');
+        info.innerText = `Mostrando ${((page - 1) * limit) + 1} a ${Math.min(page * limit, total)} de ${total} entradas`;
+        paginationControls.appendChild(info);
+
+        const buttons = document.createElement('div');
+        buttons.className = 'flex';
+
+        const prevButton = document.createElement('button');
+        prevButton.innerText = 'Anterior';
+        prevButton.className = 'px-3 py-1 border rounded mr-2';
+        prevButton.disabled = page === 1;
+        prevButton.addEventListener('click', () => { 
+            if (currentPage > 1) { 
+                currentPage--; 
+                const idAlumno = searchAlumnoInput.value.trim();
+                cargarHistorial(idAlumno, currentPage, entriesPerPage); 
+            } 
+        });
+        buttons.appendChild(prevButton);
+
+        for (let i = 1; i <= totalPages; i++) {
+            const pageButton = document.createElement('button');
+            pageButton.innerText = i;
+            pageButton.className = `px-3 py-1 border rounded mr-2 ${i === page ? 'bg-gray-800 text-white' : ''}`;
+            pageButton.addEventListener('click', () => { 
+                currentPage = i; 
+                const idAlumno = searchAlumnoInput.value.trim();
+                cargarHistorial(idAlumno, currentPage, entriesPerPage); 
+            });
+            buttons.appendChild(pageButton);
+        }
+
+        const nextButton = document.createElement('button');
+        nextButton.innerText = 'Siguiente';
+        nextButton.className = 'px-3 py-1 border rounded';
+        nextButton.disabled = page === totalPages;
+        nextButton.addEventListener('click', () => { 
+            if (currentPage < totalPages) { 
+                currentPage++; 
+                const idAlumno = searchAlumnoInput.value.trim();
+                cargarHistorial(idAlumno, currentPage, entriesPerPage); 
+            } 
+        });
+        buttons.appendChild(nextButton);
+
+        paginationControls.appendChild(buttons);
+    }
+
     searchButton.addEventListener('click', () => {
         const idAlumno = searchAlumnoInput.value.trim();
-        cargarHistorial(idAlumno);
+        currentPage = 1;
+        cargarHistorial(idAlumno, currentPage, entriesPerPage);
     });
 
     searchAlumnoInput.addEventListener('keypress', (e) => {
@@ -59,13 +120,19 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Para autocompletar desde la URL al cargar la página
+    entriesPerPageSelect.addEventListener('change', (e) => {
+        entriesPerPage = parseInt(e.target.value, 10);
+        currentPage = 1;
+        const idAlumno = searchAlumnoInput.value.trim();
+        cargarHistorial(idAlumno, currentPage, entriesPerPage);
+    });
+
     const urlParams = new URLSearchParams(window.location.search);
     const idAlumnoFromUrl = urlParams.get('id_alumno');
     if (idAlumnoFromUrl) {
         searchAlumnoInput.value = idAlumnoFromUrl;
-        cargarHistorial(idAlumnoFromUrl);
+        cargarHistorial(idAlumnoFromUrl, currentPage, entriesPerPage);
     } else {
-        cargarHistorial();
+        cargarHistorial('', currentPage, entriesPerPage);
     }
 });

@@ -109,11 +109,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target.classList.contains('observacion-input')) {
             const idExpediente = e.target.getAttribute('data-id-expediente');
             const idAlumno = e.target.getAttribute('data-id-alumno');
-            if (idExpediente && idExpediente !== 'null') {
-                window.openObservacionModal({ idExpediente, idAlumno });
-            } else {
-                alert('No se puede añadir observación porque no existe un expediente para este alumno.');
-            }
+
+            const onSave = async (comentario, idTipo) => {
+                if (idExpediente && idExpediente !== 'null') {
+                    // Si hay expediente, usamos la ruta normal
+                    await guardarObservacion(idExpediente, idTipo, comentario);
+                } else {
+                    // Si no hay expediente, creamos uno nuevo y la observación
+                    await guardarObservacionParaAlumno(idAlumno, idTipo, comentario);
+                }
+            };
+
+            window.openObservacionModal({ idExpediente, idAlumno, onSave });
         }
     });
 
@@ -125,6 +132,70 @@ document.addEventListener('DOMContentLoaded', () => {
 
     cargarCitas(currentPage, entriesPerPage);
 });
+
+async function guardarObservacion(id_expediente, id_tipo_observacion, detalle) {
+    if (!detalle.trim()) {
+        alert('Por favor, escriba un comentario.');
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/observaciones', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ 
+                id_expediente, 
+                id_tipo_observacion, 
+                detalle 
+            })
+        });
+
+        if (res.ok) {
+            alert('Observación guardada correctamente.');
+            location.reload();
+        } else {
+            const error = await res.json();
+            alert(`Error al guardar la observación: ${error.message}`);
+        }
+    } catch (error) {
+        console.error('Error al guardar la observación:', error);
+        alert('Error al conectar con el servidor.');
+    }
+}
+
+async function guardarObservacionParaAlumno(id_alumno, id_tipo_observacion, detalle) {
+    if (!detalle.trim()) {
+        alert('Por favor, escriba un comentario.');
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/observaciones/alumno', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ 
+                id_alumno, 
+                id_tipo_observacion, 
+                detalle 
+            })
+        });
+
+        if (res.ok) {
+            alert('Observación guardada correctamente.');
+            location.reload();
+        } else {
+            const error = await res.json();
+            alert(`Error al guardar la observación: ${error.message}`);
+        }
+    } catch (error) {
+        console.error('Error al guardar la observación:', error);
+        alert('Error al conectar con el servidor.');
+    }
+}
 
 async function guardarCita(button) {
     const row = button.closest('tr');
