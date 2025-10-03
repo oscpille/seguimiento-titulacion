@@ -46,7 +46,7 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     const revisionActual = id_rev_ofic ?? id_rev_ofic_anterior;
 
     if (revisionActual) {
-        const revisionRes = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id_revsion = $1', [revisionActual]);
+        const revisionRes = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id_revision = $1', [revisionActual]);
         if (revisionRes.rowCount > 0) {
             const nuevoEstatusTexto = revisionRes.rows[0].rev_estatus;
             const statusRes = await fastify.pg.query('SELECT id_status FROM status WHERE tipo_status = $1', [nuevoEstatusTexto]);
@@ -94,15 +94,15 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
       cambios.push(`Responsable actualizado a: '${responsable}'`);
     }
     if (id_rev_ofic && id_rev_ofic !== id_rev_ofic_anterior) {
-      const res = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id_revsion = $1', [id_rev_ofic]);
+      const res = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id_revision = $1', [id_rev_ofic]);
       cambios.push(`Estatus actualizado a: '${res.rows[0].rev_estatus}'`);
     }
     if (id_rev_jefe && id_rev_jefe !== id_rev_jefe_anterior) {
-      const res = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id_revsion = $1', [id_rev_jefe]);
+      const res = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id_revision = $1', [id_rev_jefe]);
       cambios.push(`Revisión Jefe actualizada a: '${res.rows[0].rev_estatus}'`);
     }
     if (id_rev_acad && id_rev_acad !== id_rev_acad_anterior) {
-      const res = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id_revsion = $1', [id_rev_acad]);
+      const res = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id_revision = $1', [id_rev_acad]);
       cambios.push(`Revisión Académica actualizada a: '${res.rows[0].rev_estatus}'`);
     }
 

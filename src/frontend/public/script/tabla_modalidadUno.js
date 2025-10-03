@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const gruposModalidad = [...opcionesPorModalidad.keys()].sort();
         const tipoModalidadOptionsHTML = gruposModalidad.map(grupo => `<option value="${grupo}">${grupo}</option>`).join('');
 
-        const revisionesOptionsHTML = todasLasRevisiones.map(r => `<option value="${r.id_revsion}">${r.rev_estatus}</option>`).join('');
+        const revisionesOptionsHTML = todasLasRevisiones.map(r => `<option value="${r.id_revision}">${r.rev_estatus}</option>`).join('');
         expedientes.forEach(expediente => {
             const row = document.createElement('tr');
             row.innerHTML = `

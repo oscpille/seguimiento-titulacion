@@ -28,7 +28,7 @@ export async function obtener_modalidadDos(
 
     const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY tipo, nombre');
     const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
-    const revisionesResult = await fastify.pg.query('SELECT id_revsion, rev_estatus FROM revision ORDER BY id_revsion');
+    const revisionesResult = await fastify.pg.query('SELECT id_revision, rev_estatus FROM revision ORDER BY id_revision');
     
     const modalidadDosResult = await fastify.pg.query(
       `SELECT
@@ -58,9 +58,9 @@ export async function obtener_modalidadDos(
     JOIN carreras car ON a.id_carrera = car.id_carrera
     LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
-    LEFT JOIN revision r_ofic ON e.id_rev_ofic = r_ofic.id_revsion
-    LEFT JOIN revision r_jefe ON e.id_rev_jefe = r_jefe.id_revsion
-    LEFT JOIN revision r_acad ON e.id_rev_acad = r_acad.id_revsion
+    LEFT JOIN revision r_ofic ON e.id_rev_ofic = r_ofic.id_revision
+    LEFT JOIN revision r_jefe ON e.id_rev_jefe = r_jefe.id_revision
+    LEFT JOIN revision r_acad ON e.id_rev_acad = r_acad.id_revision
     LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
     JOIN citas c ON e.id_cita = c.id_cita
     ${whereString}
