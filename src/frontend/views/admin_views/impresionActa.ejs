@@ -2,8 +2,8 @@
     <div class="container mx-auto">
         <!-- Encabezado de la página -->
         <div class="mb-8">
-            <h1 class="text-3xl font-bold text-gray-800">Integración a Carpeta</h1>
-            <p class="text-gray-600">Expedientes en etapa de Integración a Carpeta.</p>
+            <h1 class="text-3xl font-bold text-gray-800">Impresión de Acta</h1>
+            <p class="text-gray-600">Expedientes listos para impresión de acta.</p>
         </div>
         <div class="flex justify-between items-center p-4">
             <div>
@@ -21,10 +21,12 @@
         </div>
         <!-- Contenedor de la tabla -->
         <div class="bg-white shadow-md rounded-lg p-6 overflow-x-auto">
-            <%- include('../partials/tabla_integracionCarpeta.ejs') %>
+            <%- include('../partials/tabla_impresionActa.ejs') %>
             <div id="paginationControls" class="flex justify-between items-center mt-4"></div>
         </div>
     </div>
 </main>
 
-<%- scripts=`<script src="/public/script/tabla_integracionCarpeta.js"></script>` -%>
+<%- include('../partials/footer.ejs') %>
+
+<%- scripts=`<script src="/public/script/tabla_impresionActa.js"></script>` -%>

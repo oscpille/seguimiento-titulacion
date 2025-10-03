@@ -56,6 +56,15 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
         }
     }
 
+    // Si las 3 revisiones son 1 (Correcto), el estatus cambia a 'Liberado' (ID 7)
+    const revOficFinal = id_rev_ofic ?? id_rev_ofic_anterior;
+    const revJefeFinal = id_rev_jefe ?? id_rev_jefe_anterior;
+    const revAcadFinal = id_rev_acad ?? id_rev_acad_anterior;
+
+    if (revOficFinal === 1 && revJefeFinal === 1 && revAcadFinal === 1) {
+        nuevoEstatusId = 7; // ID para 'Liberado'
+    }
+
     // Si el examen es aprobado, el estatus del expediente cambia a 'Liberado'
     if (aprobacion === true) {
         const statusRes = await fastify.pg.query(`SELECT id_status FROM status WHERE tipo_status = 'Liberado'`);
@@ -114,30 +123,11 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
         comentarioHistorial = cambios.length > 0 ? `${comentarioHistorial} Comentario adicional: '${comentario.trim()}'.` : comentario.trim();
       }
 
-      // Obtener el texto del estatus anterior para el historial
-      let estatusAnteriorTexto = 'Nueva Solicitud';
+      // Obtener el texto del estatus anterior para el historial usando el id_status guardado
+      let estatusAnteriorTexto = 'Desconocido';
       const estatusAnteriorRes = await fastify.pg.query('SELECT tipo_status FROM status WHERE id_status = $1', [estatus_anterior]);
       if (estatusAnteriorRes.rowCount > 0) {
         estatusAnteriorTexto = estatusAnteriorRes.rows[0].tipo_status;
-      }
-
-      // Determinar el estatus contextual basado en la modalidad o si está en etapa de examen profesional
-      const modalidadIds: { [key: string]: { ids: number[], name: string } } = {
-        '1': { ids: [1, 74, 81, 127], name: 'Modalidad 1' },
-        '2': { ids: [6, 7, 10, 5, 8, 279], name: 'Modalidad 2' },
-        '3': { ids: [9, 278, 282, 280], name: 'Modalidad 3' }
-      };
-
-      // Un expediente está en Examen Profesional si sus 3 revisiones son 1 (Aprobado)
-      if (id_rev_ofic_anterior === 1 && id_rev_jefe_anterior === 1 && id_rev_acad_anterior === 1) {
-        estatusAnteriorTexto = 'Examen Profesional';
-      } else {
-        for (const key in modalidadIds) {
-          if (id_modalidad_anterior && modalidadIds[key].ids.includes(id_modalidad_anterior)) {
-            estatusAnteriorTexto = modalidadIds[key].name;
-            break;
-          }
-        }
       }
 
       await fastify.pg.query(

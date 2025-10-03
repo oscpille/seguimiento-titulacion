@@ -71,8 +71,12 @@ export default async function homeRoutes(fastify: FastifyInstance) {
       return reply.view(`admin_views/examenProfesional.ejs`, { user: req.session.user, title: 'Examen Profesional' });
     });
 
-    instance.get('/integracion-carpeta', async (req, reply) => {
-      return reply.view(`admin_views/integracionCarpeta.ejs`, { user: req.session.user, title: 'Liberados' });
+    instance.get('/liberados', async (req, reply) => {
+      return reply.view(`admin_views/liberados.ejs`, { user: req.session.user, title: 'Liberados' });
+    });
+
+    instance.get('/impresion-acta', async (req, reply) => {
+      return reply.view(`admin_views/impresionActa.ejs`, { user: req.session.user, title: 'Impresión de Acta' });
     });
 
     instance.get('/envio-dgae', async (req, reply) => {

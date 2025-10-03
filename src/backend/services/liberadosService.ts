@@ -1,0 +1,62 @@
+import { FastifyInstance } from "fastify";
+
+export async function obtener_liberados(
+  fastify: FastifyInstance,
+  page: number,
+  limit: number
+): Promise<{ expedientes: any; total: any; modalidades: any[], responsables: any[], revisiones: any[] }> {
+  try {
+    const offset = (page - 1) * limit;
+
+    const whereString = `WHERE e.id_status = 7 AND c.asistencia = TRUE AND c.documentacion = TRUE`;
+
+    const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY nombre, tipo');
+    const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
+    const revisionesResult = await fastify.pg.query('SELECT id_revision, rev_estatus FROM revision ORDER BY id_revision');
+    
+    const expedientesResult = await fastify.pg.query(
+      `SELECT
+        e.id_expediente,
+        a.id_alumno AS cuenta,
+        CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
+        CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera,
+        COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario,
+        COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
+        COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
+        COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
+        a.id_alumno
+    FROM expedientes e
+    JOIN alumnos a ON e.id_alumno = a.id_alumno
+    JOIN carreras car ON a.id_carrera = car.id_carrera
+    LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
+    LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
+    JOIN citas c ON e.id_cita = c.id_cita
+    ${whereString}
+    GROUP BY 
+        e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno, 
+        car.id_carrera, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno
+    ORDER BY e.fecha_inicio DESC, e.id_expediente
+    LIMIT $1 OFFSET $2`,
+      [limit, offset]
+    );
+
+    const countQuery = `
+      SELECT COUNT(DISTINCT e.id_expediente) as count
+      FROM expedientes e
+      JOIN citas c ON e.id_cita = c.id_cita
+      ${whereString}
+    `;
+
+    const total = await fastify.pg.query(countQuery);
+
+    return { 
+      expedientes: expedientesResult.rows, 
+      total: total.rows[0].count, 
+      modalidades: modalidadesResult.rows, 
+      responsables: responsablesResult.rows,
+      revisiones: revisionesResult.rows };
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error al obtener los expedientes de Liberados");
+  }
+}

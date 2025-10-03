@@ -1,6 +1,6 @@
 import { FastifyInstance } from "fastify";
 
-export async function obtener_integracionCarpeta(
+export async function obtener_impresionActa(
   fastify: FastifyInstance,
   page: number,
   limit: number
@@ -8,7 +8,8 @@ export async function obtener_integracionCarpeta(
   try {
     const offset = (page - 1) * limit;
 
-    const whereString = `WHERE e.id_status = 7`;
+    // Muestra expedientes con estatus 'Envío DGAE' (ID 8)
+    const whereString = `WHERE e.id_status = 8`;
 
     const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY nombre, tipo');
     const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
@@ -20,19 +21,9 @@ export async function obtener_integracionCarpeta(
         a.id_alumno AS cuenta,
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
         CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera,
+        COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
         COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
-        e.id_rev_ofic,
-        e.id_rev_jefe,
-        e.id_rev_acad,
-        COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
-        STRING_AGG(
-         CASE
-             WHEN he.fecha_hora IS NOT NULL AND he.comentario IS NOT NULL THEN
-                 he.fecha_hora::text || ' - ' || he.comentario
-             ELSE NULL
-         END,
-         '; ' ORDER BY he.fecha_hora) AS historial,
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
         a.id_alumno
     FROM expedientes e
@@ -40,8 +31,6 @@ export async function obtener_integracionCarpeta(
     JOIN carreras car ON a.id_carrera = car.id_carrera
     LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
-    LEFT JOIN examen_profesional ep ON e.id_examen = ep.id_examen
-    LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
     JOIN citas c ON e.id_cita = c.id_cita
     ${whereString}
     GROUP BY 
@@ -55,8 +44,6 @@ export async function obtener_integracionCarpeta(
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
       FROM expedientes e
-      JOIN citas c ON e.id_cita = c.id_cita
-      LEFT JOIN examen_profesional ep ON e.id_examen = ep.id_examen
       ${whereString}
     `;
 
@@ -70,6 +57,6 @@ export async function obtener_integracionCarpeta(
       revisiones: revisionesResult.rows };
   } catch (error) {
     console.error(error);
-    throw new Error("Error al obtener los expedientes de Integración a Carpeta");
+    throw new Error("Error al obtener los expedientes para Impresión de Acta");
   }
 }
