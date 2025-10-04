@@ -91,6 +91,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const revisionesOptionsHTML = todasLasRevisiones.map(r => `<option value="${r.id_revision}">${r.rev_estatus}</option>`).join('');
         expedientes.forEach(expediente => {
             const row = document.createElement('tr');
+            if (expediente.tiene_observacion_pendiente) {
+                row.classList.add('bg-yellow-200');
+            }
             row.innerHTML = `
                 <td class="border px-2 py-1">${expediente.cuenta}</td>
                 <td class="border px-2 py-1">${expediente.nombre_completo}</td>

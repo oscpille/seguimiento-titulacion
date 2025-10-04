@@ -211,3 +211,66 @@ export async function agregar_observacion_expediente_con_usuario(db: any, id_exp
     throw new Error("Error al agregar observación al expediente");
   }
 }
+
+export async function obtener_expedientes(
+  fastify: FastifyInstance,
+  page: number,
+  limit: number,
+  whereClause: string,
+  selectFields: string[] = []
+): Promise<{ expedientes: any; total: any; }> {
+  try {
+    const offset = (page - 1) * limit;
+
+    const defaultFields = [
+      'e.id_expediente',
+      'a.id_alumno AS cuenta',
+      "CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo",
+      "CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera",
+      "COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario",
+      "COALESCE(m.nombre, 'No asignada') AS tipo_modalidad",
+      "COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion",
+      'COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos',
+      'a.id_alumno',
+      `(SELECT COUNT(*) > 0 FROM observaciones o JOIN tipo_observaciones tobs ON o.id_tipo_observacion = tobs.id_tipo_observacion WHERE o.id_expediente = e.id_expediente AND o.atendido = false AND tobs.tipo_observacion != 'Nota') AS tiene_observacion_pendiente`
+    ];
+
+    const fieldsToSelect = [...defaultFields, ...selectFields].join(',\n');
+
+    const expedientesResult = await fastify.pg.query(
+      `SELECT
+        ${fieldsToSelect}
+      FROM expedientes e
+      JOIN alumnos a ON e.id_alumno = a.id_alumno
+      JOIN carreras car ON a.id_carrera = car.id_carrera
+      LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
+      LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
+      LEFT JOIN examen_profesional ep ON e.id_examen = ep.id_examen
+      JOIN citas c ON e.id_cita = c.id_cita
+      ${whereClause}
+      GROUP BY 
+          e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
+          car.id_carrera, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno, ep.fecha_examen, ep.aprobacion, e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad
+      ORDER BY e.fecha_inicio DESC, e.id_expediente
+      LIMIT $1 OFFSET $2`,
+      [limit, offset]
+    );
+
+    const countQuery = `
+      SELECT COUNT(DISTINCT e.id_expediente) as count
+      FROM expedientes e
+      JOIN citas c ON e.id_cita = c.id_cita
+      ${whereClause}
+    `;
+
+    const total = await fastify.pg.query(countQuery);
+
+    return { 
+      expedientes: expedientesResult.rows, 
+      total: total.rows[0].count
+    };
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error al obtener los expedientes");
+  }
+}

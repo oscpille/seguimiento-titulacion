@@ -6,14 +6,18 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
     // Se corrige para usar 'he.comentario' que es la columna correcta para el detalle.
     const result = await fastify.pg.query(
       `SELECT 
+        o.id_observacion,
         to_char(o.fecha_hora, 'YYYY-MM-DD') AS fecha,
         to_char(o.fecha_hora, 'HH24:MI') AS hora,
+        a.id_alumno AS numero_cuenta,
+        CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
+        COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario_asignado,
         COALESCE(t_obs.tipo_observacion, 'Nota') as tipo_observacion,
         o.detalle,
         o.atendido,
         'Observaciones' AS estatus,
         u.nombre || ' ' || u.apellido_paterno AS atendido_por,
-        he.comentario AS accion_historial  -- Corregido de he.accion a he.comentario
+        he.comentario AS accion_historial
       FROM observaciones o 
       LEFT JOIN citas c ON o.id_cita = c.id_cita
       LEFT JOIN tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
@@ -25,6 +29,8 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
           LIMIT 1
       ) he ON true
       JOIN expedientes e ON o.id_expediente = e.id_expediente
+      JOIN alumnos a ON e.id_alumno = a.id_alumno
+      LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
       WHERE e.id_alumno = $1
       ORDER BY o.fecha_hora DESC;`,
       [id_alumno]
@@ -73,4 +79,55 @@ export async function agregar_observacion_para_alumno(fastify: FastifyInstance, 
         console.error("Error al agregar la observación para el alumno:", error);
         throw new Error("Error al agregar la observación para el alumno");
     }
+}
+
+export async function marcar_observacion_atendida(fastify: FastifyInstance, id_observacion: number, atendido: boolean): Promise<void> {
+  try {
+    await fastify.pg.query(
+      `UPDATE observaciones SET atendido = $1 WHERE id_observacion = $2`,
+      [atendido, id_observacion]
+    );
+  } catch (error) {
+    console.error("Error al actualizar la observación:", error);
+    throw new Error("Error al actualizar la observación");
+  }
+}
+
+export async function obtener_observaciones_no_notas(fastify: FastifyInstance): Promise<any[]> {
+  try {
+    const result = await fastify.pg.query(
+      `SELECT 
+        o.id_observacion,
+        to_char(o.fecha_hora, 'YYYY-MM-DD') AS fecha,
+        to_char(o.fecha_hora, 'HH24:MI') AS hora,
+        a.id_alumno AS numero_cuenta,
+        CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
+        COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario_asignado,
+        COALESCE(t_obs.tipo_observacion, 'Nota') as tipo_observacion,
+        o.detalle,
+        o.atendido,
+        'Observaciones' AS estatus,
+        u.nombre || ' ' || u.apellido_paterno AS atendido_por,
+        he.comentario AS accion_historial
+      FROM observaciones o 
+      LEFT JOIN citas c ON o.id_cita = c.id_cita
+      LEFT JOIN tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
+      LEFT JOIN usuarios u ON c.id_receptor = u.id_usuario
+      LEFT JOIN LATERAL (
+          SELECT comentario FROM historial_expedientes
+          WHERE id_expediente = o.id_expediente
+          ORDER BY fecha_hora DESC
+          LIMIT 1
+      ) he ON true
+      JOIN expedientes e ON o.id_expediente = e.id_expediente
+      JOIN alumnos a ON e.id_alumno = a.id_alumno
+      LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
+      WHERE t_obs.tipo_observacion != 'Nota'
+      ORDER BY o.fecha_hora DESC;`
+    );
+    return result.rows;
+  } catch (error) {
+    console.error("Error al obtener observaciones no notas:", error);
+    throw error;
+  }
 }
