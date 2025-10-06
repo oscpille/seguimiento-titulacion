@@ -7,8 +7,9 @@ export default async function observaciones(fastify: FastifyInstance) {
 
     fastify.get('/api/observaciones/no-notas', async (req, reply) => {
         requireLogin(req, reply);
+        const { page = 1, limit = 10 } = req.query as { page?: number; limit?: number };
         try {
-            const observaciones = await obtener_observaciones_no_notas(fastify);
+            const observaciones = await obtener_observaciones_no_notas(fastify, page, limit);
             return reply.send(observaciones);
         } catch (error) {
             return reply.code(500).send('Error al obtener observaciones');
@@ -18,8 +19,9 @@ export default async function observaciones(fastify: FastifyInstance) {
     fastify.get('/api/observaciones/:id_alumno', async (req, reply) => {
         requireLogin(req, reply);
         const { id_alumno } = req.params as { id_alumno: string };
+        const { page = 1, limit = 10 } = req.query as { page?: number; limit?: number };
         try {
-            const observaciones = await obtener_observaciones(fastify, id_alumno);
+            const observaciones = await obtener_observaciones(fastify, id_alumno, page, limit);
             return reply.send(observaciones);
         } catch (error) {
             return reply.code(500).send('Error al obtener observaciones');

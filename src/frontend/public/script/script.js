@@ -406,33 +406,33 @@ async function renderApp() {
 
         currentDateSpan.textContent = getCurrentDateFormatted();
 
-        if (currentUser.role === 'secretario' || currentUser.role === 'administrador') {
-            navCitas.classList.remove('hidden');
+        // Habilitar botones de navegación según el rol
+        const canViewCitas = currentUser.role === 'secretario' || currentUser.role === 'administrador';
+        const canViewExpedientes = currentUser.role === 'oficinista' || currentUser.role === 'administrador';
+
+        navCitas.classList.toggle('hidden', !canViewCitas);
+        navExpedientes.classList.toggle('hidden', !canViewExpedientes);
+
+/*
+        // Decidir qué vista mostrar basado en la URL actual
+        const path = window.location.pathname;
+
+        if (path.startsWith('/citas_recibidas') && canViewCitas) {
             renderCitas();
             showView('citasView');
-        } else {
-            navCitas.classList.add('hidden');
-        }
-
-        if (currentUser.role === 'oficinista' || currentUser.role === 'administrador') {
-            navExpedientes.classList.remove('hidden');
+        } else if (path.startsWith('/nuevas_solicitudes') && canViewExpedientes) { // Asumiendo esta URL para expedientes
             renderExpedientes();
-            // Si el secretario no tiene vista de citas, mostramos expedientes por defecto
-            if (currentUser.role === 'oficinista') {
-                 showView('expedientesView');
-            }
+            showView('expedientesView');
         } else {
-            navExpedientes.classList.add('hidden');
+            // Vista por defecto (home) si la URL no coincide o es '/'
+            // O redirigir a la primera vista disponible para el rol
+            if (canViewCitas) {
+                showView('citasView', '/citas_recibidas');
+            } else if (canViewExpedientes) {
+                showView('expedientesView', '/nuevas_solicitudes');
+            }
         }
-
-        // Si el usuario es administrador, puede ver ambas y se muestra citas por defecto
-        if (currentUser.role === 'administrador') {
-            navCitas.classList.remove('hidden');
-            navExpedientes.classList.remove('hidden');
-            //renderCitas();
-            //renderExpedientes(); // Precargar también expedientes
-            showView('citasView'); // Muestra citas por defecto para admin
-        }
+*/
 
 
     } else {
@@ -442,6 +442,7 @@ async function renderApp() {
 }
 
 // --- Event Listeners Globales ---
+/*
 loginButton.addEventListener('click', handleLogin);
 logoutButton.addEventListener('click', handleLogout);
 navCitas.addEventListener('click', function(){ 
@@ -452,6 +453,7 @@ navExpedientes.addEventListener('click',async function(){
     renderExpedientes();    
     showView('expedientesView')} 
 );
+*/
 
 // Inicializar la aplicación al cargar la página
 document.addEventListener('DOMContentLoaded', renderApp);

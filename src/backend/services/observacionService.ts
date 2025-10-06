@@ -1,9 +1,9 @@
 import { FastifyInstance } from "fastify";
 
-export async function obtener_observaciones(fastify: FastifyInstance, id_alumno: string): Promise<any[]> {
+export async function obtener_observaciones(fastify: FastifyInstance, id_alumno: string, page: number, limit: number): Promise<any> {
   try {
-    // La consulta original probablemente usaba 'he.accion' que es incorrecto.
-    // Se corrige para usar 'he.comentario' que es la columna correcta para el detalle.
+    const offset = (page - 1) * limit;
+
     const result = await fastify.pg.query(
       `SELECT 
         o.id_observacion,
@@ -32,10 +32,19 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
       JOIN alumnos a ON e.id_alumno = a.id_alumno
       LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
       WHERE e.id_alumno = $1
-      ORDER BY o.fecha_hora DESC;`,
+      ORDER BY o.fecha_hora DESC
+      LIMIT $2 OFFSET $3;`,
+      [id_alumno, limit, offset]
+    );
+
+    const countResult = await fastify.pg.query(
+      `SELECT COUNT(*) FROM observaciones o
+       JOIN expedientes e ON o.id_expediente = e.id_expediente
+       WHERE e.id_alumno = $1`,
       [id_alumno]
     );
-    return result.rows;
+
+    return { observaciones: result.rows, total: parseInt(countResult.rows[0].count, 10) };
   } catch (error) {
     console.error("Error al obtener observaciones:", error);
     throw error; // Re-lanzar el error para que el manejador de errores de la ruta lo capture
@@ -93,8 +102,10 @@ export async function marcar_observacion_atendida(fastify: FastifyInstance, id_o
   }
 }
 
-export async function obtener_observaciones_no_notas(fastify: FastifyInstance): Promise<any[]> {
+export async function obtener_observaciones_no_notas(fastify: FastifyInstance, page: number, limit: number): Promise<any> {
   try {
+    const offset = (page - 1) * limit;
+
     const result = await fastify.pg.query(
       `SELECT 
         o.id_observacion,
@@ -123,9 +134,18 @@ export async function obtener_observaciones_no_notas(fastify: FastifyInstance): 
       JOIN alumnos a ON e.id_alumno = a.id_alumno
       LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
       WHERE t_obs.tipo_observacion != 'Nota'
-      ORDER BY o.fecha_hora DESC;`
+      ORDER BY o.fecha_hora DESC
+      LIMIT $1 OFFSET $2;`,
+      [limit, offset]
     );
-    return result.rows;
+
+    const countResult = await fastify.pg.query(
+      `SELECT COUNT(*) FROM observaciones o
+       LEFT JOIN tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
+       WHERE t_obs.tipo_observacion != 'Nota'`
+    );
+
+    return { observaciones: result.rows, total: parseInt(countResult.rows[0].count, 10) };
   } catch (error) {
     console.error("Error al obtener observaciones no notas:", error);
     throw error;
