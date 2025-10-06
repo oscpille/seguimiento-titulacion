@@ -3,7 +3,7 @@
         <!-- Encabezado de la página -->
         <div class="mb-8">
             <h1 class="text-3xl font-bold text-gray-800">Observaciones</h1>
-            <p class="text-gray-600">Seguimiento de observaciones.</p>
+            <p class="text-gray-600">Revisión de Observaciones.</p>
         </div>
         <div class="p-4">
             <div class="flex justify-between items-center mb-4">
@@ -11,7 +11,6 @@
                     <label for="searchAlumno" class="mr-2">Buscar por Número de Cuenta:</label>
                     <input type="text" id="searchAlumno" class="border rounded p-1">
                     <button id="searchButton" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-1 rounded">Buscar</button>
-                    <button id="backButton" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-1 rounded">Regresar</button>
                 </div>
                 <div>
                     <label for="entriesPerPage" class="mr-2">Mostrar</label>
@@ -30,6 +29,9 @@
                 </div>
                 <div id="paginationControls" class="flex justify-between items-center mt-4"></div>
             </div>
+        </div>
+        <div class="flex justify-end mt-4">
+            <button id="backButton" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded">Regresar</button>
         </div>
     </div>
 </main>

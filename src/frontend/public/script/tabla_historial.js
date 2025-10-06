@@ -4,6 +4,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchAlumnoInput = document.getElementById('searchAlumno');
     const entriesPerPageSelect = document.getElementById('entriesPerPage');
     const paginationControls = document.getElementById('paginationControls');
+    const backButton = document.getElementById('backButton');
 
     let currentPage = 1;
     let entriesPerPage = 10;
@@ -115,6 +116,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const idAlumno = searchAlumnoInput.value.trim();
         currentPage = 1;
         cargarHistorial(idAlumno, currentPage, entriesPerPage);
+    });
+
+    backButton.addEventListener('click', () => {
+        window.history.back();
     });
 
     searchAlumnoInput.addEventListener('keypress', (e) => {

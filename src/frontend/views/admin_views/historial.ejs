@@ -5,32 +5,35 @@
             <h1 class="text-3xl font-bold text-gray-800">Historial de Movimientos</h1>
             <p class="text-gray-600">Seguimiento de todos los movimientos en los expedientes.</p>
         </div>
-        <div class="mb-4">
-            <label for="searchAlumno" class="mr-2">Buscar por Número de Cuenta:</label>
-            <input type="text" id="searchAlumno" class="border rounded p-1" placeholder="Ej. 202012345">
-            <button id="searchButton" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-1 rounded">Buscar</button>
-        </div>
-        <div class="flex justify-between items-center p-4">
-            <div>
-                <label for="entriesPerPage" class="mr-2">Mostrar</label>
-                <select id="entriesPerPage" class="border rounded p-1">
-                    <option value="10">10</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                </select>
-                <span class="ml-2">entradas</span>
-            </div>
-        </div>
         <div class="p-4">
-            <!-- Contenedor de la tabla -->
-            <div class="bg-white shadow-md rounded-lg p-6">
-                <div class="overflow-x-auto">
-                    <%- include('../partials/tabla_historial') %>
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <label for="searchAlumno" class="mr-2">Buscar por Número de Cuenta:</label>
+                    <input type="text" id="searchAlumno" class="border rounded p-1" placeholder="Ej. 202012345">
+                    <button id="searchButton" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-1 rounded">Buscar</button>
                 </div>
-                <div id="paginationControls" class="flex justify-between items-center mt-4"></div>
+                <div>
+                    <label for="entriesPerPage" class="mr-2">Mostrar</label>
+                    <select id="entriesPerPage" class="border rounded p-1">
+                        <option value="10">10</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                    <span class="ml-2">entradas</span>
+                </div>
+            </div>
+                <!-- Contenedor de la tabla -->
+                <div class="bg-white shadow-md rounded-lg p-6">
+                    <div class="overflow-x-auto">
+                        <%- include('../partials/tabla_historial') %>
+                    </div>
+                    <div id="paginationControls" class="flex justify-between items-center mt-4"></div>
+                </div>
+            </div>
+            <div class="flex justify-end mt-4">
+                <button id="backButton" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded">Regresar</button>
             </div>
         </div>
-    </div>
 </main>
 
 <%- scripts=`<script src="/public/script/tabla_historial.js"></script>` -%>

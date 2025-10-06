@@ -1,9 +1,3 @@
---
--- PostgreSQL database dump
---
-
-\restrict T5fkYabapZoBTLO5BAwWqur67cObTthN2LHdlgrTy4bJ0GcWCqa0FATbeAcSWzT
-
 -- Dumped from database version 17.6 (Debian 17.6-0+deb13u1)
 -- Dumped by pg_dump version 17.6 (Debian 17.6-0+deb13u1)
 
@@ -19,36 +13,6 @@ SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
 
---
--- Name: log_expediente_estatus(); Type: FUNCTION; Schema: public; Owner: postgres
---
-
-CREATE FUNCTION public.log_expediente_estatus() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    IF NEW.estatus IS DISTINCT FROM OLD.estatus THEN
-        INSERT INTO historial_expedientes (
-            id_alumno,
-            id_expediente,
-            id_usuario_accion,
-            campo_estatus,
-            comentario
-        ) VALUES (
-            OLD.id_alumno,
-            OLD.id_expediente,
-            current_setting('app.current_user_id', true)::INT,
-            OLD.estatus,
-            'Cambio de estatus del expediente'
-        );
-    END IF;
-    RETURN NEW;
-END;
-$$;
-
-
-ALTER FUNCTION public.log_expediente_estatus() OWNER TO postgres;
-
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -60,9 +24,9 @@ SET default_table_access_method = heap;
 CREATE TABLE public.alumnos (
     id_alumno character(9) NOT NULL,
     nombre character varying(100) NOT NULL,
-    apellido_paterno character varying(100),
+    apellido_paterno character varying(100) NOT NULL,
     apellido_materno character varying(100),
-    clave_carrera character(5)
+    id_carrera character(5)
 );
 
 
@@ -73,7 +37,7 @@ ALTER TABLE public.alumnos OWNER TO postgres;
 --
 
 CREATE TABLE public.carreras (
-    clave_carrera character(5) NOT NULL,
+    id_carrera character(5) NOT NULL,
     nombre character varying(255) NOT NULL
 );
 
@@ -86,7 +50,7 @@ ALTER TABLE public.carreras OWNER TO postgres;
 
 CREATE TABLE public.citas (
     id_cita integer NOT NULL,
-    fecha_hora timestamp without time zone NOT NULL,
+    fecha_hora timestamp without time zone,
     id_alumno character(9),
     id_receptor integer,
     asistencia boolean,
@@ -101,6 +65,7 @@ ALTER TABLE public.citas OWNER TO postgres;
 --
 
 CREATE SEQUENCE public.citas_id_cita_seq
+    AS integer
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -133,10 +98,11 @@ CREATE TABLE public.examen_profesional (
 ALTER TABLE public.examen_profesional OWNER TO postgres;
 
 --
--- Name: examen_profesional_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: examen_profesional_id_examen_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
-CREATE SEQUENCE public.examen_profesional_id_seq
+CREATE SEQUENCE public.examen_profesional_id_examen_seq
+    AS integer
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -144,13 +110,13 @@ CREATE SEQUENCE public.examen_profesional_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.examen_profesional_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.examen_profesional_id_examen_seq OWNER TO postgres;
 
 --
--- Name: examen_profesional_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: examen_profesional_id_examen_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
-ALTER SEQUENCE public.examen_profesional_id_seq OWNED BY public.examen_profesional.id_examen;
+ALTER SEQUENCE public.examen_profesional_id_examen_seq OWNED BY public.examen_profesional.id_examen;
 
 
 --
@@ -159,17 +125,22 @@ ALTER SEQUENCE public.examen_profesional_id_seq OWNED BY public.examen_profesion
 
 CREATE TABLE public.expedientes (
     id_expediente integer NOT NULL,
+    fecha_inicio timestamp without time zone,
     id_alumno character(9),
     id_modalidad integer,
     id_responsable integer,
     id_cita integer,
-    estatus character varying(50),
-    fecha_inicio timestamp without time zone,
+    id_status integer,
     id_rev_ofic integer,
     id_rev_jefe integer,
     id_rev_acad integer,
-    prioridad character varying(50),
-    id_examen integer
+    id_prioridad integer,
+    id_examen integer,
+    liberado boolean,
+    dgae boolean,
+    impresion_acta boolean,
+    finalizado boolean,
+    cancelado boolean
 );
 
 
@@ -180,6 +151,7 @@ ALTER TABLE public.expedientes OWNER TO postgres;
 --
 
 CREATE SEQUENCE public.expedientes_id_expediente_seq
+    AS integer
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -206,7 +178,7 @@ CREATE TABLE public.historial_expedientes (
     id_expediente integer,
     id_usuario_accion integer,
     fecha_hora timestamp without time zone DEFAULT now() NOT NULL,
-    campo_estatus character varying(100),
+    campo_status character varying(100),
     comentario text
 );
 
@@ -218,6 +190,7 @@ ALTER TABLE public.historial_expedientes OWNER TO postgres;
 --
 
 CREATE SEQUENCE public.historial_expedientes_id_historial_seq
+    AS integer
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -252,6 +225,7 @@ ALTER TABLE public.modalidades OWNER TO postgres;
 --
 
 CREATE SEQUENCE public.modalidades_id_modalidad_seq
+    AS integer
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -290,6 +264,7 @@ ALTER TABLE public.observaciones OWNER TO postgres;
 --
 
 CREATE SEQUENCE public.observaciones_id_observacion_seq
+    AS integer
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -307,22 +282,23 @@ ALTER SEQUENCE public.observaciones_id_observacion_seq OWNED BY public.observaci
 
 
 --
--- Name: revision; Type: TABLE; Schema: public; Owner: postgres
+-- Name: prioridad; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.revision (
-    id integer NOT NULL,
-    rev_estatus character varying(255) NOT NULL
+CREATE TABLE public.prioridad (
+    id_prioridad integer NOT NULL,
+    tipo_prioridad character varying(50)
 );
 
 
-ALTER TABLE public.revision OWNER TO postgres;
+ALTER TABLE public.prioridad OWNER TO postgres;
 
 --
--- Name: revision_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: prioridad_id_prioridad_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
-CREATE SEQUENCE public.revision_id_seq
+CREATE SEQUENCE public.prioridad_id_prioridad_seq
+    AS integer
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -330,17 +306,85 @@ CREATE SEQUENCE public.revision_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.revision_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.prioridad_id_prioridad_seq OWNER TO postgres;
 
 --
--- Name: revision_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: prioridad_id_prioridad_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
-ALTER SEQUENCE public.revision_id_seq OWNED BY public.revision.id;
+ALTER SEQUENCE public.prioridad_id_prioridad_seq OWNED BY public.prioridad.id_prioridad;
 
 
 --
--- Name: tipo_observaciones; Type: TABLE; Schema: public; Owner: pille
+-- Name: revision; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.revision (
+    id_revision integer NOT NULL,
+    rev_estatus character varying(255)
+);
+
+
+ALTER TABLE public.revision OWNER TO postgres;
+
+--
+-- Name: revision_id_revsion_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.revision_id_revsion_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.revision_id_revsion_seq OWNER TO postgres;
+
+--
+-- Name: revision_id_revsion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.revision_id_revsion_seq OWNED BY public.revision.id_revision;
+
+
+--
+-- Name: status; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.status (
+    id_status integer NOT NULL,
+    tipo_status character varying(100)
+);
+
+
+ALTER TABLE public.status OWNER TO postgres;
+
+--
+-- Name: status_id_status_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.status_id_status_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.status_id_status_seq OWNER TO postgres;
+
+--
+-- Name: status_id_status_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.status_id_status_seq OWNED BY public.status.id_status;
+
+
+--
+-- Name: tipo_observaciones; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.tipo_observaciones (
@@ -349,10 +393,10 @@ CREATE TABLE public.tipo_observaciones (
 );
 
 
-ALTER TABLE public.tipo_observaciones OWNER TO pille;
+ALTER TABLE public.tipo_observaciones OWNER TO postgres;
 
 --
--- Name: tipo_observaciones_id_tipo_observacion_seq; Type: SEQUENCE; Schema: public; Owner: pille
+-- Name: tipo_observaciones_id_tipo_observacion_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.tipo_observaciones_id_tipo_observacion_seq
@@ -364,10 +408,10 @@ CREATE SEQUENCE public.tipo_observaciones_id_tipo_observacion_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.tipo_observaciones_id_tipo_observacion_seq OWNER TO pille;
+ALTER SEQUENCE public.tipo_observaciones_id_tipo_observacion_seq OWNER TO postgres;
 
 --
--- Name: tipo_observaciones_id_tipo_observacion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: pille
+-- Name: tipo_observaciones_id_tipo_observacion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.tipo_observaciones_id_tipo_observacion_seq OWNED BY public.tipo_observaciones.id_tipo_observacion;
@@ -397,6 +441,7 @@ ALTER TABLE public.usuarios OWNER TO postgres;
 --
 
 CREATE SEQUENCE public.usuarios_id_usuario_seq
+    AS integer
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -424,7 +469,7 @@ ALTER TABLE ONLY public.citas ALTER COLUMN id_cita SET DEFAULT nextval('public.c
 -- Name: examen_profesional id_examen; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.examen_profesional ALTER COLUMN id_examen SET DEFAULT nextval('public.examen_profesional_id_seq'::regclass);
+ALTER TABLE ONLY public.examen_profesional ALTER COLUMN id_examen SET DEFAULT nextval('public.examen_profesional_id_examen_seq'::regclass);
 
 
 --
@@ -456,14 +501,28 @@ ALTER TABLE ONLY public.observaciones ALTER COLUMN id_observacion SET DEFAULT ne
 
 
 --
--- Name: revision id; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: prioridad id_prioridad; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.revision ALTER COLUMN id SET DEFAULT nextval('public.revision_id_seq'::regclass);
+ALTER TABLE ONLY public.prioridad ALTER COLUMN id_prioridad SET DEFAULT nextval('public.prioridad_id_prioridad_seq'::regclass);
 
 
 --
--- Name: tipo_observaciones id_tipo_observacion; Type: DEFAULT; Schema: public; Owner: pille
+-- Name: revision id_revision; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.revision ALTER COLUMN id_revision SET DEFAULT nextval('public.revision_id_revsion_seq'::regclass);
+
+
+--
+-- Name: status id_status; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.status ALTER COLUMN id_status SET DEFAULT nextval('public.status_id_status_seq'::regclass);
+
+
+--
+-- Name: tipo_observaciones id_tipo_observacion; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tipo_observaciones ALTER COLUMN id_tipo_observacion SET DEFAULT nextval('public.tipo_observaciones_id_tipo_observacion_seq'::regclass);
@@ -489,7 +548,7 @@ ALTER TABLE ONLY public.alumnos
 --
 
 ALTER TABLE ONLY public.carreras
-    ADD CONSTRAINT carreras_pkey PRIMARY KEY (clave_carrera);
+    ADD CONSTRAINT carreras_pkey PRIMARY KEY (id_carrera);
 
 
 --
@@ -541,15 +600,31 @@ ALTER TABLE ONLY public.observaciones
 
 
 --
+-- Name: prioridad prioridad_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.prioridad
+    ADD CONSTRAINT prioridad_pkey PRIMARY KEY (id_prioridad);
+
+
+--
 -- Name: revision revision_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.revision
-    ADD CONSTRAINT revision_pkey PRIMARY KEY (id);
+    ADD CONSTRAINT revision_pkey PRIMARY KEY (id_revision);
 
 
 --
--- Name: tipo_observaciones tipo_observaciones_pkey; Type: CONSTRAINT; Schema: public; Owner: pille
+-- Name: status status_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.status
+    ADD CONSTRAINT status_pkey PRIMARY KEY (id_status);
+
+
+--
+-- Name: tipo_observaciones tipo_observaciones_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tipo_observaciones
@@ -565,18 +640,11 @@ ALTER TABLE ONLY public.usuarios
 
 
 --
--- Name: expedientes trg_log_estatus; Type: TRIGGER; Schema: public; Owner: postgres
---
-
-CREATE TRIGGER trg_log_estatus AFTER UPDATE OF estatus ON public.expedientes FOR EACH ROW EXECUTE FUNCTION public.log_expediente_estatus();
-
-
---
--- Name: alumnos alumnos_clave_carrera_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: alumnos alumnos_id_carrera_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.alumnos
-    ADD CONSTRAINT alumnos_clave_carrera_fkey FOREIGN KEY (clave_carrera) REFERENCES public.carreras(clave_carrera);
+    ADD CONSTRAINT alumnos_id_carrera_fkey FOREIGN KEY (id_carrera) REFERENCES public.carreras(id_carrera);
 
 
 --
@@ -593,6 +661,14 @@ ALTER TABLE ONLY public.citas
 
 ALTER TABLE ONLY public.citas
     ADD CONSTRAINT citas_id_receptor_fkey FOREIGN KEY (id_receptor) REFERENCES public.usuarios(id_usuario);
+
+
+--
+-- Name: examen_profesional examen_profesional_id_exa_alumno_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.examen_profesional
+    ADD CONSTRAINT examen_profesional_id_exa_alumno_fkey FOREIGN KEY (id_exa_alumno) REFERENCES public.alumnos(id_alumno);
 
 
 --
@@ -628,6 +704,14 @@ ALTER TABLE ONLY public.expedientes
 
 
 --
+-- Name: expedientes expedientes_id_prioridad_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.expedientes
+    ADD CONSTRAINT expedientes_id_prioridad_fkey FOREIGN KEY (id_prioridad) REFERENCES public.prioridad(id_prioridad);
+
+
+--
 -- Name: expedientes expedientes_id_responsable_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -640,7 +724,7 @@ ALTER TABLE ONLY public.expedientes
 --
 
 ALTER TABLE ONLY public.expedientes
-    ADD CONSTRAINT expedientes_id_rev_acad_fkey FOREIGN KEY (id_rev_acad) REFERENCES public.revision(id);
+    ADD CONSTRAINT expedientes_id_rev_acad_fkey FOREIGN KEY (id_rev_acad) REFERENCES public.revision(id_revision);
 
 
 --
@@ -648,7 +732,7 @@ ALTER TABLE ONLY public.expedientes
 --
 
 ALTER TABLE ONLY public.expedientes
-    ADD CONSTRAINT expedientes_id_rev_jefe_fkey FOREIGN KEY (id_rev_jefe) REFERENCES public.revision(id);
+    ADD CONSTRAINT expedientes_id_rev_jefe_fkey FOREIGN KEY (id_rev_jefe) REFERENCES public.revision(id_revision);
 
 
 --
@@ -656,23 +740,15 @@ ALTER TABLE ONLY public.expedientes
 --
 
 ALTER TABLE ONLY public.expedientes
-    ADD CONSTRAINT expedientes_id_rev_ofic_fkey FOREIGN KEY (id_rev_ofic) REFERENCES public.revision(id);
+    ADD CONSTRAINT expedientes_id_rev_ofic_fkey FOREIGN KEY (id_rev_ofic) REFERENCES public.revision(id_revision);
 
 
 --
--- Name: examen_profesional fk_examen_alumno; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: expedientes expedientes_id_status_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.examen_profesional
-    ADD CONSTRAINT fk_examen_alumno FOREIGN KEY (id_exa_alumno) REFERENCES public.alumnos(id_alumno);
-
-
---
--- Name: observaciones fk_tipo_observacion; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.observaciones
-    ADD CONSTRAINT fk_tipo_observacion FOREIGN KEY (id_tipo_observacion) REFERENCES public.tipo_observaciones(id_tipo_observacion);
+ALTER TABLE ONLY public.expedientes
+    ADD CONSTRAINT expedientes_id_status_fkey FOREIGN KEY (id_status) REFERENCES public.status(id_status);
 
 
 --
@@ -716,141 +792,9 @@ ALTER TABLE ONLY public.observaciones
 
 
 --
--- Name: TABLE alumnos; Type: ACL; Schema: public; Owner: postgres
+-- Name: observaciones observaciones_id_tipo_observacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-GRANT ALL ON TABLE public.alumnos TO pille;
-
-
---
--- Name: TABLE carreras; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON TABLE public.carreras TO pille;
-
-
---
--- Name: TABLE citas; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON TABLE public.citas TO pille;
-
-
---
--- Name: SEQUENCE citas_id_cita_seq; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON SEQUENCE public.citas_id_cita_seq TO pille;
-
-
---
--- Name: TABLE examen_profesional; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON TABLE public.examen_profesional TO pille;
-
-
---
--- Name: SEQUENCE examen_profesional_id_seq; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON SEQUENCE public.examen_profesional_id_seq TO pille;
-
-
---
--- Name: TABLE expedientes; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON TABLE public.expedientes TO pille;
-
-
---
--- Name: SEQUENCE expedientes_id_expediente_seq; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON SEQUENCE public.expedientes_id_expediente_seq TO pille;
-
-
---
--- Name: TABLE historial_expedientes; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON TABLE public.historial_expedientes TO pille;
-
-
---
--- Name: SEQUENCE historial_expedientes_id_historial_seq; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON SEQUENCE public.historial_expedientes_id_historial_seq TO pille;
-
-
---
--- Name: TABLE modalidades; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON TABLE public.modalidades TO pille;
-
-
---
--- Name: SEQUENCE modalidades_id_modalidad_seq; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON SEQUENCE public.modalidades_id_modalidad_seq TO pille;
-
-
---
--- Name: TABLE observaciones; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON TABLE public.observaciones TO pille;
-
-
---
--- Name: SEQUENCE observaciones_id_observacion_seq; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON SEQUENCE public.observaciones_id_observacion_seq TO pille;
-
-
---
--- Name: TABLE revision; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON TABLE public.revision TO pille;
-
-
---
--- Name: SEQUENCE revision_id_seq; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON SEQUENCE public.revision_id_seq TO pille;
-
-
---
--- Name: TABLE usuarios; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON TABLE public.usuarios TO pille;
-
-
---
--- Name: SEQUENCE usuarios_id_usuario_seq; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON SEQUENCE public.usuarios_id_usuario_seq TO pille;
-
-
---
--- Name: DEFAULT PRIVILEGES FOR TABLES; Type: DEFAULT ACL; Schema: public; Owner: pille
---
-
-ALTER DEFAULT PRIVILEGES FOR ROLE pille IN SCHEMA public GRANT ALL ON TABLES TO pille;
-
-
---
--- PostgreSQL database dump complete
---
-
-\unrestrict T5fkYabapZoBTLO5BAwWqur67cObTthN2LHdlgrTy4bJ0GcWCqa0FATbeAcSWzT
+ALTER TABLE ONLY public.observaciones
+    ADD CONSTRAINT observaciones_id_tipo_observacion_fkey FOREIGN KEY (id_tipo_observacion) REFERENCES public.tipo_observaciones(id_tipo_observacion);
 
