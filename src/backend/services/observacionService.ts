@@ -84,6 +84,12 @@ export async function agregar_observacion_para_alumno(fastify: FastifyInstance, 
         // Agregar la observación
         await agregar_observacion(fastify, id_expediente, id_tipo_observacion, detalle);
 
+        // Si la observación no es de tipo "Nota", actualizar la revisión académica
+        const tipoObsResult = await fastify.pg.query('SELECT tipo_observacion FROM tipo_observaciones WHERE id_tipo_observacion = $1', [id_tipo_observacion]);
+        if (tipoObsResult.rows.length > 0 && tipoObsResult.rows[0].tipo_observacion !== 'Nota') {
+            await fastify.pg.query('UPDATE expedientes SET id_rev_acad = 2 WHERE id_expediente = $1', [id_expediente]);
+        }
+
     } catch (error) {
         console.error("Error al agregar la observación para el alumno:", error);
         throw new Error("Error al agregar la observación para el alumno");

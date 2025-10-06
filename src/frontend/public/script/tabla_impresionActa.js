@@ -32,6 +32,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!res.ok) throw new Error((await res.json()).message);
             alert('Cambios guardados correctamente.');
             cargarImpresionActa(currentPage, entriesPerPage);
+            if (window.checkNotifications) {
+                window.checkNotifications();
+            }
         } catch (error) {
             console.error('Error:', error);
             alert(`Error al guardar: ${error.message}`);
