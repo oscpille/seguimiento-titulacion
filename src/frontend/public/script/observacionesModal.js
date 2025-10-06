@@ -73,7 +73,22 @@ async function showObservacionesModal(options) {
         const res = await fetch('/api/tipos-observacion');
         if (!res.ok) throw new Error('No se pudieron cargar los tipos de observación');
         const tipos = await res.json();
-        tipoSelect.innerHTML = tipos.map(t => `<option value="${t.id_tipo_observacion}">${t.tipo_observacion}</option>`).join('');
+
+        const sortOrder = ['Nota', 'Jefe de Área', 'Jefe de Sección', 'Revisión de Estudios', 'Servicios Escolares'];
+        tipos.sort((a, b) => {
+            const indexA = sortOrder.indexOf(a.tipo_observacion);
+            const indexB = sortOrder.indexOf(b.tipo_observacion);
+
+            if (indexA === -1) return 1;
+            if (indexB === -1) return -1;
+
+            return indexA - indexB;
+        });
+
+        tipoSelect.innerHTML = tipos.map(t => {
+            const isNota = t.tipo_observacion === 'Nota';
+            return `<option value="${t.id_tipo_observacion}" ${isNota ? 'selected' : ''}>${t.tipo_observacion}</option>`;
+        }).join('');
     } catch (error) {
         console.error(error);
         tipoSelect.innerHTML = '<option value="">Error al cargar</option>';
@@ -97,7 +112,7 @@ async function showObservacionesModal(options) {
             onSave(comentario, idTipo);
         } else {
             // Comportamiento por defecto si no se proporciona onSave
-            guardarObservacion(idExpediente, comentario, idTipo);
+            guardarObservacion(idAlumno, comentario, idTipo);
         }
         closeModal();
     };
@@ -113,7 +128,7 @@ async function showObservacionesModal(options) {
     cancelarBtn.onclick = closeModal;
 }
 
-async function guardarObservacion(id_expediente, detalle, id_tipo_observacion) {
+async function guardarObservacion(id_alumno, detalle, id_tipo_observacion) {
     if (!detalle.trim()) {
         alert('Por favor, escriba un comentario.');
         return;
@@ -126,7 +141,7 @@ async function guardarObservacion(id_expediente, detalle, id_tipo_observacion) {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({ 
-                id_expediente, 
+                id_alumno, 
                 id_tipo_observacion, 
                 detalle 
             })

@@ -42,9 +42,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         historial.forEach(item => {
             const row = document.createElement('tr');
+            if (item.tiene_observacion_pendiente) {
+                row.classList.add('bg-yellow-200');
+            }
             row.innerHTML = `
                 <td class="border px-2 py-1">${item.fecha_y_hora}</td>
-                <td class="border px-2 py-1">${item.id_del_alumno}</td>
+                <td class="border px-2 py-1"><a href="/historial?id_alumno=${item.id_del_alumno}" class="text-blue-500 hover:underline">${item.id_del_alumno}</a></td>
                 <td class="border px-2 py-1">${item.nombre_del_alumno}</td>
                 <td class="border px-2 py-1">${item.comentario || ''}</td>
                 <td class="border px-2 py-1">${item.usuario_que_realizo_la_accion}</td>

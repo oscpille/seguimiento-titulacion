@@ -52,7 +52,15 @@ export async function obtener_modalidadDos(
          END,
          '; ' ORDER BY he.fecha_hora) AS historial,
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
-        a.id_alumno
+        a.id_alumno,
+        EXISTS (
+            SELECT 1
+            FROM observaciones o
+            JOIN tipo_observaciones tobs ON o.id_tipo_observacion = tobs.id_tipo_observacion
+            WHERE o.id_expediente = e.id_expediente
+            AND o.atendido = false
+            AND tobs.tipo_observacion != 'Nota'
+        ) AS tiene_observacion_pendiente
     FROM expedientes e
     JOIN alumnos a ON e.id_alumno = a.id_alumno
     JOIN carreras car ON a.id_carrera = car.id_carrera

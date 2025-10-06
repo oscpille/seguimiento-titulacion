@@ -1,9 +1,30 @@
 import { FastifyInstance } from 'fastify';
-import { obtener_observaciones, agregar_observacion, agregar_observacion_para_alumno, marcar_observacion_atendida, obtener_observaciones_no_notas } from "../services/observacionService";
+import { obtener_observaciones, agregar_observacion_para_alumno, marcar_observacion_atendida, obtener_observaciones_no_notas } from "../services/observacionService";
 import { obtener_tipos_observacion } from '../services/tipoObservacionService';
 import { requireLogin } from "../utils/auth";
 
 export default async function observaciones(fastify: FastifyInstance) {
+
+    fastify.get('/api/tipos-observacion', async (req, reply) => {
+        requireLogin(req, reply);
+        try {
+            const tipos = await obtener_tipos_observacion(fastify);
+            return reply.send(tipos);
+        } catch (error) {
+            return reply.code(500).send('Error al obtener los tipos de observación');
+        }
+    });
+
+    fastify.post('/api/observaciones', async (req, reply) => {
+        requireLogin(req, reply);
+        const { id_alumno, id_tipo_observacion, detalle } = req.body as { id_alumno: string; id_tipo_observacion: number; detalle: string };
+        try {
+            await agregar_observacion_para_alumno(fastify, id_alumno, id_tipo_observacion, detalle);
+            return reply.code(201).send({ message: 'Observación agregada correctamente' });
+        } catch (error) {
+            return reply.code(500).send('Error al agregar la observación');
+        }
+    });
 
     fastify.get('/api/observaciones/no-notas', async (req, reply) => {
         requireLogin(req, reply);
