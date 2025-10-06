@@ -16,17 +16,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target && e.target.classList.contains('observacion-input')) {
             const row = e.target.closest('tr');
             const idExpediente = row.querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
-            const idAlumno = e.target.closest('tr').querySelector('.ver-observaciones-btn').getAttribute('data-id-alumno');
-            const textarea = e.target;
-
-            window.openObservacionModal({
-                idExpediente: idExpediente,
-                idAlumno: idAlumno,
-                onSave: (comentario, idTipo) => {
-                    textarea.value = comentario;
-                    textarea.dataset.idTipoObservacion = idTipo; // Guardamos el id del tipo en el textarea
-                }
-            });
+            const idAlumno = row.querySelector('.ver-historial-btn').getAttribute('data-id-alumno');
+            window.openObservacionModal({ idExpediente, idAlumno });
         }
     });
 
@@ -139,6 +130,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 </td>
             `;
             tablaModalidadUnoBody.appendChild(row);
+
+            if (expediente.tiene_observacion_pendiente) {
+                const revisionSelect = row.querySelector('.revision-liberacion-select');
+                const revisarObsOption = todasLasRevisiones.find(r => r.rev_estatus === 'Revisar Observaciones');
+                if (revisarObsOption) {
+                    revisionSelect.value = revisarObsOption.id_revision;
+                }
+            }
         });
 
         document.querySelectorAll('select[data-initial-value]').forEach(select => {

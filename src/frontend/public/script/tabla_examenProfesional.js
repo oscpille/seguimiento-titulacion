@@ -131,7 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target && e.target.classList.contains('observacion-input')) {
             const row = e.target.closest('tr');
             const idExpediente = row.querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
-            const idAlumno = row.querySelector('.ver-observaciones-btn').getAttribute('data-id-alumno');
+            const idAlumno = row.querySelector('.ver-historial-btn').getAttribute('data-id-alumno');
             window.openObservacionModal({ idExpediente, idAlumno });
         }
     });
