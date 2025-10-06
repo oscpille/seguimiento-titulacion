@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <input type="text" class="w-full p-1 border rounded observacion-input" placeholder="Añadir observación..." readonly style="cursor: pointer; background-color: #f9f9f9;">
                 </td>
                 <td class="border px-2 py-1 text-center">
-                    <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded ver-observaciones-btn" data-id-alumno="${solicitud.cuenta}">Observaciones</button>
+                    <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded ver-historial-btn" data-id-alumno="${solicitud.cuenta}">Historial</button>
                 </td>
                 <td class="border px-2 py-1 text-center">${solicitud.dias_transcurridos} días</td>
                 <td class="border px-2 py-1 text-center">
@@ -100,8 +100,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target && e.target.classList.contains('observacion-input')) {
             const row = e.target.closest('tr');
             const idExpediente = row.querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
-            const idAlumno = row.querySelector('.ver-observaciones-btn').getAttribute('data-id-alumno');
-            window.openObservacionModal(idExpediente, idAlumno);
+            const idAlumno = row.querySelector('.ver-historial-btn').getAttribute('data-id-alumno');
+            window.openObservacionModal({ idExpediente, idAlumno });
         }
     });
 
@@ -141,10 +141,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        document.querySelectorAll('.ver-observaciones-btn').forEach(button => {
+        document.querySelectorAll('.ver-historial-btn').forEach(button => {
             button.addEventListener('click', (e) => {
                 const idAlumno = e.target.getAttribute('data-id-alumno');
-                window.location.href = `/observaciones?id_alumno=${idAlumno}`;
+                window.location.href = `/historial?id_alumno=${idAlumno}`;
             });
         });
 
