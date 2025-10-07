@@ -41,3 +41,4 @@ yarn-error.log*
 
 # TypeScript
 *.tsbuildinfo
+node_modules/zod/dist/types/v4/locales/ur.d.ts

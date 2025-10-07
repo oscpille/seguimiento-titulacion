@@ -1,4 +1,5 @@
 import { FastifyInstance } from "fastify";
+import { SCHEMAS } from "../config/config";
 
 const modalidadIds: { [key: string]: number[] } = {
     '1': [1, 74, 81, 127],
@@ -19,7 +20,7 @@ export async function getNotificationCounts(fastify: FastifyInstance) {
     const nuevasSolicitudesResult = await fastify.pg.query(
       `SELECT COUNT(DISTINCT e.id_expediente) AS count
        FROM expedientes e
-       JOIN citas c ON e.id_cita = c.id_cita
+       JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
        WHERE (c.asistencia = TRUE AND c.documentacion = TRUE)
        AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)`
     );
@@ -38,7 +39,7 @@ export async function getNotificationCounts(fastify: FastifyInstance) {
     counts.examen_profesional = await getCount(fastify, `WHERE e.id_status = 7`);
 
     // Liberados (antes Integracion Carpeta)
-    counts.liberados = await getCount(fastify, `JOIN citas c ON e.id_cita = c.id_cita WHERE e.id_status = 6 AND c.asistencia = TRUE AND c.documentacion = TRUE`);
+    counts.liberados = await getCount(fastify, `JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita WHERE e.id_status = 6 AND c.asistencia = TRUE AND c.documentacion = TRUE`);
 
     // Impresión de Acta (usa el mismo estatus que Envío DGAE)
     counts.impresion_acta = await getCount(fastify, `WHERE e.id_status = 8`);
@@ -51,7 +52,7 @@ export async function getNotificationCounts(fastify: FastifyInstance) {
     counts.cancelados = await getCount(fastify, `WHERE e.id_status = 12`);
 
     const citasResult = await fastify.pg.query(
-      `SELECT COUNT(*) FROM citas WHERE asistencia = false OR documentacion = false`
+      `SELECT COUNT(*) FROM ${SCHEMAS.TITULACION}.citas WHERE asistencia = false OR documentacion = false`
     );
     counts.citas = parseInt(citasResult.rows[0].count, 10) || 0;
 

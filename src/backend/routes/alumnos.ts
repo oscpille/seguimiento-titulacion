@@ -1,6 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { obtener_alumnos } from "../services/alumnoService";
-import { requireLoginHook } from "../hooks/authHooks";
+import { requireLogin } from "../utils/auth";
 
 export default async function alumnos(fastify: FastifyInstance) {
 
@@ -21,15 +21,17 @@ export default async function alumnos(fastify: FastifyInstance) {
         '/api/alumnos',
         {
             schema: getAlumnosSchema,
-            preHandler: [requireLoginHook] // Hook de autenticación
+            preHandler: [requireLogin] // Hook de autenticación
         },
         async (req, reply) => {
-            // req.query está ahora validado y tipado correctamente
-            const { limit, page } = req.query;
+            interface IQuery {
+                limit: number;
+                page: number;
+            }
+            const { limit, page } = req.query as IQuery;
 
             try {
-                // Asumiendo que `fastify.db` está disponible a través de un decorador
-                const alumnos = await obtener_alumnos(fastify.db, limit, page);
+                const alumnos = await obtener_alumnos((fastify as any).db, limit, page);
                 return reply.send(alumnos);
             } catch (error) {
                 req.log.error(error, 'Error al obtener la lista de alumnos');

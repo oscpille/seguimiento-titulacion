@@ -1,4 +1,5 @@
 import { FastifyInstance } from "fastify";
+import { SCHEMAS } from "../config/config";
 
 export async function obtener_cancelados(
   fastify: FastifyInstance,
@@ -16,7 +17,7 @@ export async function obtener_cancelados(
     const expedientesResult = await fastify.pg.query(
       `SELECT
         e.id_expediente,
-        a.id_alumno AS cuenta,
+        a.id AS cuenta,
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
         CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
@@ -30,17 +31,17 @@ export async function obtener_cancelados(
          END,
          '; ' ORDER BY he.fecha_hora) AS historial,
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
-        a.id_alumno
+        a.id
     FROM expedientes e
-    JOIN alumnos a ON e.id_alumno = a.id_alumno
+    JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id = a.id
     JOIN carreras car ON a.id_carrera = car.id_carrera
-    LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad 
-    LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
-    LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
-    JOIN citas c ON e.id_cita = c.id_cita
+    LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad 
+    LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
+    LEFT JOIN ${SCHEMAS.TITULACION}.historial_expedientes he ON e.id_expediente = he.id_expediente
+    JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
     ${whereString}
     GROUP BY 
-        e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno, 
+        e.id_expediente, a.id, a.nombre, a.apellido_paterno, a.apellido_materno, 
         car.id_carrera, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno
     ORDER BY e.fecha_inicio DESC, e.id_expediente
     LIMIT $1 OFFSET $2`,
@@ -49,8 +50,8 @@ export async function obtener_cancelados(
 
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
-      FROM expedientes e
-      JOIN citas c ON e.id_cita = c.id_cita
+      FROM ${SCHEMAS.TITULACION}.expedientes e
+      JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
       ${whereString}
     `;
 
@@ -61,7 +62,7 @@ export async function obtener_cancelados(
       total: total.rows[0].count, 
       modalidades: modalidadesResult.rows, 
       responsables: responsablesResult.rows,
-      formas_titulacion: formasTitulacionResult.rows };
+      formas_titulacion: formasTitulacionResult };
   } catch (error) {
     console.error(error);
     throw new Error("Error al obtener los expedientes Cancelados");

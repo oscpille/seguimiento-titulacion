@@ -1,7 +1,7 @@
  import { FastifyInstance } from 'fastify';
  import bcrypt from 'bcrypt';
  import { NewUser, User } from '../types/user';
- 
+ import { SCHEMAS } from '../config/config';
  
  
  export async function registerUser(fastify: FastifyInstance, user: NewUser): Promise<void> {
@@ -11,7 +11,7 @@
  
    try {
      await fastify.pg.query(
-       `INSERT INTO usuarios (nombre, apellido_paterno, apellido_materno, turno, usuario, password, rol)
+       `INSERT INTO ${SCHEMAS.TITULACION}.usuarios (nombre, apellido_paterno, apellido_materno, turno, usuario, password, rol)
         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
        [nombre, apellido_paterno, apellido_materno, turno, usuario, password_hash, rol]
      );
@@ -25,7 +25,7 @@
  
  export async function getUserByUsername(fastify: FastifyInstance, username: string): Promise<User | null> {
      const { rows } = await fastify.pg.query(
-         'SELECT * FROM usuarios WHERE usuario = $1',
+         `SELECT * FROM ${SCHEMAS.TITULACION}.usuarios WHERE usuario = $1`,
          [username]
      );
      const user = rows[0];
@@ -50,7 +50,7 @@
  export async function getUsersByRole(fastify: FastifyInstance, role: string): Promise<{ nombre: string, apellido_paterno: string }[]> {
    try {
      const result = await fastify.pg.query(
-       `SELECT nombre, apellido_paterno FROM usuarios WHERE rol = $1 ORDER BY nombre, apellido_paterno`,
+       `SELECT nombre, apellido_paterno FROM ${SCHEMAS.TITULACION}.usuarios WHERE rol = $1 ORDER BY nombre, apellido_paterno`,
        [role]
      );
      return result.rows;
@@ -70,7 +70,7 @@
  export async function getIdByFullName(fastify: FastifyInstance, fullName: string): Promise<number | null> {
    try {
      const userResult = await fastify.pg.query(
-       `SELECT id_usuario FROM usuarios WHERE nombre || ' ' || COALESCE(apellido_paterno, '') = $1`,
+       `SELECT id_usuario FROM ${SCHEMAS.TITULACION}.usuarios WHERE nombre || ' ' || COALESCE(apellido_paterno, '') = $1`,
        [fullName]
      );
  

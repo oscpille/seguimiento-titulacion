@@ -1,6 +1,6 @@
 import { FastifyInstance } from "fastify";
 import { agregar_observacion_expediente_con_usuario } from "./expedienteService";
-
+import { SCHEMAS } from "../config/config";
 export async function obtener_examenProfesional(
   fastify: FastifyInstance,
   page: number,
@@ -39,7 +39,7 @@ export async function obtener_examenProfesional(
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
         a.id_alumno
     FROM expedientes e
-    JOIN alumnos a ON e.id_alumno = a.id_alumno
+    JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id_alumno
     JOIN carreras car ON a.id_carrera = car.id_carrera
     LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
@@ -48,7 +48,7 @@ export async function obtener_examenProfesional(
     LEFT JOIN revision r_acad ON e.id_rev_acad = r_acad.id_revision
     LEFT JOIN examen_profesional ep ON e.id_examen = ep.id_examen
     LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
-    JOIN citas c ON e.id_cita = c.id_cita
+    JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
     ${whereString}
     GROUP BY 
         e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
@@ -63,7 +63,7 @@ export async function obtener_examenProfesional(
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
       FROM expedientes e
-      JOIN citas c ON e.id_cita = c.id_cita
+      JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
       ${whereString}
     `;
 

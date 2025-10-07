@@ -1,4 +1,5 @@
 import { FastifyInstance } from "fastify";
+import { SCHEMAS } from "../config/config";
 
 export async function obtener_finalizados(
   fastify: FastifyInstance,
@@ -21,7 +22,7 @@ export async function obtener_finalizados(
         to_char(ep.fecha_examen, 'YYYY-MM-DD') AS fecha_examen,
         a.id_alumno
     FROM expedientes e
-    JOIN alumnos a ON e.id_alumno = a.id_alumno
+    JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id_alumno
     JOIN carreras car ON a.id_carrera = car.id_carrera
     LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad 
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario

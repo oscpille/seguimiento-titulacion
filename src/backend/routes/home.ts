@@ -46,12 +46,12 @@ export default async function homeRoutes(fastify: FastifyInstance) {
     instance.addHook('preHandler', requireLoginView);
 
     instance.get('/citas_recibidas', async (req, reply) => {
-      const user = req.session.user as User;
+      const user = req.session.user!;
       return reply.view(`${user.rol}_views/citas_recibidas.ejs`, { user, title: 'citas recibidas' });
     });
 
     instance.get('/nuevas_solicitudes', async (req, reply) => {
-      const user = req.session.user as User;
+      const user = req.session.user!;
       return reply.view(`${user.rol}_views/nuevaSolicitud.ejs`, { user, title: 'nuevas solicitudes' });
     });
 
@@ -93,15 +93,15 @@ export default async function homeRoutes(fastify: FastifyInstance) {
 
     instance.get('/dashboard', async (req, reply) => {
       const data = await estadisticasTitulacion(fastify);
-      return reply.view(`${(req.session.user as User).rol}_views/dashboard.ejs`, { user: req.session.user, title: 'Dashboard', data });
+      return reply.view(`${req.session.user!.rol}_views/dashboard.ejs`, { user: req.session.user, title: 'Dashboard', data });
     });
 
     instance.get('/observaciones', async (req, reply) => {
-      return reply.view(`${(req.session.user as User).rol}_views/observaciones.ejs`, { user: req.session.user, title: 'Observaciones' });
+      return reply.view(`${req.session.user!.rol}_views/observaciones.ejs`, { user: req.session.user, title: 'Observaciones' });
     });
 
     instance.get('/historial', async (req, reply) => {
-      return reply.view(`${(req.session.user as User).rol}_views/historial.ejs`, { user: req.session.user, title: 'Historial de Expedientes' });
+      return reply.view(`${req.session.user!.rol}_views/historial.ejs`, { user: req.session.user, title: 'Historial de Expedientes' });
     });
   });
 
@@ -119,9 +119,11 @@ export default async function homeRoutes(fastify: FastifyInstance) {
 
   // RUTA DE API PARA REAGENDAR EXAMEN PROFESIONAL
   fastify.post('/api/expedientes/reagendar-examen', async (req, reply) => {
-    requireLogin(req, reply);
+    if (!req.session.user) {
+      return reply.code(401).send({ message: 'No autorizado' });
+    }
     const { id_expediente, id_alumno, fecha_examen } = req.body as { id_expediente: number, id_alumno: string, fecha_examen?: string };
-    const id_usuario = req.session.user.id_usuario;
+    const id_usuario = req.session.user.id; // Corregido para usar la propiedad correcta del objeto de sesión
     try {
         await reagendar_examen(fastify, id_expediente, id_alumno, id_usuario, fecha_examen);
         return reply.send({ message: 'Examen reagendado correctamente.' });

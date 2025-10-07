@@ -1,4 +1,5 @@
 import { FastifyInstance } from "fastify";
+import { SCHEMAS } from "../config/config";
 
 export async function obtener_observaciones(fastify: FastifyInstance, id_alumno: string, page: number, limit: number): Promise<any> {
   try {
@@ -19,7 +20,7 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
         u.nombre || ' ' || u.apellido_paterno AS atendido_por,
         he.comentario AS accion_historial
       FROM observaciones o 
-      LEFT JOIN citas c ON o.id_cita = c.id_cita
+      LEFT JOIN ${SCHEMAS.TITULACION}.citas c ON o.id_cita = c.id_cita
       LEFT JOIN tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
       LEFT JOIN usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN LATERAL (
@@ -29,7 +30,7 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
           LIMIT 1
       ) he ON true
       JOIN expedientes e ON o.id_expediente = e.id_expediente
-      JOIN alumnos a ON e.id_alumno = a.id_alumno
+      JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id_alumno
       LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
       WHERE e.id_alumno = $1
       ORDER BY o.fecha_hora DESC
@@ -127,7 +128,7 @@ export async function obtener_observaciones_no_notas(fastify: FastifyInstance, p
         u.nombre || ' ' || u.apellido_paterno AS atendido_por,
         he.comentario AS accion_historial
       FROM observaciones o 
-      LEFT JOIN citas c ON o.id_cita = c.id_cita
+      LEFT JOIN ${SCHEMAS.TITULACION}.citas c ON o.id_cita = c.id_cita
       LEFT JOIN tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
       LEFT JOIN usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN LATERAL (
@@ -137,7 +138,7 @@ export async function obtener_observaciones_no_notas(fastify: FastifyInstance, p
           LIMIT 1
       ) he ON true
       JOIN expedientes e ON o.id_expediente = e.id_expediente
-      JOIN alumnos a ON e.id_alumno = a.id_alumno
+      JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id_alumno
       LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
       WHERE t_obs.tipo_observacion != 'Nota'
       ORDER BY o.fecha_hora DESC

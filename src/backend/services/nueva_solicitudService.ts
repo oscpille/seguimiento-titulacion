@@ -1,4 +1,5 @@
 import { FastifyInstance } from "fastify";
+import { SCHEMAS } from "../config/config";
 
 
 export async function obtener_nuevas_solicitudes(
@@ -31,12 +32,12 @@ export async function obtener_nuevas_solicitudes(
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
         a.id_alumno -- Se necesita para el botón de observaciones
     FROM expedientes e
-    JOIN alumnos a ON e.id_alumno = a.id_alumno
+    JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id_alumno
     JOIN carreras car ON a.id_carrera = car.id_carrera
     LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
     LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
-    JOIN citas c ON e.id_cita = c.id_cita
+    JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
     WHERE (c.asistencia = TRUE AND c.documentacion = TRUE)
     AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)
     GROUP BY
@@ -53,7 +54,7 @@ export async function obtener_nuevas_solicitudes(
     const total = await fastify.pg.query(
       `SELECT COUNT(*) AS count
        FROM expedientes e
-       JOIN citas c ON e.id_cita = c.id_cita
+       JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
        WHERE (c.asistencia = TRUE AND c.documentacion = TRUE)
        AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)`
     );

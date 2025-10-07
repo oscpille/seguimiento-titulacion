@@ -1,4 +1,5 @@
 import { FastifyInstance } from "fastify";
+import { SCHEMAS } from "../config/config";
 
 export async function obtener_modalidadUno(
   fastify: FastifyInstance,
@@ -62,7 +63,7 @@ export async function obtener_modalidadUno(
             AND tobs.tipo_observacion != 'Nota'
         ) AS tiene_observacion_pendiente
     FROM expedientes e
-    JOIN alumnos a ON e.id_alumno = a.id_alumno
+    JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id_alumno
     JOIN carreras car ON a.id_carrera = car.id_carrera
     LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
@@ -70,7 +71,7 @@ export async function obtener_modalidadUno(
     LEFT JOIN revision r_jefe ON e.id_rev_jefe = r_jefe.id_revision
     LEFT JOIN revision r_acad ON e.id_rev_acad = r_acad.id_revision
     LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
-    JOIN citas c ON e.id_cita = c.id_cita
+    JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
     ${whereString}
     GROUP BY 
         e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
@@ -86,7 +87,7 @@ export async function obtener_modalidadUno(
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
       FROM expedientes e
-      JOIN citas c ON e.id_cita = c.id_cita
+      JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
       ${whereString}
     `;
 

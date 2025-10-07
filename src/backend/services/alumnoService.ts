@@ -1,4 +1,6 @@
 import { FastifyInstance } from "fastify";
+import {SCHEMAS} from "../config/config";
+
 
 export async function obtener_alumnos(
   fastify: FastifyInstance,
@@ -9,19 +11,19 @@ export async function obtener_alumnos(
     const offset = (page - 1) * limit;
     const alumnos = await fastify.pg.query(
       `SELECT
-        a.id_alumno,
+        a.id,
         a.nombre,
-        a.apellido_paterno,
-        a.apellido_materno,
+        a.primer_apellido,
+        a.segundo_apellido,
         c.nombre as carrera
-      FROM alumnos a
-      JOIN carreras c ON a.clave_carrera = c.clave_carrera
-      ORDER BY a.id_alumno
+      FROM ${SCHEMAS.ACADEMICO}.alumnos a
+      JOIN ${SCHEMAS.ACADEMICO}carreras c ON a.clave_carrera = c.clave_carrera
+      ORDER BY a.id
       LIMIT $1 OFFSET $2`,
       [limit, offset]
     );
 
-    const total = await fastify.pg.query(`SELECT COUNT(*) FROM alumnos`);
+    const total = await fastify.pg.query(`SELECT COUNT(*) FROM ${SCHEMAS.ACADEMICO}.alumnos`);
 
     return { alumnos: alumnos.rows, total: total.rows[0].count };
   } catch (error) {

@@ -28,6 +28,8 @@ import usuarios from './routes/usuarios';
 
 // Cargar variables de entorno
 dotenv.config();
+const allowedIPs = process.env.ALLOWED_IPS ? process.env.ALLOWED_IPS.split(',') : [];
+
 
 const app = Fastify({
     logger: {
@@ -41,6 +43,18 @@ const app = Fastify({
         },
     },
 });
+
+app.addHook('onRequest', async (request, reply) => {
+  if (allowedIPs.length === 0){
+    return;
+  }
+  const clientIP = request.ip;
+  if (!allowedIPs.includes(clientIP)) {
+    reply.code(403).send({ message: 'Acceso no autorizado' });
+  }
+});
+
+
 // Configuración de la aplicación
 app.register(sessionPlugin);
 app.register(fastifyFormbody);

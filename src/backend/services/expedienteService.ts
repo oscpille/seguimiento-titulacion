@@ -1,5 +1,7 @@
 import { FastifyInstance } from "fastify";
 import { getIdByFullName } from "./userService";
+import { SCHEMAS } from "../config/config";
+
 
 export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, id_rev_ofic: number | null, id_rev_jefe: number | null, id_rev_acad: number | null, comentario: string | null, id_usuario_accion: number, fecha_examen?: string, aprobacion?: boolean, id_tipo_observacion?: number, liberado?: boolean, impresion_acta?: boolean, dgae?: boolean): Promise<void> {
   try {
@@ -241,12 +243,12 @@ export async function obtener_expedientes(
       `SELECT
         ${fieldsToSelect}
       FROM expedientes e
-      JOIN alumnos a ON e.id_alumno = a.id_alumno
+      JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id_alumno
       JOIN carreras car ON a.id_carrera = car.id_carrera
       LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
       LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
       LEFT JOIN examen_profesional ep ON e.id_examen = ep.id_examen
-      JOIN citas c ON e.id_cita = c.id_cita
+      JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
       ${whereClause}
       GROUP BY 
           e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
@@ -259,7 +261,7 @@ export async function obtener_expedientes(
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
       FROM expedientes e
-      JOIN citas c ON e.id_cita = c.id_cita
+      JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
       ${whereClause}
     `;
 
