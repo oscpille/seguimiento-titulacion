@@ -22,11 +22,10 @@ SET default_table_access_method = heap;
 --
 
 CREATE TABLE public.alumnos (
-    id_alumno character(9) NOT NULL,
+    id character(9) NOT NULL,
     nombre character varying(100) NOT NULL,
-    apellido_paterno character varying(100) NOT NULL,
-    apellido_materno character varying(100),
-    id_carrera character(5)
+    primer_apellido character varying(100) NOT NULL,
+    segundo_apellido character varying(100),
 );
 
 
@@ -36,8 +35,8 @@ ALTER TABLE public.alumnos OWNER TO postgres;
 -- Name: carreras; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.carreras (
-    id_carrera character(5) NOT NULL,
+CREATE TABLE public.carrera (
+    id character(5) NOT NULL,
     nombre character varying(255) NOT NULL
 );
 
@@ -52,6 +51,7 @@ CREATE TABLE public.citas (
     id_cita integer NOT NULL,
     fecha_hora timestamp without time zone,
     id_alumno character(9),
+    id_carrera_alumno integer,
     id_receptor integer,
     asistencia boolean,
     documentacion boolean
