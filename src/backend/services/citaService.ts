@@ -2,12 +2,12 @@ import { FastifyInstance } from "fastify";
 import { SCHEMAS } from "../config/config";
 
 
-export async function crear_cita(fastify: FastifyInstance, id_alumno: string, fecha_hora: string): Promise<any> {
+export async function crear_cita(fastify: FastifyInstance, id_alumno: string, fecha_hora: string, id_carrera: number): Promise<any> {
   try {
     // 1. Crear la nueva cita
     const citaResult = await fastify.pg.query(
       `INSERT INTO ${SCHEMAS.TITULACION}.citas (id_alumno, fecha_hora, asistencia, documentacion, id_carrera) VALUES ($1, $2, false, false, $3) RETURNING id_cita`,
-      [id_alumno, fecha_hora]
+      [id_alumno, fecha_hora, id_carrera]
     );
 
     // 2. Registrar el evento en el historial de expedientes
