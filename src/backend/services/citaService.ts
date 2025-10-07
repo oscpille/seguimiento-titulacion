@@ -6,7 +6,7 @@ export async function crear_cita(fastify: FastifyInstance, id_alumno: string, fe
   try {
     // 1. Crear la nueva cita
     const citaResult = await fastify.pg.query(
-      `INSERT INTO ${SCHEMAS.TITULACION}.citas (id_alumno, fecha_hora, asistencia, documentacion) VALUES ($1, $2, false, false) RETURNING id_cita`,
+      `INSERT INTO ${SCHEMAS.TITULACION}.citas (id_alumno, fecha_hora, asistencia, documentacion, id_carrera) VALUES ($1, $2, false, false, $3) RETURNING id_cita`,
       [id_alumno, fecha_hora]
     );
 
