@@ -7,7 +7,7 @@ export async function obtener_historial(fastify: FastifyInstance, id_alumno?: st
     let countQuery = `SELECT COUNT(*) FROM historial_expedientes he`;
     let query = `SELECT
           to_char(he.fecha_hora, 'YYYY-MM-DD HH24:MI:SS') AS "fecha_y_hora",
-          a.id_alumno AS "id_del_alumno",
+          a.id AS "id_del_alumno",
           CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', a.apellido_materno) AS "nombre_del_alumno",
           he.comentario,
           COALESCE(CONCAT(u_accion.nombre, ' ', u_accion.apellido_paterno), 'Sistema') AS "usuario_que_realizo_la_accion",
@@ -22,7 +22,7 @@ export async function obtener_historial(fastify: FastifyInstance, id_alumno?: st
           ) AS tiene_observacion_pendiente
       FROM historial_expedientes he
       LEFT JOIN expedientes e ON he.id_expediente = e.id_expediente
-      JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON he.id_alumno = a.id_alumno
+      JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON he.id_alumno = a.id
       LEFT JOIN usuarios u_accion ON he.id_usuario_accion = u_accion.id_usuario
     `;
 
@@ -30,8 +30,8 @@ export async function obtener_historial(fastify: FastifyInstance, id_alumno?: st
     let placeholderIndex = 1;
 
     if (id_alumno) {
-      countQuery += ` JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON he.id_alumno = a.id_alumno WHERE a.id_alumno = $${placeholderIndex}`
-      query += ` WHERE a.id_alumno = $${placeholderIndex}`;
+      countQuery += ` JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON he.id_alumno = a.id WHERE a.id = $${placeholderIndex}`
+      query += ` WHERE a.id = $${placeholderIndex}`;
       params.push(id_alumno);
       placeholderIndex++;
     }

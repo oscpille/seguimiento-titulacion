@@ -35,7 +35,7 @@ export async function obtener_citas(
         e.id_expediente,
         to_char(c.fecha_hora, 'YYYY-MM-DD') AS fecha,
         to_char(c.fecha_hora, 'HH24:MI') AS horario,
-        a.id_alumno AS numero_cuenta,
+        a.id AS numero_cuenta,
         a.nombre || ' ' || a.apellido_paterno || ' ' || COALESCE(a.apellido_materno, '') AS nombre_alumno,
         ca.nombre AS carrera,
         c.asistencia,
@@ -43,14 +43,14 @@ export async function obtener_citas(
         c.documentacion,
         COALESCE(string_agg(obs.detalle, ' | '), '') AS observaciones
       FROM citas c
-      JOIN alumnos a ON c.id_alumno = a.id_alumno
+      JOIN alumnos a ON c.id_alumno = a.id
       JOIN carreras ca ON a.id_carrera = ca.id_carrera
-      LEFT JOIN expedientes e ON a.id_alumno = e.id_alumno
+      LEFT JOIN expedientes e ON a.id = e.id_alumno
       LEFT JOIN usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN observaciones obs ON c.id_cita = obs.id_cita
       WHERE c.asistencia = false OR c.documentacion = false
       GROUP BY 
-        c.id_cita, e.id_expediente, c.fecha_hora, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
+        c.id_cita, e.id_expediente, c.fecha_hora, a.id, a.nombre, a.apellido_paterno, a.apellido_materno,
         ca.nombre, c.asistencia, u.nombre, u.apellido_paterno, c.documentacion
       ORDER BY c.fecha_hora ASC
       LIMIT $1 OFFSET $2

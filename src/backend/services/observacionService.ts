@@ -10,7 +10,7 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
         o.id_observacion,
         to_char(o.fecha_hora, 'YYYY-MM-DD') AS fecha,
         to_char(o.fecha_hora, 'HH24:MI') AS hora,
-        a.id_alumno AS numero_cuenta,
+        a.id AS numero_cuenta,
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario_asignado,
         COALESCE(t_obs.tipo_observacion, 'Nota') as tipo_observacion,
@@ -30,7 +30,7 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
           LIMIT 1
       ) he ON true
       JOIN expedientes e ON o.id_expediente = e.id_expediente
-      JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id_alumno
+      JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id
       LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
       WHERE e.id_alumno = $1
       ORDER BY o.fecha_hora DESC
@@ -118,7 +118,7 @@ export async function obtener_observaciones_no_notas(fastify: FastifyInstance, p
         o.id_observacion,
         to_char(o.fecha_hora, 'YYYY-MM-DD') AS fecha,
         to_char(o.fecha_hora, 'HH24:MI') AS hora,
-        a.id_alumno AS numero_cuenta,
+        a.id AS numero_cuenta,
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario_asignado,
         COALESCE(t_obs.tipo_observacion, 'Nota') as tipo_observacion,
@@ -138,7 +138,7 @@ export async function obtener_observaciones_no_notas(fastify: FastifyInstance, p
           LIMIT 1
       ) he ON true
       JOIN expedientes e ON o.id_expediente = e.id_expediente
-      JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id_alumno
+      JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id
       LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
       WHERE t_obs.tipo_observacion != 'Nota'
       ORDER BY o.fecha_hora DESC

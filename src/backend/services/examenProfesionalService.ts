@@ -19,7 +19,7 @@ export async function obtener_examenProfesional(
     const expedientesResult = await fastify.pg.query(
       `SELECT
         e.id_expediente,
-        a.id_alumno AS cuenta,
+        a.id AS cuenta,
         CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
         CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
@@ -37,9 +37,9 @@ export async function obtener_examenProfesional(
          END,
          '; ' ORDER BY he.fecha_hora) AS historial,
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
-        a.id_alumno
+        a.id
     FROM expedientes e
-    JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id_alumno
+    JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id
     JOIN carreras car ON a.id_carrera = car.id_carrera
     LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
@@ -51,7 +51,7 @@ export async function obtener_examenProfesional(
     JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
     ${whereString}
     GROUP BY 
-        e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
+        e.id_expediente, a.id, a.nombre, a.apellido_paterno, a.apellido_materno,
         car.id_carrera, car.nombre, m.tipo, e.id_status, m.nombre, 
         e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad, ep.fecha_examen, ep.aprobacion, m.nombre,
         ur.nombre, ur.apellido_paterno, m.id_modalidad

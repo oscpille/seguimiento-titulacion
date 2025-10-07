@@ -226,14 +226,14 @@ export async function obtener_expedientes(
 
     const defaultFields = [
       'e.id_expediente',
-      'a.id_alumno AS cuenta',
+      'a.id AS cuenta',
       "CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo",
       "CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera",
       "COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario",
       "COALESCE(m.nombre, 'No asignada') AS tipo_modalidad",
       "COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion",
       'COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos',
-      'a.id_alumno',
+      'a.id',
       `(SELECT COUNT(*) > 0 FROM observaciones o JOIN tipo_observaciones tobs ON o.id_tipo_observacion = tobs.id_tipo_observacion WHERE o.id_expediente = e.id_expediente AND o.atendido = false AND tobs.tipo_observacion != 'Nota') AS tiene_observacion_pendiente`
     ];
 
@@ -243,7 +243,7 @@ export async function obtener_expedientes(
       `SELECT
         ${fieldsToSelect}
       FROM expedientes e
-      JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id_alumno
+      JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id
       JOIN carreras car ON a.id_carrera = car.id_carrera
       LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
       LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
@@ -251,7 +251,7 @@ export async function obtener_expedientes(
       JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
       ${whereClause}
       GROUP BY 
-          e.id_expediente, a.id_alumno, a.nombre, a.apellido_paterno, a.apellido_materno,
+          e.id_expediente, a.id, a.nombre, a.apellido_paterno, a.apellido_materno,
           car.id_carrera, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno, ep.fecha_examen, ep.aprobacion, e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad
       ORDER BY e.fecha_inicio DESC, e.id_expediente
       LIMIT $1 OFFSET $2`,
