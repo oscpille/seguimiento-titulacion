@@ -1,9 +1,6 @@
-import { requireRole } from "../utils/auth";
 import { FastifyInstance } from 'fastify';
-import { obtener_citas } from "../services/citaService";
+import { crear_cita, obtener_citas, actualizar_cita } from "../services/citaService";
 import { requireLogin } from "../utils/auth";
-import { configDotenv } from "dotenv";
-import { actualizar_cita } from "../services/citaService";
 
 export default async function citas(fastify: FastifyInstance) {
 
@@ -45,4 +42,30 @@ export default async function citas(fastify: FastifyInstance) {
 
     });
 
+    // POST /api/citas - Crear una nueva cita
+    fastify.post('/api/citas', async (request, reply) => {
+        const user = request.session.user;
+        if (!user) {
+            return reply.code(401).send({ message: 'No autorizado' });
+        }
+
+        // Solo secretarios y administradores pueden crear citas
+        if (user.rol !== 'secretaria' && user.rol !== 'admin') {
+            return reply.code(403).send({ message: 'Acción no permitida para tu rol.' });
+        }
+
+        const { id_alumno, fecha_hora, id_carrera } = request.body as { id_alumno: string; fecha_hora: string; id_carrera: number; };
+
+        if (!id_alumno || !fecha_hora || !id_carrera) {
+            return reply.code(400).send({ message: 'Faltan datos requeridos: id_alumno, fecha_hora, id_carrera' });
+        }
+
+        try {
+            const nuevaCita = await crear_cita(fastify, id_alumno, fecha_hora, id_carrera);
+            return reply.code(201).send({ message: 'Cita creada correctamente', cita: nuevaCita });
+        } catch (error) {
+            fastify.log.error(error, 'Error al crear la cita');
+            return reply.code(500).send({ message: 'Error interno al crear la cita.' });
+        }
+    });
 }
