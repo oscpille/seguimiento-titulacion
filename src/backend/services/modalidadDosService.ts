@@ -62,7 +62,7 @@ export async function obtener_modalidadDos(
             AND o.atendido = false
             AND tobs.tipo_observacion != 'Nota'
         ) AS tiene_observacion_pendiente
-    FROM expedientes e
+    FROM ${SCHEMAS.TITULACION}.expedientes e
     JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
     JOIN ${SCHEMAS.ACADEMICO}.carrera car ON e.id_carrera = car.id
     LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad

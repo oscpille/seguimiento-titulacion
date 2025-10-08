@@ -12,9 +12,9 @@ export async function obtener_impresionActa(
 
     const whereString = `WHERE e.id_status = 8`;
 
-    const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY nombre, tipo');
-    const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
-    const revisionesResult = await fastify.pg.query('SELECT id_revision, rev_estatus FROM revision ORDER BY id_revision');
+    const modalidadesResult = await fastify.pg.query(`SELECT id_modalidad, nombre, tipo FROM ${SCHEMAS.TITULACION}.modalidades ORDER BY nombre, tipo`);
+    const responsablesResult = await fastify.pg.query(`SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM ${SCHEMAS.TITULACION}.usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo`);
+    const revisionesResult = await fastify.pg.query(`SELECT id_revision, rev_estatus FROM revision ORDER BY id_revision`);
     
     const expedientesResult = await fastify.pg.query(
       `SELECT
@@ -28,7 +28,7 @@ export async function obtener_impresionActa(
         e.impresion_acta,
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
         a.id
-    FROM expedientes e
+    FROM ${SCHEMAS.TITULACION}.expedientes e
     JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
     JOIN ${SCHEMAS.ACADEMICO}.carrera car ON e.id_carrera = car.id
     LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad

@@ -203,7 +203,7 @@ export async function agregar_observacion_expediente_con_usuario(db: any, id_exp
 
     const result = await db.query(
       `INSERT INTO ${SCHEMAS.TITULACION}. (id_expediente, id_alumno, comentario, id_usuario_accion, campo_status)
-       VALUES ($1, $2, $3, $4, (SELECT tipo_status FROM status WHERE id_status = (SELECT id_status FROM expedientes WHERE id_expediente = $1)))
+       VALUES ($1, $2, $3, $4, (SELECT tipo_status FROM status WHERE id_status = (SELECT id_status FROM ${SCHEMAS.TITULACION}.expedientes WHERE id_expediente = $1)))
        RETURNING id_historial`,
       [id_expediente, id_alumno, `Observación: ${comentario}`, id_usuario]
     );
@@ -244,7 +244,7 @@ export async function obtener_expedientes(
     const expedientesResult = await fastify.pg.query(
       `SELECT
         ${fieldsToSelect}
-      FROM expedientes e
+      FROM ${SCHEMAS.TITULACION}.expedientes e
       JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
       JOIN ${SCHEMAS.ACADEMICO}.carrera car ON e.id_carrera = car.id
       LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad

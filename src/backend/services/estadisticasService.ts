@@ -7,7 +7,7 @@ interface EstadisticasTitulacion {
 
 export async function estadisticasTitulacion(fastify: FastifyInstance): Promise<EstadisticasTitulacion> {
     try {
-        const totalResult = await fastify.pg.query("SELECT count(*) FROM expedientes");
+        const totalResult = await fastify.pg.query(`SELECT count(*) FROM ${SCHEMAS.TITULACION}.expedientes`);
         const total = parseInt(totalResult.rows[0].count);
 
         const modalidadesResult = await fastify.pg.query(

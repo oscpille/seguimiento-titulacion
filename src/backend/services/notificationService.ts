@@ -2,20 +2,20 @@ import { FastifyInstance } from "fastify";
 import { SCHEMAS } from "../config/config";
 
 const modalidadIds: { [key: string]: number[] } = {
-    '1': [1, 74, 81, 127],
-    '2': [6, 7, 10, 5, 8, 279],
-    '3': [9, 278, 282, 280]
+  '1': [1, 74, 81, 127],
+  '2': [6, 7, 10, 5, 8, 279],
+  '3': [9, 278, 282, 280]
 };
 
 async function getCount(fastify: FastifyInstance, whereClause: string): Promise<number> {
-    const query = `SELECT COUNT(DISTINCT e.id_expediente) as count FROM expedientes e ${whereClause}`;
-    const result = await fastify.pg.query(query);
-    return parseInt(result.rows[0].count, 10) || 0;
+  const query = `SELECT COUNT(DISTINCT e.id_expediente) as count FROM ${SCHEMAS.TITULACION}.expedientes e ${whereClause}`;
+  const result = await fastify.pg.query(query);
+  return parseInt(result.rows[0].count, 10) || 0;
 }
 
 export async function getNotificationCounts(fastify: FastifyInstance) {
-    const counts: { [key: string]: number } = {};
-
+  const counts: { [key: string]: number } = {};
+  try {
     // Nuevas Solicitudes - Corregido para usar las columnas correctas
     const nuevasSolicitudesResult = await fastify.pg.query(
       `SELECT COUNT(DISTINCT e.id_expediente) AS count
@@ -57,4 +57,11 @@ export async function getNotificationCounts(fastify: FastifyInstance) {
     counts.citas = parseInt(citasResult.rows[0].count, 10) || 0;
 
     return counts;
+  } catch (error) {
+    throw new Error(`Error al obtener los recuentos de notificaciones ${error}`);
+    
+  
+  }
+
+
 }
