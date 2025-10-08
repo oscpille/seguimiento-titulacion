@@ -38,7 +38,7 @@ export async function obtener_citas(
         to_char(c.fecha_hora, 'YYYY-MM-DD') AS fecha,
         to_char(c.fecha_hora, 'HH24:MI') AS horario,
         a.id AS numero_cuenta,
-        a.nombre || ' ' || a.apellido_paterno || ' ' || COALESCE(a.apellido_materno, '') AS nombre_alumno,
+        a.nombre || ' ' || a.primer_apellido || ' ' || COALESCE(a.segundo_apellido, '') AS nombre_alumno,
         ca.nombre AS carrera,
         c.asistencia,
         COALESCE(u.nombre || ' ' || u.apellido_paterno, '') AS atendido_por,
@@ -46,30 +46,30 @@ export async function obtener_citas(
         COALESCE(string_agg(obs.detalle, ' | '), '') AS observaciones
       FROM ${SCHEMAS.TITULACION}.citas c
       JOIN ${SCHEMAS.ACADEMICO}.alumno a ON c.id_alumno = a.id
-      JOIN ${SCHEMAS.ACADEMICO}.carrera ca ON a.id_carrera = ca.id
+      JOIN ${SCHEMAS.ACADEMICO}.carrera ca ON c.id_carrera = ca.id
       LEFT JOIN ${SCHEMAS.TITULACION}.expedientes e ON a.id = e.id_alumno
       LEFT JOIN ${SCHEMAS.TITULACION}.usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN ${SCHEMAS.TITULACION}.observaciones obs ON c.id_cita = obs.id_cita
       WHERE c.asistencia = false OR c.documentacion = false
       GROUP BY 
-        c.id_cita, e.id_expediente, c.fecha_hora, a.id, a.nombre, a.apellido_paterno, a.apellido_materno,
+        c.id_cita, e.id_expediente, c.fecha_hora, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
         ca.nombre, c.asistencia, u.nombre, u.apellido_paterno, c.documentacion
-      ORDER BY c.fecha_hora ASC
+      ORDER BY c.fecha_hora desc
       LIMIT $1 OFFSET $2
     `;
 
 
     const result = await fastify.pg.query(query, [limit, offset]);
-    const total = await fastify.pg.query('SELECT COUNT(*) FROM citas WHERE asistencia = false OR documentacion = false');
-    return {citas: result.rows, total: total.rows[0].count};
+    const total = await fastify.pg.query(`SELECT COUNT(*) FROM ${SCHEMAS.TITULACION}.citas WHERE asistencia = false OR documentacion = false`);
+    return { citas: result.rows, total: total.rows[0].count };
   } catch (error) {
     console.error("Error al obtener citas:", error);
     throw new Error("Error al obtener citas");
   }
 }
 
-export async function actualizar_cita(fastify: FastifyInstance, cita: {id: number, asistencia: boolean, atentido_por: string, documentacion: boolean, observaciones: string, id_tipo_observacion?: number}): Promise<void> {
-  const {asistencia, atentido_por, documentacion, observaciones, id} = cita;
+export async function actualizar_cita(fastify: FastifyInstance, cita: { id: number, asistencia: boolean, atentido_por: string, documentacion: boolean, observaciones: string, id_tipo_observacion?: number }): Promise<void> {
+  const { asistencia, atentido_por, documentacion, observaciones, id } = cita;
   console.log("Updating cita with id:", id);
   try {
     // HACK: This is not ideal, but we need to get the user id from the name.
@@ -104,7 +104,7 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: {id: numbe
       [id]
     );
     const id_alumno = citaResult.rows[0].id_alumno;
-    
+
     let expedienteResult = await fastify.pg.query(
       `SELECT id_expediente FROM expedientes WHERE id_alumno = $1`,
       [id_alumno]
@@ -162,6 +162,6 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: {id: numbe
     );
 
   } catch (error) {
-    throw new Error('Error al actualizar la cita:'+ error);
+    throw new Error('Error al actualizar la cita:' + error);
   }
 }
