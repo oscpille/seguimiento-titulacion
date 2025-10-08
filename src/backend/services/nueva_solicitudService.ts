@@ -10,8 +10,8 @@ export async function obtener_nuevas_solicitudes(
   try {
     const offset = (page - 1) * limit;
     // Obtener todas las modalidades y responsables para los dropdowns
-    const modalidadesResult = await fastify.pg.query('SELECT id_modalidad, nombre, tipo FROM modalidades ORDER BY tipo, nombre');
-    const responsablesResult = await fastify.pg.query("SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo");
+    const modalidadesResult = await fastify.pg.query(`SELECT id_modalidad, nombre, tipo FROM ${SCHEMAS.TITULACION}.modalidades ORDER BY tipo, nombre`);
+    const responsablesResult = await fastify.pg.query(`SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM ${SCHEMAS.TITULACION}.usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo`);
     // Esta consulta es similar a obtener_expedientes pero filtrada para estos casos.
     const solicitudesResult = await fastify.pg.query(
       `SELECT
@@ -31,7 +31,7 @@ export async function obtener_nuevas_solicitudes(
         ) AS historial,
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
         a.id -- Se necesita para el botón de observaciones
-    FROM expedientes e
+    FROM ${SCHEMAS.TITULACION}.expedientes e
     JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
     JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id_carrera
     LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad
@@ -66,6 +66,6 @@ export async function obtener_nuevas_solicitudes(
       responsables: responsablesResult.rows };
   } catch (error) {
     console.error(error);
-    throw new Error("Error al obtener las nuevas solicitudes");
+    throw new Error(`Error al obtener las nuevas solicitudes ${error}`);
   }
 }
