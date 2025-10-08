@@ -1,9 +1,11 @@
 import { FastifyInstance } from "fastify";
+import {SCHEMAS} from "../config/config";
+
 
 export async function obtener_carreras(fastify: FastifyInstance): Promise<any> {
   try {
     const result = await fastify.pg.query(
-      `SELECT clave_carrera, nombre FROM carreras`
+      `SELECT id, nombre FROM ${SCHEMAS.ACADEMICO}.carrera`
     );
     return result.rows;
   } catch (error) {

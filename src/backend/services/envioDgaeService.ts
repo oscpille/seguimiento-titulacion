@@ -19,7 +19,7 @@ export async function obtener_envioDgae(
       `SELECT
         e.id_expediente,
         a.id AS cuenta,
-        CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
+        CONCAT(a.nombre, ' ', a.primer_apellido, ' ', COALESCE(a.segundo_apellido, '')) AS nombre_completo,
         CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera,
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
@@ -27,15 +27,15 @@ export async function obtener_envioDgae(
         e.dgae,
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
         a.id
-    FROM expedientes e
-    JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id
-    JOIN carreras car ON a.id_carrera = car.id_carrera
-    LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad 
-    LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
+    FROM ${SCHEMAS.TITULACION}.expedientes e
+    JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
+    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id_carrera
+    LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad 
+    LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
     JOIN ${SCHEMAS.TITULACION}.citas cON e.id_cita = c.id_cita
     ${whereString}
     GROUP BY 
-        e.id_expediente, a.id, a.nombre, a.apellido_paterno, a.apellido_materno, 
+        e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido, 
         car.id_carrera, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno
     ORDER BY e.fecha_inicio DESC, e.id_expediente
     LIMIT $1 OFFSET $2`,
@@ -44,7 +44,7 @@ export async function obtener_envioDgae(
 
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
-      FROM expedientes e
+      FROM ${SCHEMAS.TITULACION}.expedientes e
       JOIN ${SCHEMAS.TITULACION}.citas cON e.id_cita = c.id_cita
       ${whereString}
     `;

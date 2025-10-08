@@ -15,7 +15,7 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
 
     // Si se proporcionan datos del examen, actualizamos la tabla examen_profesional
     if (fecha_examen || typeof aprobacion === 'boolean') {
-        const expedienteResult = await fastify.pg.query(`SELECT id_examen, id_alumno FROM expedientes WHERE id_expediente = $1`, [id_expediente]);
+        const expedienteResult = await fastify.pg.query(`SELECT id_examen, id_alumno FROM ${SCHEMAS.TITULACION}.expedientes WHERE id_expediente = $1`, [id_expediente]);
         
         if (expedienteResult.rowCount > 0) {
             let id_examen = expedienteResult.rows[0].id_examen;
@@ -25,19 +25,19 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
             if (!id_examen) {
                 console.log(`No se encontró id_examen para el expediente ${id_expediente}. Creando uno nuevo.`);
                 const nuevoExamenResult = await fastify.pg.query(
-                    `INSERT INTO examen_profesional (id_exa_alumno, fecha_examen, aprobacion) VALUES ($1, $2, $3) RETURNING id_examen`,
+                    `INSERT INTO ${SCHEMAS.TITULACION}.examen_profesional (id_exa_alumno, fecha_examen, aprobacion) VALUES ($1, $2, $3) RETURNING id_examen`,
                     [id_alumno_exp, fecha_examen || null, aprobacion]
                 );
                 id_examen = nuevoExamenResult.rows[0].id_examen;
                 // Asociamos el nuevo examen al expediente
-                await fastify.pg.query(`UPDATE expedientes SET id_examen = $1 WHERE id_expediente = $2`, [id_examen, id_expediente]);
+                await fastify.pg.query(`UPDATE ${SCHEMAS.TITULACION}.expedientes SET id_examen = $1 WHERE id_expediente = $2`, [id_examen, id_expediente]);
             }
-            await fastify.pg.query(`UPDATE examen_profesional SET fecha_examen = $1, aprobacion = $2 WHERE id_examen = $3`, [fecha_examen || null, aprobacion, id_examen]);
+            await fastify.pg.query(`UPDATE ${SCHEMAS.TITULACION}.examen_profesional SET fecha_examen = $1, aprobacion = $2 WHERE id_examen = $3`, [fecha_examen || null, aprobacion, id_examen]);
         }
     }
 
     // Obtener estado actual para generar el comentario
-    const expedienteActual = await fastify.pg.query('SELECT * FROM expedientes WHERE id_expediente = $1', [id_expediente]);
+    const expedienteActual = await fastify.pg.query(`SELECT * FROM ${SCHEMAS.TITULACION}.expedientes WHERE id_expediente = $1`, [id_expediente]);
     if (expedienteActual.rowCount === 0) {
       throw new Error(`Expediente con id ${id_expediente} no encontrado.`);
     }
@@ -49,10 +49,10 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
 
     // Esta lógica solo debe aplicarse si el estatus no es ya uno de los finales (Liberado, Examen, etc.)
     if (revisionActual && ![6, 7, 8, 9, 11, 12].includes(estatus_anterior)) {
-        const revisionRes = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id_revision = $1', [revisionActual]);
+        const revisionRes = await fastify.pg.query(`SELECT ${SCHEMAS.TITULACION}.rev_estatus FROM revision WHERE id_revision = $1`, [revisionActual]);
         if (revisionRes.rowCount > 0) {
             const nuevoEstatusTexto = revisionRes.rows[0].rev_estatus;
-            const statusRes = await fastify.pg.query('SELECT id_status FROM status WHERE tipo_status = $1', [nuevoEstatusTexto]);
+            const statusRes = await fastify.pg.query(`SELECT id_status FROM ${SCHEMAS.TITULACION}.status WHERE tipo_status = $1`, [nuevoEstatusTexto]);
             if (statusRes.rowCount > 0) {
                 nuevoEstatusId = statusRes.rows[0].id_status;
             }
@@ -107,7 +107,7 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     // Desde la tabla de Examen Profesional, solo se actualiza la modalidad.
     // Los demás campos como responsable o revisiones se manejan en otras tablas.
     const result = await fastify.pg.query(
-      `UPDATE expedientes 
+      `UPDATE ${SCHEMAS.TITULACION}.expedientes 
        SET 
          id_modalidad = COALESCE($1, id_modalidad),
          id_responsable = COALESCE($2, id_responsable),
@@ -130,22 +130,22 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     // Generar comentario detallado para el historial
     const cambios = [];
     if (id_modalidad && id_modalidad !== id_modalidad_anterior) {
-      const res = await fastify.pg.query('SELECT nombre FROM modalidades WHERE id_modalidad = $1', [id_modalidad]);
+      const res = await fastify.pg.query(`SELECT nombre FROM ${SCHEMAS.TITULACION}.modalidades WHERE id_modalidad = $1`, [id_modalidad]);
       cambios.push(`Opción de Titulación actualizada a: '${res.rows[0].nombre}'`);
     }
     if (id_responsable && id_responsable !== id_responsable_anterior) {
       cambios.push(`Responsable actualizado a: '${responsable}'`);
     }
     if (id_rev_ofic && id_rev_ofic !== id_rev_ofic_anterior) {
-      const res = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id_revision = $1', [id_rev_ofic]);
+      const res = await fastify.pg.query(`SELECT ${SCHEMAS.TITULACION}.rev_estatus FROM revision WHERE id_revision = $1`, [id_rev_ofic]);
       cambios.push(`Estatus actualizado a: '${res.rows[0].rev_estatus}'`);
     }
     if (id_rev_jefe && id_rev_jefe !== id_rev_jefe_anterior) {
-      const res = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id_revision = $1', [id_rev_jefe]);
+      const res = await fastify.pg.query(`SELECT ${SCHEMAS.TITULACION}.rev_estatus FROM revision WHERE id_revision = $1`, [id_rev_jefe]);
       cambios.push(`Revisión Jefe actualizada a: '${res.rows[0].rev_estatus}'`);
     }
     if (id_rev_acad && id_rev_acad !== id_rev_acad_anterior) {
-      const res = await fastify.pg.query('SELECT rev_estatus FROM revision WHERE id_revision = $1', [id_rev_acad]);
+      const res = await fastify.pg.query(`SELECT ${SCHEMAS.TITULACION}.rev_estatus FROM revision WHERE id_revision = $1`, [id_rev_acad]);
       cambios.push(`Revisión Académica actualizada a: '${res.rows[0].rev_estatus}'`);
     }
 
@@ -159,13 +159,13 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
 
       // Obtener el texto del estatus anterior para el historial usando el id_status guardado
       let estatusAnteriorTexto = 'Desconocido';
-      const estatusAnteriorRes = await fastify.pg.query('SELECT tipo_status FROM status WHERE id_status = $1', [estatus_anterior]);
+      const estatusAnteriorRes = await fastify.pg.query(`SELECT ${SCHEMAS.TITULACION}.tipo_status FROM status WHERE id_status = $1`, [estatus_anterior]);
       if (estatusAnteriorRes.rowCount > 0) {
         estatusAnteriorTexto = estatusAnteriorRes.rows[0].tipo_status;
       }
 
       await fastify.pg.query(
-        `INSERT INTO historial_expedientes (id_expediente, id_alumno, comentario, id_usuario_accion, campo_status)
+        `INSERT INTO ${SCHEMAS.TITULACION}.historial_expedientes (id_expediente, id_alumno, comentario, id_usuario_accion, campo_status)
          VALUES ($1, $2, $3, $4, $5)`,
         [id_expediente, id_alumno, comentarioHistorial, id_usuario_accion, estatusAnteriorTexto]
       );
@@ -174,7 +174,7 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     // Si se proporcionó un comentario, guardarlo también en la tabla de observaciones
     if (comentario && comentario.trim()) {
       await fastify.pg.query(
-        `INSERT INTO observaciones (id_expediente, id_cita, fecha_hora, id_tipo_observacion, detalle, atendido) VALUES ($1, $2, NOW(), $3, $4, false)`,
+        `INSERT INTO ${SCHEMAS.TITULACION}.observaciones (id_expediente, id_cita, fecha_hora, id_tipo_observacion, detalle, atendido) VALUES ($1, $2, NOW(), $3, $4, false)`,
         [id_expediente, id_cita, id_tipo_observacion, comentario.trim()]
       );
     }
@@ -188,7 +188,7 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
 
 export async function agregar_observacion_expediente_con_usuario(db: any, id_expediente: number, comentario: string, id_usuario: number): Promise<any> {
   try {
-    const expedienteResult = await db.query(`SELECT id_alumno, id_cita FROM expedientes WHERE id_expediente = $1`, [id_expediente]);
+    const expedienteResult = await db.query(`SELECT id_alumno, id_cita FROM ${SCHEMAS.TITULACION}.expedientes WHERE id_expediente = $1`, [id_expediente]);
     if (expedienteResult.rowCount === 0) {
       throw new Error(`Expediente con id ${id_expediente} no encontrado.`);
     }
@@ -197,12 +197,12 @@ export async function agregar_observacion_expediente_con_usuario(db: any, id_exp
 
     // También insertamos en la tabla de observaciones para mantener la consistencia
     await db.query(
-      `INSERT INTO observaciones (id_expediente, id_cita, fecha_hora, id_tipo_observacion, detalle, atendido) VALUES ($1, $2, NOW(), 1, $3, false)`,
+      `INSERT INTO ${SCHEMAS.TITULACION}.observaciones (id_expediente, id_cita, fecha_hora, id_tipo_observacion, detalle, atendido) VALUES ($1, $2, NOW(), 1, $3, false)`,
       [id_expediente, id_cita, comentario]
     );
 
     const result = await db.query(
-      `INSERT INTO historial_expedientes (id_expediente, id_alumno, comentario, id_usuario_accion, campo_status)
+      `INSERT INTO ${SCHEMAS.TITULACION}. (id_expediente, id_alumno, comentario, id_usuario_accion, campo_status)
        VALUES ($1, $2, $3, $4, (SELECT tipo_status FROM status WHERE id_status = (SELECT id_status FROM expedientes WHERE id_expediente = $1)))
        RETURNING id_historial`,
       [id_expediente, id_alumno, `Observación: ${comentario}`, id_usuario]
@@ -227,14 +227,16 @@ export async function obtener_expedientes(
     const defaultFields = [
       'e.id_expediente',
       'a.id AS cuenta',
-      "CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo",
-      "CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera",
+      "CONCAT(a.nombre, ' ', a.primer_apellido, ' ', COALESCE(a.segundo_apellido, '')) AS nombre_completo",
+      "CONCAT(car.id, ' - ', car.nombre) AS carrera",
       "COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario",
       "COALESCE(m.nombre, 'No asignada') AS tipo_modalidad",
       "COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion",
       'COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos',
       'a.id',
-      `(SELECT COUNT(*) > 0 FROM observaciones o JOIN tipo_observaciones tobs ON o.id_tipo_observacion = tobs.id_tipo_observacion WHERE o.id_expediente = e.id_expediente AND o.atendido = false AND tobs.tipo_observacion != 'Nota') AS tiene_observacion_pendiente`
+      `(SELECT COUNT(*) > 0 FROM ${SCHEMAS.TITULACION}.observaciones o 
+      JOIN ${SCHEMAS.TITULACION}.tipo_observaciones tobs ON o.id_tipo_observacion = tobs.id_tipo_observacion 
+      WHERE o.id_expediente = e.id_expediente AND o.atendido = false AND tobs.tipo_observacion != 'Nota') AS tiene_observacion_pendiente`
     ];
 
     const fieldsToSelect = [...defaultFields, ...selectFields].join(',\n');
@@ -243,15 +245,15 @@ export async function obtener_expedientes(
       `SELECT
         ${fieldsToSelect}
       FROM expedientes e
-      JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id
-      JOIN carreras car ON a.id_carrera = car.id_carrera
-      LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
-      LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
-      LEFT JOIN examen_profesional ep ON e.id_examen = ep.id_examen
+      JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
+      JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id_carrera
+      LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad
+      LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
+      LEFT JOIN ${SCHEMAS.TITULACION}.examen_profesional ep ON e.id_examen = ep.id_examen
       JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
       ${whereClause}
       GROUP BY 
-          e.id_expediente, a.id, a.nombre, a.apellido_paterno, a.apellido_materno,
+          e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
           car.id_carrera, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno, ep.fecha_examen, ep.aprobacion, e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad
       ORDER BY e.fecha_inicio DESC, e.id_expediente
       LIMIT $1 OFFSET $2`,
@@ -260,7 +262,7 @@ export async function obtener_expedientes(
 
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
-      FROM expedientes e
+      FROM ${SCHEMAS.TITULACION}.expedientes e
       JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
       ${whereClause}
     `;

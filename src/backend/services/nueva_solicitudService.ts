@@ -17,7 +17,7 @@ export async function obtener_nuevas_solicitudes(
       `SELECT
         e.id_expediente,
         a.id AS cuenta,
-        CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
+        CONCAT(a.nombre, ' ', a.primer_apellido, ' ', COALESCE(a.segundo_apellido, '')) AS nombre_completo,
         CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
         e.id_status as estatus,
@@ -32,8 +32,8 @@ export async function obtener_nuevas_solicitudes(
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
         a.id -- Se necesita para el botón de observaciones
     FROM expedientes e
-    JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id
-    JOIN carreras car ON a.id_carrera = car.id_carrera
+    JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
+    JOIN carrera car ON a.id_carrera = car.id_carrera
     LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
     LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
@@ -43,7 +43,7 @@ export async function obtener_nuevas_solicitudes(
     GROUP BY
         e.id_expediente,
         a.id,
-        a.nombre, a.apellido_paterno, a.apellido_materno,
+        a.nombre, a.primer_apellido, a.segundo_apellido,
         car.id_carrera, car.nombre, m.tipo, e.id_status,
         m.nombre, ur.nombre, ur.apellido_paterno
     ORDER BY e.fecha_inicio DESC

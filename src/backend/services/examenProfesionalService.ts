@@ -20,7 +20,7 @@ export async function obtener_examenProfesional(
       `SELECT
         e.id_expediente,
         a.id AS cuenta,
-        CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', COALESCE(a.apellido_materno, '')) AS nombre_completo,
+        CONCAT(a.nombre, ' ', a.primer_apellido, ' ', COALESCE(a.segundo_apellido, '')) AS nombre_completo,
         CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
         COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
@@ -38,20 +38,20 @@ export async function obtener_examenProfesional(
          '; ' ORDER BY he.fecha_hora) AS historial,
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
         a.id
-    FROM expedientes e
-    JOIN ${SCHEMAS.ACADEMICO}.alumnos a ON e.id_alumno = a.id
-    JOIN carreras car ON a.id_carrera = car.id_carrera
-    LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
-    LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
-    LEFT JOIN revision r_ofic ON e.id_rev_ofic = r_ofic.id_revision
-    LEFT JOIN revision r_jefe ON e.id_rev_jefe = r_jefe.id_revision
-    LEFT JOIN revision r_acad ON e.id_rev_acad = r_acad.id_revision
-    LEFT JOIN examen_profesional ep ON e.id_examen = ep.id_examen
-    LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
+    FROM ${SCHEMAS.TITULACION}.expedientes e
+    JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
+    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON e.id_carrera = car.id
+    LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad
+    LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
+    LEFT JOIN ${SCHEMAS.TITULACION}.revision r_ofic ON e.id_rev_ofic = r_ofic.id_revision
+    LEFT JOIN ${SCHEMAS.TITULACION}.revision r_jefe ON e.id_rev_jefe = r_jefe.id_revision
+    LEFT JOIN ${SCHEMAS.TITULACION}.revision r_acad ON e.id_rev_acad = r_acad.id_revision
+    LEFT JOIN ${SCHEMAS.TITULACION}.examen_profesional ep ON e.id_examen = ep.id_examen
+    LEFT JOIN ${SCHEMAS.TITULACION}.historial_expedientes he ON e.id_expediente = he.id_expediente
     JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
     ${whereString}
     GROUP BY 
-        e.id_expediente, a.id, a.nombre, a.apellido_paterno, a.apellido_materno,
+        e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
         car.id_carrera, car.nombre, m.tipo, e.id_status, m.nombre, 
         e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad, ep.fecha_examen, ep.aprobacion, m.nombre,
         ur.nombre, ur.apellido_paterno, m.id_modalidad
@@ -62,7 +62,7 @@ export async function obtener_examenProfesional(
 
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
-      FROM expedientes e
+      FROM ${SCHEMAS.TITULACION}.expedientes e
       JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
       ${whereString}
     `;
@@ -94,7 +94,7 @@ export async function reagendar_examen(
 
     // 1. Obtener el id_examen actual del expediente
     const expedienteResult = await client.query(
-      `SELECT id_examen FROM expedientes WHERE id_expediente = $1`,
+      `SELECT id_examen FROM ${SCHEMAS.TITULACION}.expedientes WHERE id_expediente = $1`,
       [id_expediente]
     );
 
@@ -106,14 +106,14 @@ export async function reagendar_examen(
 
     // 3. Crear una nueva entrada en examen_profesional para el mismo alumno
     const nuevoExamenResult = await client.query(
-      `INSERT INTO examen_profesional (id_exa_alumno, fecha_examen, aprobacion) VALUES ($1, $2, NULL) RETURNING id_examen`,
+      `INSERT INTO ${SCHEMAS.TITULACION}.examen_profesional (id_exa_alumno, fecha_examen, aprobacion) VALUES ($1, $2, NULL) RETURNING id_examen`,
       [id_alumno, fecha_examen || null]
     );
     const nuevo_id_examen = nuevoExamenResult.rows[0].id_examen;
 
     // 4. Actualizar el expediente para que apunte al nuevo examen
     await client.query(
-      `UPDATE expedientes SET id_examen = $1 WHERE id_expediente = $2`,
+      `UPDATE ${SCHEMAS.TITULACION}.expedientes SET id_examen = $1 WHERE id_expediente = $2`,
       [nuevo_id_examen, id_expediente]
     );
 

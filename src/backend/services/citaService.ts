@@ -39,21 +39,21 @@ export async function obtener_citas(
         to_char(c.fecha_hora, 'HH24:MI') AS horario,
         a.id AS numero_cuenta,
         a.nombre || ' ' || a.primer_apellido || ' ' || COALESCE(a.segundo_apellido, '') AS nombre_alumno,
-        ca.nombre AS carrera,
+        car.nombre AS carrera,
         c.asistencia,
         COALESCE(u.nombre || ' ' || u.apellido_paterno, '') AS atendido_por,
         c.documentacion,
         COALESCE(string_agg(obs.detalle, ' | '), '') AS observaciones
       FROM ${SCHEMAS.TITULACION}.citas c
       JOIN ${SCHEMAS.ACADEMICO}.alumno a ON c.id_alumno = a.id
-      JOIN ${SCHEMAS.ACADEMICO}.carrera ca ON c.id_carrera = ca.id
+      JOIN ${SCHEMAS.ACADEMICO}.carrera car ON c.id_carrera = car.id
       LEFT JOIN ${SCHEMAS.TITULACION}.expedientes e ON a.id = e.id_alumno
       LEFT JOIN ${SCHEMAS.TITULACION}.usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN ${SCHEMAS.TITULACION}.observaciones obs ON c.id_cita = obs.id_cita
       WHERE c.asistencia = false OR c.documentacion = false
       GROUP BY 
         c.id_cita, e.id_expediente, c.fecha_hora, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
-        ca.nombre, c.asistencia, u.nombre, u.apellido_paterno, c.documentacion
+        car.nombre, c.asistencia, u.nombre, u.apellido_paterno, c.documentacion
       ORDER BY c.fecha_hora desc
       LIMIT $1 OFFSET $2
     `;

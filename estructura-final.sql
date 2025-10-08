@@ -536,7 +536,7 @@ ALTER TABLE ONLY public.usuarios ALTER COLUMN id_usuario SET DEFAULT nextval('pu
 
 
 --
--- Name: alumnos alumnos_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: alumno alumnos_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.alumnos
@@ -640,7 +640,7 @@ ALTER TABLE ONLY public.usuarios
 
 
 --
--- Name: alumnos alumnos_id_carrera_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: alumno alumnos_id_carrera_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.alumnos
