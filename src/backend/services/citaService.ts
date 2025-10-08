@@ -100,13 +100,13 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: { id: numb
     let id_expediente = null;
     let fueExpedienteNuevo = false;
     const citaResult = await fastify.pg.query(
-      `SELECT id_alumno FROM citas WHERE id_cita = $1`,
+      `SELECT id_alumno, id_carrera FROM ${SCHEMAS.TITULACION}.citas WHERE id_cita = $1`,
       [id]
     );
-    const id_alumno = citaResult.rows[0].id_alumno;
+    const { id_alumno, id_carrera } = citaResult.rows[0];
 
     let expedienteResult = await fastify.pg.query(
-      `SELECT id_expediente FROM expedientes WHERE id_alumno = $1`,
+      `SELECT id_expediente FROM ${SCHEMAS.TITULACION}.expedientes WHERE id_alumno = $1`,
       [id_alumno]
     );
 
@@ -115,8 +115,8 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: { id: numb
     } else if (asistencia && documentacion) {
       // Crear un nuevo expediente solo si no existe uno para este estudiante y se cumplen las condiciones
       const newExpedienteResult = await fastify.pg.query(
-        `INSERT INTO expedientes (id_alumno, id_cita, id_modalidad, fecha_inicio, id_status) VALUES ($1, $2, NULL, NOW(), 2) RETURNING id_expediente`,
-        [id_alumno, id]
+        `INSERT INTO ${SCHEMAS.TITULACION}.expedientes (id_alumno, id_cita, id_modalidad, fecha_inicio, id_status,id_carrera) VALUES ($1, $2, NULL, NOW(), 2, $3) RETURNING id_expediente`,
+        [id_alumno, id, id_carrera]
       );
       id_expediente = newExpedienteResult.rows[0].id_expediente;
       fueExpedienteNuevo = true;

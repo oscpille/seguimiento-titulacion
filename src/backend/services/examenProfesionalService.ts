@@ -21,7 +21,7 @@ export async function obtener_examenProfesional(
         e.id_expediente,
         a.id AS cuenta,
         CONCAT(a.nombre, ' ', a.primer_apellido, ' ', COALESCE(a.segundo_apellido, '')) AS nombre_completo,
-        CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera,
+        CONCAT(car.id, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
         COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
         e.id_rev_ofic,
@@ -52,7 +52,7 @@ export async function obtener_examenProfesional(
     ${whereString}
     GROUP BY 
         e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
-        car.id_carrera, car.nombre, m.tipo, e.id_status, m.nombre, 
+        car.id, car.nombre, m.tipo, e.id_status, m.nombre, 
         e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad, ep.fecha_examen, ep.aprobacion, m.nombre,
         ur.nombre, ur.apellido_paterno, m.id_modalidad
     ORDER BY e.fecha_inicio DESC, e.id_expediente

@@ -19,7 +19,7 @@ export async function obtener_cancelados(
         e.id_expediente,
         a.id AS cuenta,
         CONCAT(a.nombre, ' ', a.primer_apellido, ' ', COALESCE(a.segundo_apellido, '')) AS nombre_completo,
-        CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera,
+        CONCAT(car.id, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
         COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
         e.id_status as forma_titulacion,
@@ -34,7 +34,7 @@ export async function obtener_cancelados(
         a.id
     FROM expedientes e
     JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id = a.id
-    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id_carrera
+    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON e.id_carrera = car.id
     LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad 
     LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
     LEFT JOIN ${SCHEMAS.TITULACION}.historial_expedientes he ON e.id_expediente = he.id_expediente
@@ -42,7 +42,7 @@ export async function obtener_cancelados(
     ${whereString}
     GROUP BY 
         e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido, 
-        car.id_carrera, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno
+        car.id, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno
     ORDER BY e.fecha_inicio DESC, e.id_expediente
     LIMIT $1 OFFSET $2`,
       [limit, offset]

@@ -36,7 +36,7 @@ export async function obtener_modalidadDos(
         e.id_expediente,
         a.id AS cuenta,
         CONCAT(a.nombre, ' ', a.primer_apellido, ' ', COALESCE(a.segundo_apellido, '')) AS nombre_completo,
-        CONCAT(car.id_carrera, ' - ', car.nombre) AS carrera,
+        CONCAT(car.id, ' - ', car.nombre) AS carrera,
         COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
         COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
         e.id_rev_ofic,
@@ -64,7 +64,7 @@ export async function obtener_modalidadDos(
         ) AS tiene_observacion_pendiente
     FROM expedientes e
     JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
-    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id_carrera
+    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON e.id_carrera = car.id
     LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
     LEFT JOIN ${SCHEMAS.TITULACION}.revision r_ofic ON e.id_rev_ofic = r_ofic.id_revision
@@ -75,7 +75,7 @@ export async function obtener_modalidadDos(
     ${whereString}
     GROUP BY 
         e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
-        car.id_carrera, car.nombre, m.tipo, e.id_status, m.nombre, 
+        car.id, car.nombre, m.tipo, e.id_status, m.nombre, 
         e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad,
         r_ofic.rev_estatus, r_jefe.rev_estatus, r_acad.rev_estatus,
         ur.nombre, ur.apellido_paterno, m.id_modalidad

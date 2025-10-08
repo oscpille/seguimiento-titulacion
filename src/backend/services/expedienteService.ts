@@ -246,7 +246,7 @@ export async function obtener_expedientes(
         ${fieldsToSelect}
       FROM expedientes e
       JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
-      JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id_carrera
+      JOIN ${SCHEMAS.ACADEMICO}.carrera car ON e.id_carrera = car.id
       LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad
       LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
       LEFT JOIN ${SCHEMAS.TITULACION}.examen_profesional ep ON e.id_examen = ep.id_examen
@@ -254,7 +254,7 @@ export async function obtener_expedientes(
       ${whereClause}
       GROUP BY 
           e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
-          car.id_carrera, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno, ep.fecha_examen, ep.aprobacion, e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad
+          car.id, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno, ep.fecha_examen, ep.aprobacion, e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad
       ORDER BY e.fecha_inicio DESC, e.id_expediente
       LIMIT $1 OFFSET $2`,
       [limit, offset]
