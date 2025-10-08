@@ -14,7 +14,7 @@ export async function obtener_impresionActa(
 
     const modalidadesResult = await fastify.pg.query(`SELECT id_modalidad, nombre, tipo FROM ${SCHEMAS.TITULACION}.modalidades ORDER BY nombre, tipo`);
     const responsablesResult = await fastify.pg.query(`SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM ${SCHEMAS.TITULACION}.usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo`);
-    const revisionesResult = await fastify.pg.query(`SELECT id_revision, rev_estatus FROM revision ORDER BY id_revision`);
+    const revisionesResult = await fastify.pg.query(`SELECT id_revision, rev_estatus FROM ${SCHEMAS.TITULACION}.revision ORDER BY id_revision`);
     
     const expedientesResult = await fastify.pg.query(
       `SELECT
