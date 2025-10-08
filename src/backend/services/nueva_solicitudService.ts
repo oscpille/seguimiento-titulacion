@@ -33,10 +33,10 @@ export async function obtener_nuevas_solicitudes(
         a.id -- Se necesita para el botón de observaciones
     FROM expedientes e
     JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
-    JOIN carrera car ON a.id_carrera = car.id_carrera
-    LEFT JOIN modalidades m ON e.id_modalidad = m.id_modalidad
-    LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
-    LEFT JOIN historial_expedientes he ON e.id_expediente = he.id_expediente
+    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id_carrera
+    LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad
+    LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
+    LEFT JOIN ${SCHEMAS.TITULACION}.historial_expedientes he ON e.id_expediente = he.id_expediente
     JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
     WHERE (c.asistencia = TRUE AND c.documentacion = TRUE)
     AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)
@@ -53,7 +53,7 @@ export async function obtener_nuevas_solicitudes(
 
     const total = await fastify.pg.query(
       `SELECT COUNT(*) AS count
-       FROM expedientes e
+       FROM ${SCHEMAS.TITULACION}.expedientes e
        JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
        WHERE (c.asistencia = TRUE AND c.documentacion = TRUE)
        AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)`

@@ -19,7 +19,7 @@ export async function getNotificationCounts(fastify: FastifyInstance) {
     // Nuevas Solicitudes - Corregido para usar las columnas correctas
     const nuevasSolicitudesResult = await fastify.pg.query(
       `SELECT COUNT(DISTINCT e.id_expediente) AS count
-       FROM expedientes e
+       FROM ${SCHEMAS.TITULACION}.expedientes e
        JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
        WHERE (c.asistencia = TRUE AND c.documentacion = TRUE)
        AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)`

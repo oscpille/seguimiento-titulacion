@@ -19,19 +19,19 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
         'Observaciones' AS estatus,
         u.nombre || ' ' || u.apellido_paterno AS atendido_por,
         he.comentario AS accion_historial
-      FROM observaciones o 
+      FROM ${SCHEMAS.TITULACION}.observaciones o 
       LEFT JOIN ${SCHEMAS.TITULACION}.citas c ON o.id_cita = c.id_cita
-      LEFT JOIN tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
-      LEFT JOIN usuarios u ON c.id_receptor = u.id_usuario
+      LEFT JOIN ${SCHEMAS.TITULACION}.tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
+      LEFT JOIN ${SCHEMAS.TITULACION}.usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN LATERAL (
           SELECT comentario FROM historial_expedientes
           WHERE id_expediente = o.id_expediente
           ORDER BY fecha_hora DESC
           LIMIT 1
       ) he ON true
-      JOIN expedientes e ON o.id_expediente = e.id_expediente
+      JOIN ${SCHEMAS.TITULACION}.expedientes e ON o.id_expediente = e.id_expediente
       JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
-      LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
+      LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
       WHERE e.id_alumno = $1
       ORDER BY o.fecha_hora DESC
       LIMIT $2 OFFSET $3;`,
@@ -39,8 +39,8 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
     );
 
     const countResult = await fastify.pg.query(
-      `SELECT COUNT(*) FROM observaciones o
-       JOIN expedientes e ON o.id_expediente = e.id_expediente
+      `SELECT COUNT(*) FROM ${SCHEMAS.TITULACION}.observaciones o
+       JOIN ${SCHEMAS.TITULACION}.expedientes e ON o.id_expediente = e.id_expediente
        WHERE e.id_alumno = $1`,
       [id_alumno]
     );
@@ -55,7 +55,7 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
 export async function agregar_observacion(fastify: FastifyInstance, id_expediente: number, id_tipo_observacion: number, detalle: string): Promise<void> {
   try {
     await fastify.pg.query(
-      `INSERT INTO observaciones (id_expediente, id_tipo_observacion, detalle, fecha_hora, atendido)
+      `INSERT INTO ${SCHEMAS.TITULACION}.observaciones (id_expediente, id_tipo_observacion, detalle, fecha_hora, atendido)
        VALUES ($1, $2, $3, NOW(), false)`,
       [id_expediente, id_tipo_observacion, detalle]
     );
@@ -69,14 +69,14 @@ export async function agregar_observacion_para_alumno(fastify: FastifyInstance, 
     let id_expediente;
     try {
         // Verificar si ya existe un expediente para el alumno
-        const expedienteExistente = await fastify.pg.query('SELECT id_expediente FROM expedientes WHERE id_alumno = $1', [id_alumno]);
+        const expedienteExistente = await fastify.pg.query(`SELECT id_expediente FROM ${SCHEMAS.TITULACION}.expedientes WHERE id_alumno = $1`, [id_alumno]);
 
         if (expedienteExistente.rows.length > 0) {
             id_expediente = expedienteExistente.rows[0].id_expediente;
         } else {
             // Si no existe, crear un nuevo expediente
             const nuevoExpediente = await fastify.pg.query(
-                'INSERT INTO expedientes (id_alumno, id_status) VALUES ($1, $2) RETURNING id_expediente',
+                `INSERT INTO ${SCHEMAS.TITULACION}.expedientes (id_alumno, id_status) VALUES ($1, $2) RETURNING id_expediente`,
                 [id_alumno, 2] // 2 es el id_status para 'Nuevas Solicitudes'
             );
             id_expediente = nuevoExpediente.rows[0].id_expediente;
@@ -86,9 +86,9 @@ export async function agregar_observacion_para_alumno(fastify: FastifyInstance, 
         await agregar_observacion(fastify, id_expediente, id_tipo_observacion, detalle);
 
         // Si la observación no es de tipo "Nota", actualizar la revisión académica
-        const tipoObsResult = await fastify.pg.query('SELECT tipo_observacion FROM tipo_observaciones WHERE id_tipo_observacion = $1', [id_tipo_observacion]);
+        const tipoObsResult = await fastify.pg.query(`SELECT ${SCHEMAS.TITULACION}.tipo_observacion FROM tipo_observaciones WHERE id_tipo_observacion = $1`, [id_tipo_observacion]);
         if (tipoObsResult.rows.length > 0 && tipoObsResult.rows[0].tipo_observacion !== 'Nota') {
-            await fastify.pg.query('UPDATE expedientes SET id_rev_acad = 2 WHERE id_expediente = $1', [id_expediente]);
+            await fastify.pg.query(`UPDATE ${SCHEMAS.TITULACION}.expedientes SET id_rev_acad = 2 WHERE id_expediente = $1`, [id_expediente]);
         }
 
     } catch (error) {
@@ -100,7 +100,7 @@ export async function agregar_observacion_para_alumno(fastify: FastifyInstance, 
 export async function marcar_observacion_atendida(fastify: FastifyInstance, id_observacion: number, atendido: boolean): Promise<void> {
   try {
     await fastify.pg.query(
-      `UPDATE observaciones SET atendido = $1 WHERE id_observacion = $2`,
+      `UPDATE ${SCHEMAS.TITULACION}.observaciones SET atendido = $1 WHERE id_observacion = $2`,
       [atendido, id_observacion]
     );
   } catch (error) {
@@ -127,19 +127,19 @@ export async function obtener_observaciones_no_notas(fastify: FastifyInstance, p
         'Observaciones' AS estatus,
         u.nombre || ' ' || u.apellido_paterno AS atendido_por,
         he.comentario AS accion_historial
-      FROM observaciones o 
+      FROM ${SCHEMAS.TITULACION}.observaciones o 
       LEFT JOIN ${SCHEMAS.TITULACION}.citas c ON o.id_cita = c.id_cita
-      LEFT JOIN tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
-      LEFT JOIN usuarios u ON c.id_receptor = u.id_usuario
+      LEFT JOIN ${SCHEMAS.TITULACION}.tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
+      LEFT JOIN ${SCHEMAS.TITULACION}.usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN LATERAL (
-          SELECT comentario FROM historial_expedientes
-          WHERE id_expediente = o.id_expediente
+          SELECT comentario FROM ${SCHEMAS.TITULACION}.historial_expedientes
+          WHERE ${SCHEMAS.TITULACION}.id_expediente = o.id_expediente
           ORDER BY fecha_hora DESC
           LIMIT 1
       ) he ON true
-      JOIN expedientes e ON o.id_expediente = e.id_expediente
+      JOIN ${SCHEMAS.TITULACION}.expedientes e ON o.id_expediente = e.id_expediente
       JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
-      LEFT JOIN usuarios ur ON e.id_responsable = ur.id_usuario
+      LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
       WHERE t_obs.tipo_observacion != 'Nota'
       ORDER BY o.fecha_hora DESC
       LIMIT $1 OFFSET $2;`,
@@ -147,8 +147,8 @@ export async function obtener_observaciones_no_notas(fastify: FastifyInstance, p
     );
 
     const countResult = await fastify.pg.query(
-      `SELECT COUNT(*) FROM observaciones o
-       LEFT JOIN tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
+      `SELECT COUNT(*) FROM ${SCHEMAS.TITULACION}.observaciones o
+       LEFT JOIN ${SCHEMAS.TITULACION}.tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
        WHERE t_obs.tipo_observacion != 'Nota'`
     );
 

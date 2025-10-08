@@ -21,7 +21,7 @@ export async function obtener_finalizados(
         COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
         to_char(ep.fecha_examen, 'YYYY-MM-DD') AS fecha_examen,
         a.id
-    FROM expedientes e
+    FROM ${SCHEMAS.TITULACION}.expedientes e
     JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
     JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id_carrera
     LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad 
