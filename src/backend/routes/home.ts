@@ -113,7 +113,7 @@ export default async function homeRoutes(fastify: FastifyInstance) {
         const historial = await obtener_historial(fastify, id_alumno, page, limit);
         return reply.send(historial);
     } catch (error) {
-        return reply.code(500).send('Error al obtener el historial');
+        return reply.code(500).send(`Error al obtener el historial ${error}`);
     }
   });
 

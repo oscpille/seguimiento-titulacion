@@ -12,7 +12,7 @@ export default async function expedientes(fastify: FastifyInstance) {
             return reply.send(data);
         } catch (error) {
             console.error(error);
-            return reply.code(500).send('Error al obtener expedientes de Envío a DGAE');
+            return reply.code(500).send(`Error al obtener expedientes de Envío a DGAE ${error}`);
         }
     });
 }

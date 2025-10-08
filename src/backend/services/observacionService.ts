@@ -24,7 +24,7 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
       LEFT JOIN ${SCHEMAS.TITULACION}.tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
       LEFT JOIN ${SCHEMAS.TITULACION}.usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN LATERAL (
-          SELECT comentario FROM historial_expedientes
+          SELECT comentario FROM ${SCHEMAS.TITULACION}.expedientes
           WHERE id_expediente = o.id_expediente
           ORDER BY fecha_hora DESC
           LIMIT 1
@@ -154,7 +154,7 @@ export async function obtener_observaciones_no_notas(fastify: FastifyInstance, p
 
     return { observaciones: result.rows, total: parseInt(countResult.rows[0].count, 10) };
   } catch (error) {
-    console.error("Error al obtener observaciones no notas:", error);
-    throw error;
+    
+    return (`Error al obtener las observaciones no notas ${error}`);
   }
 }

@@ -4,7 +4,7 @@ import { SCHEMAS } from "../config/config";
 
 export async function obtener_historial(fastify: FastifyInstance, id_alumno?: string, page: number = 1, limit: number = 10): Promise<any> {
   try {
-    let countQuery = `SELECT COUNT(*) FROM historial_expedientes he`;
+    let countQuery = `SELECT COUNT(*) FROM ${SCHEMAS.TITULACION}.expedientes he`;
     let query = `SELECT
           to_char(he.fecha_hora, 'YYYY-MM-DD HH24:MI:SS') AS "fecha_y_hora",
           a.id AS "id_del_alumno",
@@ -23,7 +23,7 @@ export async function obtener_historial(fastify: FastifyInstance, id_alumno?: st
       FROM ${SCHEMAS.TITULACION}.historial_expedientes he
       LEFT JOIN ${SCHEMAS.TITULACION}.expedientes e ON he.id_expediente = e.id_expediente
       JOIN ${SCHEMAS.ACADEMICO}.alumno a ON he.id_alumno = a.id
-      LEFT JOIN usuarios u_accion ON he.id_usuario_accion = u_accion.id_usuario
+      LEFT JOIN ${SCHEMAS.TITULACION}.usuarios u_accion ON he.id_usuario_accion = u_accion.id_usuario
     `;
 
     const params: any[] = [];
@@ -46,7 +46,7 @@ export async function obtener_historial(fastify: FastifyInstance, id_alumno?: st
     return { historial: result.rows, total };
 
   } catch (error) {
-    console.error("Error al obtener el historial:", error);
-    throw new Error("Error al obtener el historial");
+    
+    throw new Error(`Error al obtener el historial ${error}`);
   }
 }

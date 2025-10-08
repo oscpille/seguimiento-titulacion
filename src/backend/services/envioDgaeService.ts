@@ -32,7 +32,7 @@ export async function obtener_envioDgae(
     JOIN ${SCHEMAS.ACADEMICO}.carrera car ON e.id_carrera = car.id
     LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad 
     LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
-    JOIN ${SCHEMAS.TITULACION}.citas cON e.id_cita = c.id_cita
+    JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
     ${whereString}
     GROUP BY 
         e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido, 
@@ -45,7 +45,7 @@ export async function obtener_envioDgae(
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
       FROM ${SCHEMAS.TITULACION}.expedientes e
-      JOIN ${SCHEMAS.TITULACION}.citas cON e.id_cita = c.id_cita
+      JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
       ${whereString}
     `;
 
@@ -59,6 +59,6 @@ export async function obtener_envioDgae(
       formas_titulacion: formasTitulacionResult };
   } catch (error) {
     console.error(error);
-    throw new Error("Error al obtener los expedientes de Envío a DGAE");
+    throw new Error(`Error al obtener los expedientes de Envío a DGAE ${error}`);
   }
 }
