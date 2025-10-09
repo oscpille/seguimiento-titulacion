@@ -151,13 +151,13 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: { id: numb
     // Si hay una observación, guardarla en la tabla de observaciones
     if (observaciones && observaciones.trim() && id_expediente) {
       await fastify.pg.query(
-        `INSERT INTO observaciones (id_cita, id_expediente, fecha_hora, id_tipo_observacion, detalle, atendido) VALUES ($1, $2, NOW(), $3, $4, false)`,
+        `INSERT INTO ${SCHEMAS.TITULACION}.observaciones (id_cita, id_expediente, fecha_hora, id_tipo_observacion, detalle, atendido) VALUES ($1, $2, NOW(), $3, $4, false)`,
         [id, id_expediente, cita.id_tipo_observacion, observaciones.trim()]
       );
     }
 
     await fastify.pg.query(
-      `INSERT INTO historial_expedientes (id_expediente, id_alumno, comentario, id_usuario_accion, campo_status) VALUES ($1, $2, $3, $4, 'Cita')`,
+      `INSERT INTO ${SCHEMAS.TITULACION}.historial_expedientes (id_expediente, id_alumno, comentario, id_usuario_accion, campo_status) VALUES ($1, $2, $3, $4, 'Cita')`,
       [id_expediente, id_alumno, comentarioHistorial, id_receptor]
     );
 

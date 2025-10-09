@@ -24,9 +24,9 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
       LEFT JOIN ${SCHEMAS.TITULACION}.tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
       LEFT JOIN ${SCHEMAS.TITULACION}.usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN LATERAL (
-          SELECT comentario FROM ${SCHEMAS.TITULACION}.expedientes
-          WHERE id_expediente = o.id_expediente 
-          ORDER BY fecha_hora DESC
+          SELECT he.comentario FROM ${SCHEMAS.TITULACION}.historial_expedientes he
+          WHERE he.id_expediente = o.id_expediente 
+          ORDER BY he.fecha_hora DESC
           LIMIT 1
       ) he ON true
       JOIN ${SCHEMAS.TITULACION}.expedientes e ON o.id_expediente = e.id_expediente

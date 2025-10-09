@@ -25,7 +25,7 @@ INSERT INTO prioridad (id_prioridad, tipo_prioridad) VALUES
 
 INSERT INTO status (id_status, tipo_status) VALUES
 (1, 'Citas'),
-(2, 'Nuevas Solicitudes'),
+(2, 'Nuevas Solicitudes'),  
 (3, 'Modalidad 1'),
 (4, 'Modalidad 2'),
 (5, 'Modalidad 3'),
