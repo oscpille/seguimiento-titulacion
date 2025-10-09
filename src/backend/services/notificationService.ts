@@ -18,11 +18,9 @@ export async function getNotificationCounts(fastify: FastifyInstance) {
   try {
     // Nuevas Solicitudes - Corregido para usar las columnas correctas
     const nuevasSolicitudesResult = await fastify.pg.query(
-      `SELECT COUNT(DISTINCT e.id_expediente) AS count
-       FROM ${SCHEMAS.TITULACION}.expedientes e
-       JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
-       WHERE (c.asistencia = TRUE AND c.documentacion = TRUE)
-       AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)`
+      `SELECT COUNT(*) AS count
+       FROM ${SCHEMAS.TITULACION}.expedientes e 
+       WHERE e.id_status = 2 AND (e.id_modalidad IS NULL OR e.id_responsable IS NULL)`
     );
     counts.nuevas_solicitudes = parseInt(nuevasSolicitudesResult.rows[0].count, 10) || 0;
 
@@ -39,7 +37,7 @@ export async function getNotificationCounts(fastify: FastifyInstance) {
     counts.examen_profesional = await getCount(fastify, `WHERE e.id_status = 7`);
 
     // Liberados (antes Integracion Carpeta)
-    counts.liberados = await getCount(fastify, `JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita WHERE e.id_status = 6 AND c.asistencia = TRUE AND c.documentacion = TRUE`);
+    counts.liberados = await getCount(fastify, `WHERE e.id_status = 6`);
 
     // Impresión de Acta (usa el mismo estatus que Envío DGAE)
     counts.impresion_acta = await getCount(fastify, `WHERE e.id_status = 8`);

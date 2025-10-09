@@ -18,8 +18,6 @@ export async function obtener_modalidadDos(
     // Filtro permanente para Modalidad 2
     const idsModalidadDos = modalidadIds['2'];
     let whereClauses = [
-      'c.asistencia = TRUE', 
-      'c.documentacion = TRUE',
       `e.id_modalidad IN (${idsModalidadDos.join(',')})`,
       // Añadir esta línea para ocultar expedientes ya aprobados
       `((e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1) IS NOT TRUE)`
@@ -46,12 +44,7 @@ export async function obtener_modalidadDos(
         COALESCE(r_jefe.rev_estatus, 'No asignado') AS texto_revision_jefe,
         COALESCE(r_acad.rev_estatus, 'No asignado') AS texto_revision_liberacion,
         COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
-        STRING_AGG(
-         CASE
-             WHEN he.fecha_hora IS NOT NULL AND he.comentario IS NOT NULL THEN
-                 he.fecha_hora::text || ' - ' || he.comentario
-         END,
-         '; ' ORDER BY he.fecha_hora) AS historial,
+        STRING_AGG(DISTINCT (he.fecha_hora::text || ' - ' || he.comentario), '; ') AS historial,
         COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
         a.id,
         EXISTS (
@@ -71,7 +64,6 @@ export async function obtener_modalidadDos(
     LEFT JOIN ${SCHEMAS.TITULACION}.revision r_jefe ON e.id_rev_jefe = r_jefe.id_revision
     LEFT JOIN ${SCHEMAS.TITULACION}.revision r_acad ON e.id_rev_acad = r_acad.id_revision
     LEFT JOIN ${SCHEMAS.TITULACION}.historial_expedientes he ON e.id_expediente = he.id_expediente
-    JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
     ${whereString}
     GROUP BY 
         e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
@@ -87,7 +79,6 @@ export async function obtener_modalidadDos(
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
       FROM ${SCHEMAS.TITULACION}.expedientes e
-      JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
       ${whereString}
     `;
 

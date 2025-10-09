@@ -16,15 +16,14 @@ export async function obtener_alumnos(
         a.primer_apellido,
         a.segundo_apellido,
         c.nombre as carrera
-      FROM ${SCHEMAS.ACADEMICO}.alumno a
-      join ${SCHEMAS.TITULACION}.citas c on a.id = c.id_alumno
-      JOIN ${SCHEMAS.ACADEMICO}carrera car ON car.id = c.id_carrera
+      FROM ${SCHEMAS.ACADEMICO}.alumno a 
+      JOIN ${SCHEMAS.ACADEMICO}.carrera c ON a.id_carrera = c.id
       ORDER BY a.id
       LIMIT $1 OFFSET $2`,
       [limit, offset]
     );
 
-    const total = await fastify.pg.query(`SELECT COUNT(*) FROM ${SCHEMAS.ACADEMICO}.alumnos`);
+    const total = await fastify.pg.query(`SELECT COUNT(*) FROM ${SCHEMAS.ACADEMICO}.alumno`);
 
     return { alumnos: alumnos.rows, total: total.rows[0].count };
   } catch (error) {
