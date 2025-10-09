@@ -132,8 +132,8 @@ export async function obtener_observaciones_no_notas(fastify: FastifyInstance, p
       LEFT JOIN ${SCHEMAS.TITULACION}.tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
       LEFT JOIN ${SCHEMAS.TITULACION}.usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN LATERAL (
-          SELECT comentario FROM ${SCHEMAS.TITULACION}.historial_expedientes he_inner
-          WHERE he_inner.id_expediente = o.id_expediente
+          SELECT comentario FROM ${SCHEMAS.TITULACION}.historial_expedientes he
+          WHERE he.id_expediente = o.id_expediente
           ORDER BY fecha_hora DESC
           LIMIT 1
       ) he ON true
