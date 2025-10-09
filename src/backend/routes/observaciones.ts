@@ -45,7 +45,7 @@ export default async function observaciones(fastify: FastifyInstance) {
             const observaciones = await obtener_observaciones(fastify, id_alumno, page, limit);
             return reply.send(observaciones);
         } catch (error) {
-            return reply.code(500).send('Error al obtener observaciones');
+            return reply.code(500).send(`Error al obtener observaciones ${error}`);
         }
     });
 

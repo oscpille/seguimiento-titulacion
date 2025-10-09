@@ -25,7 +25,7 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
       LEFT JOIN ${SCHEMAS.TITULACION}.usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN LATERAL (
           SELECT comentario FROM ${SCHEMAS.TITULACION}.expedientes
-          WHERE id_expediente = o.id_expediente
+          WHERE id_expediente = o.id_expediente 
           ORDER BY fecha_hora DESC
           LIMIT 1
       ) he ON true
@@ -86,7 +86,7 @@ export async function agregar_observacion_para_alumno(fastify: FastifyInstance, 
         await agregar_observacion(fastify, id_expediente, id_tipo_observacion, detalle);
 
         // Si la observación no es de tipo "Nota", actualizar la revisión académica
-        const tipoObsResult = await fastify.pg.query(`SELECT ${SCHEMAS.TITULACION}.tipo_observacion FROM tipo_observaciones WHERE id_tipo_observacion = $1`, [id_tipo_observacion]);
+        const tipoObsResult = await fastify.pg.query(`SELECT ${SCHEMAS.TITULACION}.tipo_observacion FROM ${SCHEMAS.TITULACION}tipo_observaciones WHERE id_tipo_observacion = $1`, [id_tipo_observacion]);
         if (tipoObsResult.rows.length > 0 && tipoObsResult.rows[0].tipo_observacion !== 'Nota') {
             await fastify.pg.query(`UPDATE ${SCHEMAS.TITULACION}.expedientes SET id_rev_acad = 2 WHERE id_expediente = $1`, [id_expediente]);
         }
@@ -104,7 +104,7 @@ export async function marcar_observacion_atendida(fastify: FastifyInstance, id_o
       [atendido, id_observacion]
     );
   } catch (error) {
-    console.error("Error al actualizar la observación:", error);
+    
     throw new Error("Error al actualizar la observación");
   }
 }
@@ -132,8 +132,8 @@ export async function obtener_observaciones_no_notas(fastify: FastifyInstance, p
       LEFT JOIN ${SCHEMAS.TITULACION}.tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
       LEFT JOIN ${SCHEMAS.TITULACION}.usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN LATERAL (
-          SELECT comentario FROM ${SCHEMAS.TITULACION}.historial_expedientes
-          WHERE ${SCHEMAS.TITULACION}.id_expediente = o.id_expediente
+          SELECT comentario FROM ${SCHEMAS.TITULACION}.historial_expedientes he_inner
+          WHERE he_inner.id_expediente = o.id_expediente
           ORDER BY fecha_hora DESC
           LIMIT 1
       ) he ON true
