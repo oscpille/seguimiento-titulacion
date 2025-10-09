@@ -64,7 +64,7 @@ export async function obtener_modalidadDos(
         ) AS tiene_observacion_pendiente
     FROM ${SCHEMAS.TITULACION}.expedientes e
     JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
-    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON e.id_carrera = car.id
+    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id
     LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
     LEFT JOIN ${SCHEMAS.TITULACION}.revision r_ofic ON e.id_rev_ofic = r_ofic.id_revision

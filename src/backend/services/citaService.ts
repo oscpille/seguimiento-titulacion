@@ -46,7 +46,7 @@ export async function obtener_citas(
         COALESCE(string_agg(obs.detalle, ' | '), '') AS observaciones
       FROM ${SCHEMAS.TITULACION}.citas c
       JOIN ${SCHEMAS.ACADEMICO}.alumno a ON c.id_alumno = a.id
-      JOIN ${SCHEMAS.ACADEMICO}.carrera car ON c.id_carrera = car.id
+      JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id
       LEFT JOIN ${SCHEMAS.TITULACION}.expedientes e ON a.id = e.id_alumno
       LEFT JOIN ${SCHEMAS.TITULACION}.usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN ${SCHEMAS.TITULACION}.observaciones obs ON c.id_cita = obs.id_cita

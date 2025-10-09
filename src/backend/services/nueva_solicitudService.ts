@@ -33,7 +33,7 @@ export async function obtener_nuevas_solicitudes(
         a.id -- Se necesita para el botón de observaciones
     FROM ${SCHEMAS.TITULACION}.expedientes e
     JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
-    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON e.id_carrera = car.id
+    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id
     LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
     LEFT JOIN ${SCHEMAS.TITULACION}.historial_expedientes he ON e.id_expediente = he.id_expediente
