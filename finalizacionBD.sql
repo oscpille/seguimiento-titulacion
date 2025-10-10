@@ -126,6 +126,7 @@ ALTER SEQUENCE public.examen_profesional_id_examen_seq OWNED BY public.examen_pr
 CREATE TABLE public.expedientes (
     id_expediente integer NOT NULL,
     fecha_inicio timestamp without time zone,
+    fecha_fin timestamp without time zone,
     id_alumno character(9),
     id_modalidad integer,
     id_responsable integer,

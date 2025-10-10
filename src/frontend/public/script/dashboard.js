@@ -1,6 +1,16 @@
 document.addEventListener('DOMContentLoaded', () => {
     // Gráfico de Estatus de Expedientes
     const estatusCtx = document.getElementById('estatusChart').getContext('2d');
+
+    // Definir colores UNAM
+    const unamBlue = 'rgba(30, 64, 175, 0.8)'; // Equivalente a blue-800
+    const unamGold = 'rgba(253, 224, 71, 0.8)'; // Equivalente a yellow-300
+
+    // Crear un array de colores alternados
+    const barColors = dashboardData.estatus_expedientes.labels.map((_, index) => 
+        index % 2 === 0 ? unamGold : unamBlue
+    );
+
     new Chart(estatusCtx, {
         type: 'bar',
         data: {
@@ -8,9 +18,9 @@ document.addEventListener('DOMContentLoaded', () => {
             datasets: [{
                 label: 'No. de Expedientes',
                 data: dashboardData.estatus_expedientes.data,
-                backgroundColor: 'rgba(59, 130, 246, 0.7)',
-                borderColor: 'rgba(59, 130, 246, 1)',
-                borderWidth: 1
+                backgroundColor: barColors,
+                borderColor: 'black',
+                borderWidth: 2
             }]
         },
         options: {
@@ -38,13 +48,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 label: 'Modalidades',
                 data: dashboardData.modalidades_populares.data,
                 backgroundColor: [
-                    'rgba(59, 130, 246, 0.8)',
-                    'rgba(234, 179, 8, 0.8)',
-                    'rgba(34, 197, 94, 0.8)',
-                    'rgba(239, 68, 68, 0.8)',
-                    'rgba(139, 92, 246, 0.8)',
+                    'rgba(139, 92, 246, 0.8)',  // Morado (se mantiene)
+                    'rgba(249, 115, 22, 0.8)',  // Naranja
+                    'rgba(20, 184, 166, 0.8)',  // Turquesa
+                    'rgba(219, 39, 119, 0.8)',  // Rosa
+                    'rgba(234, 179, 8, 0.8)',   // Dorado (se mantiene)
+
                 ],
-                hoverOffset: 4
+                hoverOffset: 4,
+                borderColor: 'black',
+                borderWidth: 2
             }]
         },
         options: {
