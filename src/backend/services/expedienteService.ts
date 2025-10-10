@@ -117,7 +117,8 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
          id_status = $7, -- Aquí se guarda el ID numérico
          liberado = COALESCE($8, liberado),
          impresion_acta = COALESCE($9, impresion_acta),
-         dgae = COALESCE($10, dgae)
+         dgae = COALESCE($10, dgae),
+         fecha_fin = CASE WHEN $7 IN (10, 11) AND fecha_fin IS NULL THEN NOW() ELSE fecha_fin END
        WHERE id_expediente = $6
        RETURNING *`,
       [id_modalidad, id_responsable, id_rev_ofic, id_rev_jefe, id_rev_acad, id_expediente, nuevoEstatusId, liberado, impresion_acta, dgae]
@@ -246,8 +247,14 @@ export async function obtener_expedientes(
       "CONCAT(car.id, ' - ', car.nombre) AS carrera",
       "COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario",
       "COALESCE(m.nombre, 'No asignada') AS tipo_modalidad",
+      "to_char(e.fecha_inicio, 'YYYY-MM-DD') AS fecha_inicio",
+      "to_char(e.fecha_fin, 'YYYY-MM-DD') AS fecha_fin",
       "COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion",
-      'COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos',
+      `CONCAT(
+        EXTRACT(YEAR FROM age(COALESCE(e.fecha_fin, NOW()), e.fecha_inicio)), 'a, ',
+        EXTRACT(MONTH FROM age(COALESCE(e.fecha_fin, NOW()), e.fecha_inicio)), 'm, ',
+        FLOOR(EXTRACT(DAY FROM age(COALESCE(e.fecha_fin, NOW()), e.fecha_inicio))), 'd'
+      ) AS tiempo_total`,
       'a.id'
     ];
 

@@ -72,13 +72,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 <th class="px-2 py-2">Modalidad</th>
                 <th class="px-2 py-2">Opción de Titulación</th>
                 <th class="px-2 py-2">Fecha de Exámen</th>
+                <th class="px-2 py-2">Fecha de Inicio</th>
+                <th class="px-2 py-2">Fecha Final</th>
+                <th class="px-2 py-2">Días Totales</th>
                 <th class="px-2 py-2">Observaciones</th>
                 <th class="px-2 py-2">Historial</th>
             </tr>
         `;
 
         if (!expedientes || expedientes.length === 0) {
-            tablaBody.innerHTML = `<tr><td colspan="10" class="text-center">No hay expedientes en esta etapa.</td></tr>`;
+            tablaBody.innerHTML = `<tr><td colspan="12" class="text-center">No hay expedientes en esta etapa.</td></tr>`;
             return;
         }
 
@@ -87,13 +90,16 @@ document.addEventListener('DOMContentLoaded', () => {
         expedientes.forEach(expediente => {
             const row = document.createElement('tr');
             row.innerHTML = `
-                <td class="border px-2 py-1">${expediente.cuenta}</td>
-                <td class="border px-2 py-1">${expediente.nombre_completo}</td>
-                <td class="border px-2 py-1">${expediente.carrera}</td>
-                <td class="border px-2 py-1">${expediente.usuario}</td>
-                <td class="border px-2 py-1">${expediente.tipo_modalidad}</td>
-                <td class="border px-2 py-1">${expediente.opcion_titulacion}</td>
-                <td class="border px-2 py-1">${expediente.fecha_examen || 'N/A'}</td>
+                <td class="border px-2 py-1 whitespace-nowrap">${expediente.cuenta}</td>
+                <td class="border px-2 py-1 whitespace-nowrap">${expediente.nombre_completo}</td>
+                <td class="border px-2 py-1 whitespace-nowrap">${expediente.carrera}</td>
+                <td class="border px-2 py-1 whitespace-nowrap">${expediente.usuario}</td>
+                <td class="border px-2 py-1 whitespace-nowrap">${expediente.tipo_modalidad}</td>
+                <td class="border px-2 py-1 whitespace-nowrap">${expediente.opcion_titulacion}</td>
+                <td class="border px-2 py-1 whitespace-nowrap">${expediente.fecha_examen || 'N/A'}</td>
+                <td class="border px-2 py-1 whitespace-nowrap">${expediente.fecha_inicio || 'N/A'}</td>
+                <td class="border px-2 py-1 whitespace-nowrap">${expediente.fecha_fin || 'N/A'}</td>
+                <td class="border px-2 py-1 text-center whitespace-nowrap">${expediente.tiempo_total}</td>
                 <td class="border px-2 py-1 text-center">
                     <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded ver-observaciones-btn" data-id-alumno="${expediente.cuenta}">Observaciones</button>
                 </td>
