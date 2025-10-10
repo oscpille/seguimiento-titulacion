@@ -46,8 +46,8 @@ export async function getNotificationCounts(fastify: FastifyInstance) {
     counts.envio_dgae = await getCount(fastify, `WHERE e.id_status = 9`);
 
     // Finalizados y Cancelados
-    counts.finalizados = await getCount(fastify, `WHERE e.id_status = 11`);
-    counts.cancelados = await getCount(fastify, `WHERE e.id_status = 13`);
+    counts.finalizados = await getCount(fastify, `WHERE e.id_status = 10`); // ID actualizado
+    counts.cancelados = await getCount(fastify, `WHERE e.id_status = 11`); // ID actualizado
 
     const citasResult = await fastify.pg.query(
       `SELECT COUNT(*) FROM ${SCHEMAS.TITULACION}.citas WHERE asistencia = false OR documentacion = false`

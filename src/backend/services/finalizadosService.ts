@@ -9,7 +9,7 @@ export async function obtener_finalizados(
 ): Promise<{ expedientes: any; total: any; }> {
   try {
     const offset = (page - 1) * limit;
-    const whereString = `WHERE e.id_status = 11`;
+    const whereString = `WHERE e.id_status = 10`;
 
     const selectFields = [
       "to_char(ep.fecha_examen, 'YYYY-MM-DD') AS fecha_examen"

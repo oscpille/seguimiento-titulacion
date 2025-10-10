@@ -1,300 +1,70 @@
-<div class="container mx-auto px-4 py-8">
-    <!-- Header -->
-    <header class="mb-8">
-        <h1 class="text-3xl font-bold text-gray-800">Dashboard de Solicitudes</h1>
-        <div class="flex justify-between items-center mt-4">
-            <!-- Filtros por fecha -->
-            <div class="flex space-x-4">
-                <div>
-                    <label for="start-date" class="block text-sm font-medium text-gray-700">Desde</label>
-                    <input type="date" id="start-date" class="mt-1 p-2 border border-gray-300 rounded-md">
-                </div>
-                <div>
-                    <label for="end-date" class="block text-sm font-medium text-gray-700">Hasta</label>
-                    <input type="date" id="end-date" class="mt-1 p-2 border border-gray-300 rounded-md">
-                </div>
-                <button class="mt-6 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
-                    Aplicar
-                </button>
+
+<main class="flex-1 p-6 bg-gray-100">
+    <div class="max-w-screen-2xl mx-auto">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6">Dashboard de Titulación</h1>
+    
+        <!-- KPIs -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-gray-500 text-sm font-medium">Expedientes Activos</h3>
+                <p class="text-3xl font-bold text-blue-600"><%= data.kpis.total_activos %></p>
             </div>
-            <!-- Actualización -->
-            <div class="text-sm text-gray-500">
-                Última actualización: <span id="last-update">
-                    <%= new Date().toLocaleString() %>
-                </span>
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-gray-500 text-sm font-medium">Finalizados</h3>
+                <p class="text-3xl font-bold text-green-600"><%= data.kpis.finalizados %></p>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-gray-500 text-sm font-medium">Cancelados</h3>
+                <p class="text-3xl font-bold text-red-600"><%= data.kpis.cancelados %></p>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h3 class="text-gray-500 text-sm font-medium">Tiempo Promedio (Días)</h3>
+                <p class="text-3xl font-bold text-yellow-600"><%= data.kpis.tiempo_promedio %></p>
             </div>
         </div>
-    </header>
-
-    <!-- Resumen General -->
-    <section class="mb-10">
-        <h2 class="text-xl font-semibold text-gray-700 mb-4">Resumen General</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <!-- Tarjeta Nuevas Solicitudes -->
-            <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-blue-500">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <p class="text-sm font-medium text-gray-500">Nuevas Solicitudes</p>
-                        <h3 class="text-2xl font-bold text-gray-800 mt-1">
-                            aqui van nuevas solicitudes
-                        </h3>
-                    </div>
-                    <div class="p-3 rounded-full bg-blue-100 text-blue-600">
-                        <i class="fas fa-file-alt"></i>
-                    </div>
-                </div>
-                <div class="mt-4">
-                    <p class="text-xs text-gray-500">
-                        <span class="text-green-600 font-medium">+2.5%</span> vs período anterior
-                    </p>
-                </div>
+    
+        <!-- Gráficas -->
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
+            <div class="lg:col-span-3 bg-white p-6 rounded-lg shadow-md">
+                <h3 class="font-bold mb-4">Expedientes por Etapa</h3>
+                <canvas id="estatusChart"></canvas>
             </div>
-
-            <!-- Tarjeta Observaciones -->
-            <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-yellow-500">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <p class="text-sm font-medium text-gray-500">Con Observaciones</p>
-                        <h3 class="text-2xl font-bold text-gray-800 mt-1">
-                            aqui van observaciones
-                        </h3>
-                    </div>
-                    <div class="p-3 rounded-full bg-yellow-100 text-yellow-600">
-                        <i class="fas fa-exclamation-circle"></i>
-                    </div>
-                </div>
-                <div class="mt-4">
-                    <p class="text-xs text-gray-500">
-                        <span class="text-red-600 font-medium">-1.2%</span> vs período anterior
-                    </p>
-                </div>
-            </div>
-
-            <!-- Tarjeta Finalizados -->
-            <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-green-500">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <p class="text-sm font-medium text-gray-500">Procesos Finalizados</p>
-                        <h3 class="text-2xl font-bold text-gray-800 mt-1">
-                            aqui van finalizados
-                        </h3>
-                    </div>
-                    <div class="p-3 rounded-full bg-green-100 text-green-600">
-                        <i class="fas fa-check-circle"></i>
-                    </div>
-                </div>
-                <div class="mt-4">
-                    <p class="text-xs text-gray-500">
-                        <span class="text-green-600 font-medium">+5.7%</span> vs período anterior
-                    </p>
-                </div>
-            </div>
-
-            <!-- Tarjeta Envío a DGAE -->
-            <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-purple-500">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <p class="text-sm font-medium text-gray-500">Envío a la DGAE</p>
-                        <h3 class="text-2xl font-bold text-gray-800 mt-1">
-                            aqui va envio a dgae
-                        </h3>
-                    </div>
-                    <div class="p-3 rounded-full bg-purple-100 text-purple-600">
-                        <i class="fas fa-paper-plane"></i>
-                    </div>
-                </div>
-                <div class="mt-4">
-                    <p class="text-xs text-gray-500">
-                        <span class="text-green-600 font-medium">+3.1%</span> vs período anterior
-                    </p>
-                </div>
+            <div class="lg:col-span-2 bg-white p-6 rounded-lg shadow-md">
+                <h3 class="font-bold mb-4">Modalidades Populares</h3>
+                <canvas id="modalidadesChart"></canvas>
             </div>
         </div>
-    </section>
-
-    <!-- Progreso de Solicitudes -->
-    <section class="mb-10">
-        <h2 class="text-xl font-semibold text-gray-700 mb-4">Distribución por Modalidad</h2>
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- Gráfico de dona -->
-            <div class="bg-white p-6 rounded-lg shadow-sm">
-                <h3 class="font-medium text-gray-700 mb-4">Porcentaje por modalidad</h3>
-                <div class="h-64 flex items-center justify-center">
-                    <!-- Aquí iría tu gráfico (Chart.js, etc.) -->
-                    <div class="text-gray-400">Gráfico de distribución por modalidad</div>
-                </div>
-            </div>
-
-            <!-- Tabla de modalidades -->
-            <div class="bg-white p-6 rounded-lg shadow-sm col-span-2">
-                <h3 class="font-medium text-gray-700 mb-4">Detalle por modalidad</h3>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    Modalidad</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    Cantidad</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    % del total</th>
-                                <th
-                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    Tendencia</th>
+    
+        <!-- Tabla de Expedientes Atascados -->
+        <div class="bg-white p-6 rounded-lg shadow-md">
+            <h3 class="font-bold mb-4">Expedientes con Mayor Permanencia en Etapa</h3>
+            <div class="overflow-x-auto">
+                <table class="min-w-full">
+                    <thead class="bg-gray-200">
+                        <tr>
+                            <th class="px-4 py-2 text-left">Cuenta</th>
+                            <th class="px-4 py-2 text-left">Nombre</th>
+                            <th class="px-4 py-2 text-left">Estatus Actual</th>
+                            <th class="px-4 py-2 text-left">Días en Etapa</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% data.expedientes_atascados.forEach(exp => { %>
+                            <tr class="border-b">
+                                <td class="px-4 py-2"><%= exp.cuenta %></td>
+                                <td class="px-4 py-2"><%= exp.nombre_completo %></td>
+                                <td class="px-4 py-2"><%= exp.estatus_actual %></td>
+                                <td class="px-4 py-2 font-bold"><%= exp.dias_en_etapa %></td>
                             </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Modalidad I -
-                                    TE y RO</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                    data.modalidad1
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                    (data.modalidad1 / data.total * 100).toFixed(1)
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-green-600">↑ 2.3%</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Modalidad II -
-                                    TE sin RO</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                    data.modalidad2
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                    (data.modalidad2 / data.total * 100).toFixed(1)
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600">↓ 1.1%</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Modalidad III
-                                    - Sin TE</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                    data.modalidad3
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                    (data.modalidad3 / data.total * 100).toFixed(1)
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-green-600">↑ 0.8%</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                        <% }); %>
+                    </tbody>
+                </table>
             </div>
         </div>
-    </section>
+    </div>
+</main>
 
-    <!-- Progreso de Etapas -->
-    <section>
-        <h2 class="text-xl font-semibold text-gray-700 mb-4">Progreso por Etapas</h2>
-        <div class="bg-white p-6 rounded-lg shadow-sm">
-            <div class="flex justify-between mb-6">
-                <h3 class="font-medium text-gray-700">Estado actual de las solicitudes</h3>
-                <div class="flex space-x-2">
-                    <button class="px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded-md">Ver todos</button>
-                    <button class="px-3 py-1 text-sm bg-gray-100 text-gray-700 rounded-md">Este mes</button>
-                    <button class="px-3 py-1 text-sm bg-gray-100 text-gray-700 rounded-md">Este año</button>
-                </div>
-            </div>
-
-            <!-- Barra de progreso general -->
-            <div class="mb-8">
-                <div class="flex justify-between mb-2">
-                    <span class="text-sm font-medium text-gray-700">Progreso general</span>
-                    <span class="text-sm font-medium text-blue-600">
-                        (data.finalizados / data.total * 100).toFixed(1)% completado
-                    </span>
-                </div>
-                <div class="w-full bg-gray-200 rounded-full h-2.5">
-                    <div class="bg-blue-600 h-2.5 rounded-full"
-                        style="width: 50%"></div>
-                </div>
-            </div>
-
-            <!-- Tarjetas de etapas -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- Etapa 1 -->
-                <div class="border border-gray-200 rounded-lg p-4">
-                    <div class="flex justify-between mb-2">
-                        <h4 class="font-medium text-gray-700">Liberados - Espera Acta</h4>
-                        <span class="text-sm font-medium text-blue-600">
-                            data.liberados
-                        </span>
-                    </div>
-                    <div class="w-full bg-gray-200 rounded-full h-1.5">
-                        <div class="bg-blue-400 h-1.5 rounded-full" style="width: 25%"></div>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-1">20% más que el mes anterior</p>
-                </div>
-
-                <!-- Etapa 2 -->
-                <div class="border border-gray-200 rounded-lg p-4">
-                    <div class="flex justify-between mb-2">
-                        <h4 class="font-medium text-gray-700">Proceso para Examen</h4>
-                        <span class="text-sm font-medium text-blue-600">
-                            data.procesoExamen
-                        </span>
-                    </div>
-                    <div class="w-full bg-gray-200 rounded-full h-1.5">
-                        <div class="bg-blue-400 h-1.5 rounded-full" style="width: 40%"></div>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-1">15% más que el mes anterior</p>
-                </div>
-
-                <!-- Etapa 3 -->
-                <div class="border border-gray-200 rounded-lg p-4">
-                    <div class="flex justify-between mb-2">
-                        <h4 class="font-medium text-gray-700">Integración Carpeta Física</h4>
-                        <span class="text-sm font-medium text-blue-600">
-                            data.integracionCarpeta
-                        </span>
-                    </div>
-                    <div class="w-full bg-gray-200 rounded-full h-1.5">
-                        <div class="bg-blue-400 h-1.5 rounded-full" style="width: 60%"></div>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-1">10% más que el mes anterior</p>
-                </div>
-            </div>
-        </div>
-    </section>
-</div>
-
-<!-- Scripts para gráficos -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    // Aquí iría el código para inicializar los gráficos
-    document.addEventListener('DOMContentLoaded', function () {
-        // Ejemplo de gráfico de dona
-        const ctx = document.createElement('canvas');
-        ctx.id = 'modalidadChart';
-        document.querySelector('.h-64').appendChild(ctx);
-
-        new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: Object.keys(data).filter(k => k !== 'total'),
-                datasets: [{
-                    data: Object.values(data).filter((v, i) => Object.keys(data)[i] !== 'total'),
-                    backgroundColor: [
-                        'rgba(59, 130, 246, 0.8)',
-                        'rgba(245, 158, 11, 0.8)',
-                        'rgba(16, 185, 129, 0.8)'
-                    ],
-                    borderWidth: 0
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom'
-                    }
-                }
-            }
-        });
-    });
+    // Pasar datos del backend a JavaScript
+    const dashboardData = <%- JSON.stringify(data) %>;
 </script>

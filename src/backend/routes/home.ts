@@ -2,7 +2,7 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { requireLogin } from '../utils/auth';
 import { User } from '../types/user';
 import { title } from 'process';
-import { estadisticasTitulacion } from '../services/estadisticasService';
+import { obtener_datos_dashboard } from '../services/dashboardService';
 import { obtener_historial } from '../services/historialService';
 import { reagendar_examen } from '../services/examenProfesionalService';
 import { actualizar_expediente, agregar_observacion_expediente_con_usuario } from '../services/expedienteService';
@@ -92,8 +92,8 @@ export default async function homeRoutes(fastify: FastifyInstance) {
     });
 
     instance.get('/dashboard', async (req, reply) => {
-      const data = await estadisticasTitulacion(fastify);
-      return reply.view(`${req.session.user!.rol}_views/dashboard.ejs`, { user: req.session.user, title: 'Dashboard', data });
+      const dashboardData = await obtener_datos_dashboard(fastify);
+      return reply.view(`${req.session.user!.rol}_views/dashboard.ejs`, { user: req.session.user, title: 'Dashboard', data: dashboardData, currentPage: 'dashboard' });
     });
 
     instance.get('/observaciones', async (req, reply) => {

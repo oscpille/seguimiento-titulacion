@@ -33,6 +33,10 @@
     <script src="/public/script/notifications.js"></script>
     <script src="/public/script/observacionesModal.js"></script>
     <script src="/public/script/script.js"></script>
+    <% if (typeof title !== 'undefined' && title === 'Dashboard') { %>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script src="/public/script/dashboard.js"></script>
+    <% } %>
 </body>
 
 </html>
