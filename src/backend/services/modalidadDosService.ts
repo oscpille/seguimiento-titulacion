@@ -25,9 +25,9 @@ export async function obtener_modalidadDos(
 
     const whereString = `WHERE ${whereClauses.join(' AND ')}`;
 
-    const modalidadesResult = await fastify.pg.query(`SELECT id_modalidad, nombre, tipo FROM ${SCHEMAS.TITULACION}.modalidades ORDER BY tipo, nombre`);
-    const responsablesResult = await fastify.pg.query(`SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM ${SCHEMAS.TITULACION}.usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo`);
-    const revisionesResult = await fastify.pg.query(`SELECT id_revision, rev_estatus FROM ${SCHEMAS.TITULACION}.revision ORDER BY id_revision`);
+    const modalidadesResult = await fastify.pg.query(`SELECT id_modalidad, nombre, tipo FROM public.modalidades ORDER BY tipo, nombre`);
+    const responsablesResult = await fastify.pg.query(`SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM public.usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo`);
+    const revisionesResult = await fastify.pg.query(`SELECT id_revision, rev_estatus FROM public.revision ORDER BY id_revision`);
     
     const modalidadDosResult = await fastify.pg.query(
       `SELECT
@@ -49,21 +49,22 @@ export async function obtener_modalidadDos(
         a.id,
         EXISTS (
             SELECT 1
-            FROM ${SCHEMAS.TITULACION}.observaciones o
-            JOIN ${SCHEMAS.TITULACION}.tipo_observaciones tobs ON o.id_tipo_observacion = tobs.id_tipo_observacion
+            FROM public.observaciones o
+            JOIN public.tipo_observaciones tobs ON o.id_tipo_observacion = tobs.id_tipo_observacion
             WHERE o.id_expediente = e.id_expediente
             AND o.atendido = false
             AND tobs.tipo_observacion != 'Nota'
         ) AS tiene_observacion_pendiente
-    FROM ${SCHEMAS.TITULACION}.expedientes e
-    JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
-    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id
-    LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad
-    LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
-    LEFT JOIN ${SCHEMAS.TITULACION}.revision r_ofic ON e.id_rev_ofic = r_ofic.id_revision
-    LEFT JOIN ${SCHEMAS.TITULACION}.revision r_jefe ON e.id_rev_jefe = r_jefe.id_revision
-    LEFT JOIN ${SCHEMAS.TITULACION}.revision r_acad ON e.id_rev_acad = r_acad.id_revision
-    LEFT JOIN ${SCHEMAS.TITULACION}.historial_expedientes he ON e.id_expediente = he.id_expediente
+    FROM public.expedientes e
+    JOIN public.alumno a ON e.id_alumno = a.id
+    JOIN public.citas ci ON e.id_cita = ci.id_cita
+    JOIN public.carrera car ON ci.id_carrera = car.id
+    LEFT JOIN public.modalidades m ON e.id_modalidad = m.id_modalidad
+    LEFT JOIN public.usuarios ur ON e.id_responsable = ur.id_usuario
+    LEFT JOIN public.revision r_ofic ON e.id_rev_ofic = r_ofic.id_revision
+    LEFT JOIN public.revision r_jefe ON e.id_rev_jefe = r_jefe.id_revision
+    LEFT JOIN public.revision r_acad ON e.id_rev_acad = r_acad.id_revision
+    LEFT JOIN public.historial_expedientes he ON e.id_expediente = he.id_expediente
     ${whereString}
     GROUP BY 
         e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
@@ -78,7 +79,7 @@ export async function obtener_modalidadDos(
 
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
-      FROM ${SCHEMAS.TITULACION}.expedientes e
+      FROM public.expedientes e
       ${whereString}
     `;
 

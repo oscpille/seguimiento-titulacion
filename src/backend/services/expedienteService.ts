@@ -1,11 +1,66 @@
 import { FastifyInstance } from "fastify";
 import { getIdByFullName } from "./userService";
 
-export async function getExpedienteByAlumnoId(fastify: FastifyInstance, id_alumno: string): Promise<any> {
+export async function searchExpedientes(
+  fastify: FastifyInstance,
+  criteria: { id_alumno?: string, nombre?: string, primer_apellido?: string, segundo_apellido?: string, carrera?: string }
+): Promise<any[]> {
+  try {
+    let query = `
+      SELECT
+        e.id_expediente,
+        a.id as id_alumno,
+        a.nombre,
+        a.primer_apellido,
+        a.segundo_apellido,
+        CONCAT(a.nombre, ' ', a.primer_apellido, ' ', a.segundo_apellido) as nombre_completo,
+        c.nombre as carrera
+      FROM public.expedientes e
+      JOIN public.citas ci ON e.id_cita = ci.id_cita
+      JOIN public.alumno a ON ci.id_alumno = a.id
+      JOIN public.carrera c ON ci.id_carrera = c.id
+      WHERE 1=1
+    `;
+    const params = [];
+    let paramIndex = 1;
+
+    if (criteria.id_alumno) {
+      query += ` AND a.id ILIKE $${paramIndex++}`;
+      params.push(`%${criteria.id_alumno}%`);
+    }
+    if (criteria.nombre) {
+      query += ` AND a.nombre ILIKE $${paramIndex++}`;
+      params.push(`%${criteria.nombre}%`);
+    }
+    if (criteria.primer_apellido) {
+      query += ` AND a.primer_apellido ILIKE $${paramIndex++}`;
+      params.push(`%${criteria.primer_apellido}%`);
+    }
+    if (criteria.segundo_apellido) {
+      query += ` AND a.segundo_apellido ILIKE $${paramIndex++}`;
+      params.push(`%${criteria.segundo_apellido}%`);
+    }
+    if (criteria.carrera) {
+      query += ` AND c.id = $${paramIndex++}`;
+      params.push(criteria.carrera);
+    }
+
+    query += ` LIMIT 10`;
+
+    const result = await fastify.pg.query(query, params);
+    return result.rows;
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error al buscar expedientes");
+  }
+}
+
+
+export async function getExpedienteById(fastify: FastifyInstance, id_expediente: number): Promise<any> {
   try {
     const expedienteQuery = `
       SELECT
-        e.*,
+        e.*
         a.nombre as nombre_alumno,
         a.primer_apellido,
         a.segundo_apellido,
@@ -14,15 +69,15 @@ export async function getExpedienteByAlumnoId(fastify: FastifyInstance, id_alumn
         s.tipo_status as estatus,
         u.nombre as nombre_responsable
       FROM public.expedientes e
-      JOIN public.alumno a ON e.id_alumno = a.id
-      JOIN public.citas ci ON e.id_cita = ci.id_cita
-      JOIN public.carrera c ON ci.id_carrera = c.id
+      LEFT JOIN public.citas ci ON e.id_cita = ci.id_cita
+      LEFT JOIN public.alumno a ON ci.id_alumno = a.id
+      LEFT JOIN public.carrera c ON ci.id_carrera = c.id
       LEFT JOIN public.modalidades m ON e.id_modalidad = m.id_modalidad
       LEFT JOIN public.status s ON e.id_status = s.id_status
       LEFT JOIN public.usuarios u ON e.id_responsable = u.id_usuario
-      WHERE e.id_alumno = $1
+      WHERE e.id_expediente = $1
     `;
-    const expedienteResult = await fastify.pg.query(expedienteQuery, [id_alumno]);
+    const expedienteResult = await fastify.pg.query(expedienteQuery, [id_expediente]);
     if (expedienteResult.rowCount === 0) {
       return null;
     }
@@ -158,6 +213,12 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
         nuevoEstatusId = 10; // Finalizados
     } else if (dgae === false && estatus_anterior === 10) {
         nuevoEstatusId = 9; // Revertir a Envío DGAE
+    }
+
+    // Lógica para avanzar de "Nuevas Solicitudes" a "En Revisión"
+    // Solo avanza si se asignan AMBOS, modalidad y responsable.
+    if (estatus_anterior === 2 && (id_modalidad || id_modalidad_anterior) && (id_responsable || id_responsable_anterior)) {
+        nuevoEstatusId = 3; // ID para 'En Revisión'
     }
 
     // Si el examen es aprobado, el estatus del expediente cambia a 'Impresión de Acta' (ID 8)
@@ -306,11 +367,11 @@ export async function obtener_expedientes(
       'e.id_expediente', 'a.id AS cuenta',
       "CONCAT(a.nombre, ' ', a.primer_apellido, ' ', COALESCE(a.segundo_apellido, '')) AS nombre_completo",
       "CONCAT(car.id, ' - ', car.nombre) AS carrera",
-      "COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario",
-      "COALESCE(m.nombre, 'No asignada') AS tipo_modalidad",
+      "COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable",
+      "COALESCE(m.nombre, 'No asignada') AS opcion_titulacion",
       "to_char(e.fecha_inicio, 'YYYY-MM-DD') AS fecha_inicio",
       "to_char(e.fecha_fin, 'YYYY-MM-DD') AS fecha_fin",
-      "COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion",
+      "COALESCE(m.tipo, 'Inicio de trámite') AS tipo_modalidad",
       `CONCAT(
         EXTRACT(YEAR FROM age(COALESCE(e.fecha_fin, NOW()), e.fecha_inicio)), 'a, ',
         EXTRACT(MONTH FROM age(COALESCE(e.fecha_fin, NOW()), e.fecha_inicio)), 'm, ',
@@ -324,20 +385,20 @@ export async function obtener_expedientes(
     const expedientesResult = await fastify.pg.query(
       {
         text: `SELECT
-        ${fieldsToSelect}
+        ${fieldsToSelect},
+        COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos
       FROM public.expedientes e 
-      JOIN public.alumno a ON e.id_alumno = a.id
       JOIN public.citas ci ON e.id_cita = ci.id_cita
+      JOIN public.alumno a ON ci.id_alumno = a.id
       JOIN public.carrera car ON ci.id_carrera = car.id
       LEFT JOIN public.modalidades m ON e.id_modalidad = m.id_modalidad
       LEFT JOIN public.usuarios ur ON e.id_responsable = ur.id_usuario
-      LEFT JOIN public.examen_profesional ep ON e.id_examen = ep.id_examen
+      LEFT JOIN public.modalidades m_group ON e.id_modalidad = m_group.id_modalidad
       LEFT JOIN public.historial_expedientes he ON e.id_expediente = he.id_expediente
       ${whereClause}
       GROUP BY 
           e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
-          car.id, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno, ep.fecha_examen, ep.aprobacion,
-          e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad
+          car.id, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno
       ORDER BY e.fecha_inicio DESC, e.id_expediente
       LIMIT $1 OFFSET $2`,
         values: [limit, offset]
@@ -347,6 +408,7 @@ export async function obtener_expedientes(
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count 
       FROM public.expedientes e
+      JOIN public.citas ci ON e.id_cita = ci.id_cita
       ${whereClause}
     `;
 

@@ -57,7 +57,8 @@ export async function obtener_modalidadTres(
         ) AS tiene_observacion_pendiente
     FROM ${SCHEMAS.TITULACION}.expedientes e
     JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
-    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id
+    JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
+    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON c.id_carrera = car.id
     LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad
     LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
     LEFT JOIN ${SCHEMAS.TITULACION}.revision r_ofic ON e.id_rev_ofic = r_ofic.id_revision
@@ -66,7 +67,7 @@ export async function obtener_modalidadTres(
     LEFT JOIN ${SCHEMAS.TITULACION}.historial_expedientes he ON e.id_expediente = he.id_expediente
     ${whereString}
     GROUP BY 
-        e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
+        e.id_expediente, a.id, c.id_carrera, a.nombre, a.primer_apellido, a.segundo_apellido,
         car.id, car.nombre, m.tipo, e.id_status, m.nombre, 
         e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad,
         r_ofic.rev_estatus, r_jefe.rev_estatus, r_acad.rev_estatus,
@@ -79,6 +80,7 @@ export async function obtener_modalidadTres(
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
       FROM ${SCHEMAS.TITULACION}.expedientes e
+      JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
       ${whereString}
     `;
 

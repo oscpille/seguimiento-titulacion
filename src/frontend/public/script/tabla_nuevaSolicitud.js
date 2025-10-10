@@ -28,8 +28,11 @@ document.addEventListener('DOMContentLoaded', () => {
             // Construir el mapa de opciones desde los datos del servidor
             opcionesPorModalidad.clear();
             todasLasModalidades.forEach(mod => {
-                if (!opcionesPorModalidad.has(mod.nombre)) opcionesPorModalidad.set(mod.nombre, []);
-                opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
+                // La clave debe ser el GRUPO (tipo), y el valor las OPCIONES (nombre)
+                if (!opcionesPorModalidad.has(mod.tipo)) {
+                    opcionesPorModalidad.set(mod.tipo, []);
+                }
+                opcionesPorModalidad.get(mod.tipo).push({ id: mod.id_modalidad, nombre: mod.nombre });
             });
 
             renderizarTabla(data.solicitudes, data.total, page, limit);
@@ -126,6 +129,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
+            // Asegurarse de que el valor inicial del grupo de modalidad esté seleccionado
+            const initialTipoValue = tipoSelect.getAttribute('data-initial-value');
+            if (initialTipoValue && initialTipoValue !== 'No asignada' && initialTipoValue !== 'Inicio de trámite') {
+                tipoSelect.value = initialTipoValue;
+            }
+
             // Actualizar al cambiar y al cargar
             tipoSelect.addEventListener('change', () => actualizarOpcionesModalidad(false));
             actualizarOpcionesModalidad(true); // Llenar al inicio
@@ -134,10 +143,11 @@ document.addEventListener('DOMContentLoaded', () => {
         // Asegurarse de que todos los selects estáticos tengan el valor correcto
         document.querySelectorAll('.responsable-select').forEach(select => {
             const initialValue = select.getAttribute('data-initial-value');
-            if (initialValue && initialValue !== 'No asignado' && initialValue !== 'null' && initialValue !== null && initialValue.trim() !== '') {
+            // Si hay un valor inicial y no es "No asignado", lo seleccionamos.
+            if (initialValue && initialValue !== 'No asignado' && initialValue.trim() !== '') {
                 select.value = initialValue;
             } else {
-                select.value = ""; // Establecer "Seleccionar..." por defecto
+                select.value = ""; // De lo contrario, "Seleccionar..."
             }
         });
 
@@ -165,11 +175,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 let idModalidad = null;
                 if (opcionTitulacion) {
-                    const modalidadEncontrada = todasLasModalidades.find(m => m.tipo === opcionTitulacion);
+                    // Buscar la modalidad por su nombre (la opción específica) para obtener el ID correcto
+                    const modalidadEncontrada = todasLasModalidades.find(m => m.nombre === opcionTitulacion.trim());
                     if (modalidadEncontrada) {
                         idModalidad = modalidadEncontrada.id_modalidad;
                     } else {
-                        alert(`La modalidad "${modalidad}" no es válida.`);
+                        alert(`La opción de titulación "${opcionTitulacion}" no es válida.`);
                         return;
                     }
                 }

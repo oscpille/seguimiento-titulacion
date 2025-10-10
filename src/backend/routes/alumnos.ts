@@ -1,19 +1,8 @@
 import { FastifyInstance } from 'fastify';
-import { obtener_alumnos, searchAlumnos } from "../services/alumnoService";
+import { obtener_alumnos } from "../services/alumnoService";
 import { requireLogin } from "../utils/auth";
 
 export default async function alumnos(fastify: FastifyInstance) {
-
-    fastify.get('/api/alumnos/search', async (req, reply) => {
-        requireLogin(req, reply);
-        const { id_alumno, nombre, primer_apellido, segundo_apellido, carrera } = req.query as { id_alumno?: string, nombre?: string, primer_apellido?: string, segundo_apellido?: string, carrera?: string };
-        try {
-            const alumnos = await searchAlumnos(fastify, { id_alumno, nombre, primer_apellido, segundo_apellido, carrera });
-            return reply.send(alumnos);
-        } catch (error) {
-            return reply.code(500).send('Error al buscar alumnos');
-        }
-    });
 
     const getAlumnosSchema = {
         querystring: {

@@ -26,7 +26,6 @@ CREATE TABLE public.alumno (
     nombre character varying(100) NOT NULL,
     primer_apellido character varying(100) NOT NULL,
     segundo_apellido character varying(100),
-    id_carrera character(5)
 );
 
 

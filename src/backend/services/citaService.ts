@@ -98,14 +98,17 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: { id: numb
     let id_expediente = null;
     let fueExpedienteNuevo = false;
     const citaResult = await fastify.pg.query(
-      `SELECT id_alumno FROM ${SCHEMAS.TITULACION}.citas WHERE id_cita = $1`,
+      `SELECT id_alumno, id_carrera FROM ${SCHEMAS.TITULACION}.citas WHERE id_cita = $1`,
       [id]
     );
-    const { id_alumno } = citaResult.rows[0];
+    const { id_alumno, id_carrera } = citaResult.rows[0];
     
     let expedienteResult = await fastify.pg.query(
-      `SELECT id_expediente FROM ${SCHEMAS.TITULACION}.expedientes WHERE id_alumno = $1`,
-      [id_alumno]
+      `SELECT e.id_expediente 
+       FROM ${SCHEMAS.TITULACION}.expedientes e
+       JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
+       WHERE e.id_alumno = $1 AND c.id_carrera = $2`,
+      [id_alumno, id_carrera]
     );
 
     if (expedienteResult.rowCount > 0) {

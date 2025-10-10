@@ -31,6 +31,8 @@ export async function obtener_modalidadUno(
     const revisionesResult = await fastify.pg.query(`SELECT id_revision, rev_estatus FROM ${SCHEMAS.TITULACION}.revision ORDER BY id_revision`);
 
     const selectFields = [
+      "COALESCE(m.nombre, 'No asignada') AS tipo_modalidad",
+      "COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion",
       'e.id_rev_ofic', 'e.id_rev_jefe', 'e.id_rev_acad',
       `COALESCE((SELECT rev_estatus FROM ${SCHEMAS.TITULACION}.revision WHERE id_revision = e.id_rev_ofic), 'No asignado') AS texto_revision_oficinista`,
       `COALESCE((SELECT rev_estatus FROM ${SCHEMAS.TITULACION}.revision WHERE id_revision = e.id_rev_jefe), 'No asignado') AS texto_revision_jefe`,
