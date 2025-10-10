@@ -62,6 +62,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderizarTabla(expedientes, total, page, limit) {
         tablaBody.innerHTML = '';
+        const headers = document.getElementById('tablaCanceladosHeader');
+        headers.innerHTML = `
+            <tr>
+                <th class="px-2 py-2">Cuenta</th>
+                <th class="px-2 py-2">Nombre del Alumno</th>
+                <th class="px-2 py-2">Carrera</th>
+                <th class="px-2 py-2">Usuario</th>
+                <th class="px-2 py-2">Modalidad</th>
+                <th class="px-2 py-2">Opción de Titulación</th>
+                <th class="px-2 py-2">Fecha de Exámen</th>
+                <th class="px-2 py-2">Observaciones</th>
+                <th class="px-2 py-2">Historial</th>
+            </tr>
+        `;
 
         if (!expedientes || expedientes.length === 0) {
             tablaBody.innerHTML = `<tr><td colspan="10" class="text-center">No hay expedientes en esta etapa.</td></tr>`;
@@ -69,8 +83,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const gruposModalidad = [...opcionesPorModalidad.keys()].sort();
-        const tipoModalidadOptionsHTML = gruposModalidad.map(grupo => `<option value="${grupo}">${grupo}</option>`).join('');
-        const revisionesOptionsHTML = todasLasRevisiones.map(r => `<option value="${r.id}">${r.proceso}</option>`).join('');
 
         expedientes.forEach(expediente => {
             const row = document.createElement('tr');
@@ -78,44 +90,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="border px-2 py-1">${expediente.cuenta}</td>
                 <td class="border px-2 py-1">${expediente.nombre_completo}</td>
                 <td class="border px-2 py-1">${expediente.carrera}</td>
-                <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded tipo-modalidad-select" data-initial-value="${expediente.tipo_modalidad}">
-                        <option value="">Seleccionar...</option>
-                        ${tipoModalidadOptionsHTML}
-                    </select>
-                </td>
-                <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded opcion-titulacion-select" data-initial-value="${expediente.opcion_titulacion}">
-                         <option value="">Seleccionar...</option>
-                    </select>
-                </td>
-                <td class="border px-2 py-1">
-                    <select class="w-full p-1 border rounded revision-select" data-initial-value="${expediente.id_revision}">
-                        <option value="">Seleccionar...</option>
-                        ${revisionesOptionsHTML}
-                    </select>
-                </td>
-                <td class="border px-2 py-1">
-                    <textarea class="w-full p-1 border rounded observacion-input" rows="2" placeholder="Añadir observación..." readonly style="cursor: pointer; background-color: #f9f9f9;"></textarea>
-                </td>
+                <td class="border px-2 py-1">${expediente.usuario}</td>
+                <td class="border px-2 py-1">${expediente.tipo_modalidad}</td>
+                <td class="border px-2 py-1">${expediente.opcion_titulacion}</td>
+                <td class="border px-2 py-1">${expediente.fecha_examen || 'N/A'}</td>
                 <td class="border px-2 py-1 text-center">
                     <button class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded ver-observaciones-btn" data-id-alumno="${expediente.cuenta}">Observaciones</button>
                 </td>
-                <td class="border px-2 py-1 text-center">${expediente.dias_transcurridos} días</td>
                 <td class="border px-2 py-1 text-center">
-                    <button class="bg-green-500 hover:bg-green-600 text-white px-2 py-1 rounded guardar-cambios-btn" data-id-expediente="${expediente.id_expediente}">Guardar</button>
+                    <button class="bg-gray-500 hover:bg-gray-600 text-white px-2 py-1 rounded ver-historial-btn" data-id-alumno="${expediente.cuenta}">Historial</button>
                 </td>
             `;
             tablaBody.appendChild(row);
-        });
-
-        document.querySelectorAll('select[data-initial-value]').forEach(select => {
-            const initialValue = select.getAttribute('data-initial-value');
-            if (initialValue && initialValue !== 'No asignada' && initialValue !== 'Inicio de trámite' && initialValue !== 'No asignado' && initialValue !== 'null' && initialValue !== null) {
-                select.value = initialValue;
-            } else {
-                select.value = "";
-            }
         });
 
         addEventListenersToRows();
@@ -124,26 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function addEventListenersToRows() {
         document.querySelectorAll('.tipo-modalidad-select').forEach(tipoSelect => {
-            const row = tipoSelect.closest('tr');
-            const opcionSelect = row.querySelector('.opcion-titulacion-select');
-
-            function actualizarOpcionesModalidad(isInitialLoad = false) {
-                const tipoSeleccionado = tipoSelect.value;
-                const opciones = opcionesPorModalidad.get(tipoSeleccionado) || [];
-                opcionSelect.innerHTML = '<option value="">Seleccionar...</option>';
-                opciones.forEach(opt => {
-                    opcionSelect.innerHTML += `<option value="${opt.nombre}">${opt.nombre}</option>`;
-                });
-                if (isInitialLoad) {
-                    const initialValue = opcionSelect.getAttribute('data-initial-value');
-                    if (initialValue && initialValue !== 'No asignada' && initialValue !== 'Inicio de trámite' && initialValue !== 'No asignado' && initialValue !== 'null' && initialValue !== null) {
-                        opcionSelect.value = initialValue;
-                    }
-                }
-            }
-
-            tipoSelect.addEventListener('change', () => actualizarOpcionesModalidad(false));
-            actualizarOpcionesModalidad(true);
+            // No hay selects editables en esta tabla
         });
 
         document.querySelectorAll('.ver-observaciones-btn').forEach(button => {
@@ -152,45 +119,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.location.href = `/observaciones?id_alumno=${idAlumno}`;
             });
         });
-
-        document.querySelectorAll('.guardar-cambios-btn').forEach(button => {
-            button.addEventListener('click', async (e) => {
-                const idExpediente = e.target.getAttribute('data-id-expediente');
-                const row = e.target.closest('tr');
-                const opcionTitulacion = row.querySelector('.opcion-titulacion-select').value;
-                const idRevision = row.querySelector('.revision-select').value;
-                const observacion = row.querySelector('.observacion-input').value;
-
-                if (!opcionTitulacion && !idRevision && !observacion.trim()) {
-                    alert('No hay cambios para guardar.');
-                    return;
-                }
-
-                let idModalidad = null;
-                if (opcionTitulacion) {
-                    const modalidadEncontrada = todasLasModalidades.find(m => m.tipo === opcionTitulacion);
-                    if (modalidadEncontrada) idModalidad = modalidadEncontrada.id_modalidad;
-                }
-
-                try {
-                    const res = await fetch(`/api/expedientes/${idExpediente}`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ 
-                            id_modalidad: idModalidad, 
-                            id_revision: idRevision ? parseInt(idRevision, 10) : null,
-                            responsable: null,
-                            comentario: observacion
-                        }),
-                    });
-                    if (!res.ok) throw new Error((await res.json()).message || 'Error al actualizar.');
-                    
-                    alert('Cambios guardados correctamente.');
-                    location.reload();
-                } catch (error) {
-                    console.error('Error:', error);
-                    alert(`Error al guardar: ${error.message}`);
-                }
+        document.querySelectorAll('.ver-historial-btn').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const idAlumno = e.target.getAttribute('data-id-alumno');
+                window.location.href = `/historial?id_alumno=${idAlumno}`;
             });
         });
     }

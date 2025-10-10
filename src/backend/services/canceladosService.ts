@@ -6,17 +6,18 @@ export async function obtener_cancelados(
   fastify: FastifyInstance,
   page: number,
   limit: number
-): Promise<{ expedientes: any; total: any; modalidades: any[], responsables: any[], formas_titulacion: any[] }> {
+): Promise<{ expedientes: any; total: any; modalidades: any[], responsables: any[], revisiones: any[], formas_titulacion: any[] }> {
   try {
     const offset = (page - 1) * limit;
-    const whereString = `WHERE e.id_status = 12`;
+    const whereString = `WHERE e.id_status = 13`;
 
     const modalidadesResult = await fastify.pg.query(`SELECT id_modalidad, nombre, tipo FROM ${SCHEMAS.TITULACION}.modalidades ORDER BY nombre, tipo`);
     const responsablesResult = await fastify.pg.query(`SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM ${SCHEMAS.TITULACION}.usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo`);
+    const revisionesResult = await fastify.pg.query(`SELECT id_revision, rev_estatus FROM ${SCHEMAS.TITULACION}.revision ORDER BY id_revision`);
     const formasTitulacionResult: any[] = []; // Tabla ya no existe
 
     const selectFields = [
-      'e.id_status as forma_titulacion',
+      "to_char(ep.fecha_examen, 'YYYY-MM-DD') AS fecha_examen",
       `STRING_AGG(DISTINCT (he.fecha_hora::text || ' - ' || he.comentario), '; ') AS historial`
     ];
 
@@ -27,6 +28,7 @@ export async function obtener_cancelados(
       total: total, 
       modalidades: modalidadesResult.rows, 
       responsables: responsablesResult.rows,
+      revisiones: revisionesResult.rows,
       formas_titulacion: formasTitulacionResult };
   } catch (error) {
     console.error(error);

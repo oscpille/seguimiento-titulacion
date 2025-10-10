@@ -6,7 +6,7 @@ export async function obtener_historial(fastify: FastifyInstance, id_alumno?: st
   try {
     let countQuery = `SELECT COUNT(*) FROM ${SCHEMAS.TITULACION}.historial_expedientes he`;
     let query = `SELECT
-          to_char(he.fecha_hora, 'YYYY-MM-DD HH24:MI:SS') AS "fecha_hora",
+          to_char(he.fecha_hora, 'YYYY-MM-DD HH24:MI:SS') AS "fecha_y_hora",
           a.id AS "id_del_alumno",
           CONCAT(a.nombre, ' ', a.primer_apellido, ' ', a.segundo_apellido) AS "nombre_del_alumno",
           he.comentario,

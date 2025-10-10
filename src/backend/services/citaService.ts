@@ -36,10 +36,10 @@ export async function obtener_citas(
         c.id_cita,
         e.id_expediente,
         to_char(c.fecha_hora, 'YYYY-MM-DD') AS fecha,
-        to_char(c.fecha_hora, 'HH24:MI') AS horario,
+        to_char(c.fecha_hora, 'HH24:MI') AS "hora",
         a.id AS numero_cuenta,
         a.nombre || ' ' || a.primer_apellido || ' ' || COALESCE(a.segundo_apellido, '') AS nombre_alumno,
-        car.nombre AS carrera,
+        CONCAT(car.id, ' - ', car.nombre) AS carrera,
         c.asistencia,
         COALESCE(u.nombre || ' ' || u.apellido_paterno, '') AS atendido_por,
         c.documentacion,
@@ -53,7 +53,7 @@ export async function obtener_citas(
       WHERE c.asistencia = false OR c.documentacion = false
       GROUP BY 
         c.id_cita, e.id_expediente, c.fecha_hora, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
-        car.nombre, c.asistencia, u.nombre, u.apellido_paterno, c.documentacion
+        car.id, car.nombre, c.asistencia, u.nombre, u.apellido_paterno, c.documentacion
       ORDER BY c.fecha_hora desc
       LIMIT $1 OFFSET $2
     `;

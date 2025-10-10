@@ -48,7 +48,7 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     const revisionActual = id_rev_ofic ?? id_rev_ofic_anterior;
 
     // Esta lógica solo debe aplicarse si el estatus no es ya uno de los finales (Liberado, Examen, etc.)
-    if (revisionActual && ![6, 7, 8, 9, 11, 12].includes(estatus_anterior)) {
+    if (revisionActual && ![6, 7, 8, 9, 11, 12, 13].includes(estatus_anterior)) {
         const revisionRes = await fastify.pg.query(`SELECT rev_estatus FROM ${SCHEMAS.TITULACION}.revision WHERE id_revision = $1`, [revisionActual]);
         if (revisionRes.rowCount > 0) {
             const nuevoEstatusTexto = revisionRes.rows[0].rev_estatus;
