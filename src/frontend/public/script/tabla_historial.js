@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
         historial.forEach(item => {
             const row = document.createElement('tr');
             if (item.tiene_observacion_pendiente) {
-                row.classList.add('bg-yellow-200');
+                row.classList.add('bg-yellow-300');
             }
             row.innerHTML = `
                 <td class="border px-2 py-1">${item.fecha_y_hora}</td>

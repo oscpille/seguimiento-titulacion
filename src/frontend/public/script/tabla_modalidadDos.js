@@ -17,7 +17,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const row = e.target.closest('tr');
             const idExpediente = row.querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
             const idAlumno = row.querySelector('.ver-historial-btn').getAttribute('data-id-alumno');
-            window.openObservacionModal({ idExpediente, idAlumno });
+            window.openObservacionModal({ 
+                idExpediente, 
+                idAlumno,
+                onSave: () => cargarModalidadDos(currentPage, entriesPerPage)
+            });
         }
     });
 
@@ -82,8 +86,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const revisionesOptionsHTML = todasLasRevisiones.map(r => `<option value="${r.id_revision}">${r.rev_estatus}</option>`).join('');
         expedientes.forEach(expediente => {
             const row = document.createElement('tr');
-            if (expediente.tiene_observacion_pendiente) {
-                row.classList.add('bg-yellow-200');
+            if (expediente.tiene_observacion_pendiente) { // Aplicar el color si hay observaciones pendientes
+                row.classList.add('bg-yellow-300');
             }
             row.innerHTML = `
                 <td class="border px-2 py-1">${expediente.cuenta}</td>

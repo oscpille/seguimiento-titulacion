@@ -127,7 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
         observaciones.forEach(obs => {
             const row = document.createElement('tr');
             if (obs.tipo_observacion !== 'Nota' && !obs.atendido) {
-                row.classList.add('bg-yellow-200');
+                row.classList.add('bg-yellow-300');
             }
             row.innerHTML = `
                 <td class="border px-2 py-1">${obs.fecha}</td>
@@ -165,10 +165,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const row = checkbox.closest('tr');
                 if (atendido) {
-                    row.classList.remove('bg-yellow-200');
+                    row.classList.remove('bg-yellow-300');
                     checkbox.disabled = true;
                 } else {
-                    row.classList.add('bg-yellow-200');
+                    row.classList.add('bg-yellow-300');
                 }
 
             } catch (error) {

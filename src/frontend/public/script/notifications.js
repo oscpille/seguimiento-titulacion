@@ -13,10 +13,10 @@ async function checkNotifications() {
 
                 if (count > 0) {
                     badge.textContent = count;
-                    // Aplicar colores de la UNAM
+                    // Colores: fondo azul, texto dorado y borde dorado
                     badge.classList.add('bg-blue-800', 'text-yellow-300');
-                    // Asegurarse de que no haya otros colores de fondo
-                    badge.classList.remove('bg-red-500'); 
+                    // Asegurarse de que no haya otros colores de fondo o texto
+                    badge.classList.remove('bg-red-500', 'bg-yellow-300', 'text-blue-800');
                     badge.classList.remove('hidden');
                 } else {
                     badge.classList.add('hidden');

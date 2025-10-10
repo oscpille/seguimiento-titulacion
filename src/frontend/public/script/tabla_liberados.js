@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <th class="px-2 py-2">Opción de Titulación</th>
                 <th class="px-2 py-2">Siguiente Paso</th>
                 <th class="px-2 py-2">Observaciones</th>
-                <th class="px-2 py-2">Tiempo Transcurrido</th>
+                <th class="px-2 py-2">Días</th>
                 <th class="px-2 py-2">Guardar</th>
             </tr>
         `;

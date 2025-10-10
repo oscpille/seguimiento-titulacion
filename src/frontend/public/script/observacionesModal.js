@@ -108,12 +108,8 @@ async function showObservacionesModal(options) {
     aceptarBtn.onclick = () => {
         const comentario = textarea.value;
         const idTipo = tipoSelect.value;
-        if (onSave) {
-            onSave(comentario, idTipo);
-        } else {
-            // Comportamiento por defecto si no se proporciona onSave
-            guardarObservacion(idAlumno, comentario, idTipo);
-        }
+        // Siempre guardar, y si hay un callback 'onSave', pasarlo para que se ejecute al éxito.
+        guardarObservacion(idAlumno, comentario, idTipo, onSave);
         closeModal();
     };
 
@@ -128,7 +124,7 @@ async function showObservacionesModal(options) {
     cancelarBtn.onclick = closeModal;
 }
 
-async function guardarObservacion(id_alumno, detalle, id_tipo_observacion) {
+async function guardarObservacion(id_alumno, detalle, id_tipo_observacion, callback) {
     if (!detalle.trim()) {
         alert('Por favor, escriba un comentario.');
         return;
@@ -149,6 +145,9 @@ async function guardarObservacion(id_alumno, detalle, id_tipo_observacion) {
 
         if (res.ok) {
             alert('Observación guardada correctamente.');
+            if (callback) {
+                callback(); // Ejecutar el callback para recargar la tabla
+            }
         } else {
             const error = await res.json();
             alert(`Error al guardar la observación: ${error.message}`);
