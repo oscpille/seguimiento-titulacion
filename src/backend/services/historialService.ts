@@ -4,9 +4,9 @@ import { SCHEMAS } from "../config/config";
 
 export async function obtener_historial(fastify: FastifyInstance, id_alumno?: string, page: number = 1, limit: number = 10): Promise<any> {
   try {
-    let countQuery = `SELECT COUNT(*) FROM ${SCHEMAS.TITULACION}.expedientes he`;
+    let countQuery = `SELECT COUNT(*) FROM ${SCHEMAS.TITULACION}.historial_expedientes he`;
     let query = `SELECT
-          to_char(he.fecha_hora, 'YYYY-MM-DD HH24:MI:SS') AS "fecha_y_hora",
+          to_char(he.fecha_hora, 'YYYY-MM-DD HH24:MI:SS') AS "fecha_hora",
           a.id AS "id_del_alumno",
           CONCAT(a.nombre, ' ', a.primer_apellido, ' ', a.segundo_apellido) AS "nombre_del_alumno",
           he.comentario,
@@ -30,7 +30,7 @@ export async function obtener_historial(fastify: FastifyInstance, id_alumno?: st
     let placeholderIndex = 1;
 
     if (id_alumno) {
-      countQuery += ` JOIN ${SCHEMAS.ACADEMICO}.alumno a ON he.id_alumno = a.id WHERE a.id = $${placeholderIndex}`
+      countQuery += ` WHERE he.id_alumno = $${placeholderIndex}`;
       query += ` WHERE a.id = $${placeholderIndex}`;
       params.push(id_alumno);
       placeholderIndex++;
@@ -39,8 +39,9 @@ export async function obtener_historial(fastify: FastifyInstance, id_alumno?: st
     const totalResult = await fastify.pg.query(countQuery, params);
     const total = parseInt(totalResult.rows[0].count, 10);
 
-    query += ` ORDER BY he.fecha_hora DESC LIMIT $${placeholderIndex} OFFSET $${placeholderIndex + 1}`;
-    params.push(limit, (page - 1) * limit);
+    query += ` ORDER BY he.fecha_hora DESC LIMIT $${placeholderIndex++} OFFSET $${placeholderIndex++}`;
+    params.push(limit);
+    params.push((page - 1) * limit);
 
     const result = await fastify.pg.query(query, params);
     return { historial: result.rows, total };

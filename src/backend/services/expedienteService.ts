@@ -148,10 +148,26 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
       const res = await fastify.pg.query(`SELECT rev_estatus FROM ${SCHEMAS.TITULACION}.revision WHERE id_revision = $1`, [id_rev_acad]);
       cambios.push(`Revisión Académica actualizada a: '${res.rows[0].rev_estatus}'`);
     }
+    if (liberado === true && estatus_anterior === 6) {
+      cambios.push(`Expediente liberado, avanzando a siguiente etapa.`);
+    }
+    if (impresion_acta === true && estatus_anterior === 8) {
+      cambios.push(`Impresión de Acta marcada, avanzando a Envío DGAE.`);
+    }
+    if (dgae === true && estatus_anterior === 9) {
+      cambios.push(`Envío a DGAE marcado, expediente finalizado.`);
+    }
+    if (aprobacion === true && estatus_anterior === 7) {
+      cambios.push(`Examen Profesional aprobado, avanzando a Impresión de Acta.`);
+    }
+
+    if (nuevoEstatusId !== estatus_anterior) {
+      cambios.push(`Estatus del expediente cambió a '${(await fastify.pg.query(`SELECT tipo_status FROM ${SCHEMAS.TITULACION}.status WHERE id_status = $1`, [nuevoEstatusId])).rows[0].tipo_status}'.`);
+    }
 
     // Si hay cambios o un comentario, se registra en el historial.
     if (cambios.length > 0 || (comentario && comentario.trim())) {
-      let comentarioHistorial = `Se realizaron los siguientes cambios: ${cambios.join(', ')}.`;
+      let comentarioHistorial = `${cambios.join(', ')}.`;
       if (comentario && comentario.trim()) {
         // Si solo hay comentario, se usa solo ese. Si hay cambios, se anexa.
         comentarioHistorial = cambios.length > 0 ? `${comentarioHistorial} Comentario adicional: '${comentario.trim()}'.` : comentario.trim();
@@ -238,7 +254,8 @@ export async function obtener_expedientes(
     const fieldsToSelect = [...defaultFields, ...selectFields].join(',\n');
 
     const expedientesResult = await fastify.pg.query(
-      `SELECT
+      {
+        text: `SELECT
         ${fieldsToSelect}
       FROM ${SCHEMAS.TITULACION}.expedientes e 
       JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
@@ -254,7 +271,8 @@ export async function obtener_expedientes(
           e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad
       ORDER BY e.fecha_inicio DESC, e.id_expediente
       LIMIT $1 OFFSET $2`,
-      [limit, offset]
+        values: [limit, offset]
+      }
     );
 
     const countQuery = `

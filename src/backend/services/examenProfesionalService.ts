@@ -1,5 +1,5 @@
 import { FastifyInstance } from "fastify";
-import { agregar_observacion_expediente_con_usuario } from "./expedienteService";
+import { agregar_observacion_expediente_con_usuario, obtener_expedientes } from "./expedienteService";
 import { SCHEMAS } from "../config/config";
 export async function obtener_examenProfesional(
   fastify: FastifyInstance,
@@ -15,63 +15,21 @@ export async function obtener_examenProfesional(
     const modalidadesResult = await fastify.pg.query(`SELECT id_modalidad, nombre, tipo FROM ${SCHEMAS.TITULACION}.modalidades ORDER BY tipo, nombre`);
     const responsablesResult = await fastify.pg.query(`SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM ${SCHEMAS.TITULACION}.usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo`);
     const revisionesResult = await fastify.pg.query(`SELECT id_revision, rev_estatus FROM ${SCHEMAS.TITULACION}.revision ORDER BY id_revision`);
-    
-    const expedientesResult = await fastify.pg.query(
-      `SELECT
-        e.id_expediente,
-        a.id AS cuenta,
-        CONCAT(a.nombre, ' ', a.primer_apellido, ' ', COALESCE(a.segundo_apellido, '')) AS nombre_completo,
-        CONCAT(car.id, ' - ', car.nombre) AS carrera,
-        COALESCE(m.nombre, 'No asignada') AS tipo_modalidad,
-        COALESCE(m.tipo, 'Inicio de trámite') AS opcion_titulacion,
-        e.id_rev_ofic,
-        e.id_rev_jefe,
-        e.id_rev_acad,
-        ep.fecha_examen,
-        ep.aprobacion,
-        COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable,
-        STRING_AGG(
-         CASE
-             WHEN he.fecha_hora IS NOT NULL AND he.comentario IS NOT NULL THEN
-                 he.fecha_hora::text || ' - ' || he.comentario
-         END,
-         '; ' ORDER BY he.fecha_hora) AS historial,
-        COALESCE(EXTRACT(DAY FROM NOW() - e.fecha_inicio), 0) AS dias_transcurridos,
-        a.id
-    FROM ${SCHEMAS.TITULACION}.expedientes e 
-    JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
-    JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id
-    LEFT JOIN ${SCHEMAS.TITULACION}.modalidades m ON e.id_modalidad = m.id_modalidad
-    LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
-    LEFT JOIN ${SCHEMAS.TITULACION}.revision r_ofic ON e.id_rev_ofic = r_ofic.id_revision
-    LEFT JOIN ${SCHEMAS.TITULACION}.revision r_jefe ON e.id_rev_jefe = r_jefe.id_revision
-    LEFT JOIN ${SCHEMAS.TITULACION}.revision r_acad ON e.id_rev_acad = r_acad.id_revision
-    LEFT JOIN ${SCHEMAS.TITULACION}.examen_profesional ep ON e.id_examen = ep.id_examen
-    LEFT JOIN ${SCHEMAS.TITULACION}.historial_expedientes he ON e.id_expediente = he.id_expediente
-    JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
-    ${whereString}
-    GROUP BY 
-        e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
-        car.id, car.nombre, m.tipo, e.id_status, m.nombre, 
-        e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad, ep.fecha_examen, ep.aprobacion, m.nombre,
-        ur.nombre, ur.apellido_paterno, m.id_modalidad
-    ORDER BY e.fecha_inicio DESC, e.id_expediente
-    LIMIT $1 OFFSET $2`,
-      [limit, offset]
-    );
 
-    const countQuery = `
-      SELECT COUNT(DISTINCT e.id_expediente) as count
-      FROM ${SCHEMAS.TITULACION}.expedientes e
-      JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
-      ${whereString}
-    `;
+    const selectFields = [
+      'e.id_rev_ofic',
+      'e.id_rev_jefe',
+      'e.id_rev_acad',
+      "to_char(ep.fecha_examen, 'YYYY-MM-DD HH24:MI:SS') AS fecha_examen",
+      'ep.aprobacion',
+      `STRING_AGG(DISTINCT (he.fecha_hora::text || ' - ' || he.comentario), '; ') AS historial`
+    ];
 
-    const total = await fastify.pg.query(countQuery);
+    const { expedientes, total } = await obtener_expedientes(fastify, page, limit, whereString, selectFields);
 
     return { 
-      expedientes: expedientesResult.rows, 
-      total: total.rows[0].count, 
+      expedientes: expedientes, 
+      total: total, 
       modalidades: modalidadesResult.rows, 
       responsables: responsablesResult.rows, 
       revisiones: revisionesResult.rows };
