@@ -5,6 +5,7 @@ import { title } from 'process';
 import { obtener_datos_dashboard } from '../services/dashboardService';
 import { obtener_historial } from '../services/historialService';
 import { reagendar_examen } from '../services/examenProfesionalService';
+import { buscar_alumnos } from '../services/alumnoService';
 import { actualizar_expediente, agregar_observacion_expediente_con_usuario } from '../services/expedienteService';
 
 export default async function homeRoutes(fastify: FastifyInstance) {
@@ -114,6 +115,17 @@ export default async function homeRoutes(fastify: FastifyInstance) {
         return reply.send(historial);
     } catch (error) {
         return reply.code(500).send(`Error al obtener el historial ${error}`);
+    }
+  });
+
+  // RUTA DE API PARA BÚSQUEDA DE ALUMNOS
+  fastify.get('/api/alumnos/search', async (req, reply) => {
+    requireLogin(req, reply);
+    try {
+      const searchResults = await buscar_alumnos(fastify, req.query as { [key: string]: string });
+      return reply.send(searchResults);
+    } catch (error) {
+      return reply.code(500).send({ message: `Error al buscar alumnos: ${(error as Error).message}` });
     }
   });
 

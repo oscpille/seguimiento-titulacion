@@ -4,13 +4,11 @@ import { SCHEMAS } from "../config/config";
 
 export async function crear_cita(fastify: FastifyInstance, id_alumno: string, fecha_hora: string, id_carrera: number): Promise<any> {
   try {
-    // 1. Crear la nueva cita
     const citaResult = await fastify.pg.query(
-      `INSERT INTO ${SCHEMAS.TITULACION}.citas (id_alumno, fecha_hora, asistencia, documentacion) VALUES ($1, $2, false, false) RETURNING id_cita`,
-      [id_alumno, fecha_hora]
+      `INSERT INTO ${SCHEMAS.TITULACION}.citas (id_alumno, fecha_hora, asistencia, documentacion, id_carrera) VALUES ($1, $2, false, false, $3) RETURNING id_cita`,
+      [id_alumno, fecha_hora, id_carrera]
     );
 
-    // 2. Registrar el evento en el historial de expedientes
     await fastify.pg.query(
       `INSERT INTO ${SCHEMAS.TITULACION}.historial_expedientes (id_alumno, comentario, campo_status) VALUES ($1, 'Se ha registrado una nueva cita.', 'Cita')`,
       [id_alumno]
@@ -46,14 +44,14 @@ export async function obtener_citas(
         COALESCE(string_agg(obs.detalle, ' | '), '') AS observaciones
       FROM ${SCHEMAS.TITULACION}.citas c
       JOIN ${SCHEMAS.ACADEMICO}.alumno a ON c.id_alumno = a.id
-      JOIN ${SCHEMAS.ACADEMICO}.carrera car ON a.id_carrera = car.id
+      JOIN ${SCHEMAS.ACADEMICO}.carrera car ON c.id_carrera = car.id
       LEFT JOIN ${SCHEMAS.TITULACION}.expedientes e ON a.id = e.id_alumno
       LEFT JOIN ${SCHEMAS.TITULACION}.usuarios u ON c.id_receptor = u.id_usuario
       LEFT JOIN ${SCHEMAS.TITULACION}.observaciones obs ON c.id_cita = obs.id_cita
       WHERE c.asistencia = false OR c.documentacion = false
       GROUP BY 
         c.id_cita, e.id_expediente, c.fecha_hora, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
-        car.id, car.nombre, c.asistencia, u.nombre, u.apellido_paterno, c.documentacion
+        car.id, car.nombre, c.asistencia, u.nombre, u.apellido_paterno, c.documentacion, c.id_carrera
       ORDER BY c.fecha_hora desc
       LIMIT $1 OFFSET $2
     `;
@@ -100,10 +98,10 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: { id: numb
     let id_expediente = null;
     let fueExpedienteNuevo = false;
     const citaResult = await fastify.pg.query(
-      `SELECT c.id_alumno, a.id_carrera FROM ${SCHEMAS.TITULACION}.citas c JOIN ${SCHEMAS.ACADEMICO}.alumno a ON c.id_alumno = a.id WHERE c.id_cita = $1`,
+      `SELECT id_alumno FROM ${SCHEMAS.TITULACION}.citas WHERE id_cita = $1`,
       [id]
     );
-    const { id_alumno, id_carrera } = citaResult.rows[0];
+    const { id_alumno } = citaResult.rows[0];
     
     let expedienteResult = await fastify.pg.query(
       `SELECT id_expediente FROM ${SCHEMAS.TITULACION}.expedientes WHERE id_alumno = $1`,

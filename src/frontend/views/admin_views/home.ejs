@@ -1,1 +1,54 @@
-<h1>home</h1>
+
+<main class="flex-1 p-6 bg-gray-50">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Columna de Búsqueda -->
+        <div class="lg:col-span-1 bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Buscar Expediente</h2>
+            <form id="searchExpedienteForm" class="space-y-4">
+                <div>
+                    <label for="search_id_alumno" class="block text-sm font-medium text-gray-700">Número de Cuenta</label>
+                    <input type="text" id="search_id_alumno" name="id" placeholder="Ej. 318000001" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                </div>
+                <div>
+                    <label for="search_nombre" class="block text-sm font-medium text-gray-700">Nombre(s)</label>
+                    <input type="text" id="search_nombre" name="nombre" placeholder="Ej. Juan" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                </div>
+                <div>
+                    <label for="search_primer_apellido" class="block text-sm font-medium text-gray-700">Primer Apellido</label>
+                    <input type="text" id="search_primer_apellido" name="primer_apellido" placeholder="Ej. Pérez" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                </div>
+                <div>
+                    <label for="search_segundo_apellido" class="block text-sm font-medium text-gray-700">Segundo Apellido</label>
+                    <input type="text" id="search_segundo_apellido" name="segundo_apellido" placeholder="Ej. López" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                </div>
+                <div>
+                    <label for="search_carrera" class="block text-sm font-medium text-gray-700">Carrera</label>
+                    <select id="search_carrera" name="carrera" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <option value="">Todas</option>
+                        <!-- Opciones de carrera se cargarán dinámicamente -->
+                    </select>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                        Buscar
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Columna de Resultados -->
+        <div class="lg:col-span-2">
+            <div id="expedienteDetailView" class="bg-white p-6 rounded-lg shadow-lg hidden">
+                <!-- El detalle del expediente se mostrará aquí -->
+            </div>
+            <div id="searchResults" class="bg-white p-6 rounded-lg shadow-lg">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Resultados de Búsqueda</h3>
+                <div id="searchResultsContainer" class="space-y-4">
+                    <!-- Los resultados de la búsqueda se insertarán aquí -->
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="/public/script/home.js"></script>
