@@ -387,6 +387,7 @@ export async function obtener_expedientes(
       'e.id_expediente', 'a.id AS cuenta',
       "CONCAT(a.nombre, ' ', a.primer_apellido, ' ', COALESCE(a.segundo_apellido, '')) AS nombre_completo",
       "CONCAT(car.id, ' - ', car.nombre) AS carrera",
+      "COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario", // Alias para el responsable
       "COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable",
       "COALESCE(m.nombre, 'No asignada') AS opcion_titulacion",
       "to_char(e.fecha_inicio, 'YYYY-MM-DD') AS fecha_inicio",
