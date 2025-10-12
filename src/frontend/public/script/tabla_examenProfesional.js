@@ -28,10 +28,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             opcionesPorModalidad.clear();
             data.modalidades.forEach(mod => {
-                if (!opcionesPorModalidad.has(mod.nombre)) {
-                    opcionesPorModalidad.set(mod.nombre, []);
+                // La clave debe ser el GRUPO (tipo), y el valor las OPCIONES (nombre)
+                if (!opcionesPorModalidad.has(mod.tipo)) {
+                    opcionesPorModalidad.set(mod.tipo, []);
                 }
-                opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
+                opcionesPorModalidad.get(mod.tipo).push({ id: mod.id_modalidad, nombre: mod.nombre });
             });
 
             renderizarTabla(data.expedientes, data.total, page, limit);
@@ -68,7 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const gruposModalidad = [...opcionesPorModalidad.keys()].sort();
+        const gruposModalidad = [...opcionesPorModalidad.keys()].filter(Boolean).sort(); // Filtrar nulos/undefined y ordenar
         const tipoModalidadOptionsHTML = gruposModalidad.map(grupo => `<option value="${grupo}">${grupo}</option>`).join('');
 
         expedientes.forEach(expediente => {
@@ -189,8 +190,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 let idModalidad = null;
                 if (opcionTitulacion) {
-                    const modalidadEncontrada = todasLasModalidades.find(m => m.tipo === opcionTitulacion);
+                    // Buscar la modalidad por su nombre (la opción específica) para obtener el ID correcto
+                    const modalidadEncontrada = todasLasModalidades.find(m => m.nombre === opcionTitulacion.trim());
                     if (modalidadEncontrada) idModalidad = modalidadEncontrada.id_modalidad;
+                    else {
+                        alert(`La opción de titulación "${opcionTitulacion}" no es válida.`);
+                        return;
+                    }
                 }
 
                 try {

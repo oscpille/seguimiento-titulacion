@@ -19,6 +19,7 @@ export async function obtener_modalidadTres(
     const idsModalidadTres = modalidadIds['3'];
     let whereClauses = [
       `e.id_modalidad IN (${idsModalidadTres.join(',')})`,
+      `e.id_responsable IS NOT NULL`,
       // Añadir esta línea para ocultar expedientes ya aprobados
       `((e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1) IS NOT TRUE)`
     ];

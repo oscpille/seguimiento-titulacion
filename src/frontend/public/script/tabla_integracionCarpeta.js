@@ -37,10 +37,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             opcionesPorModalidad.clear();
             data.modalidades.forEach(mod => {
-                if (!opcionesPorModalidad.has(mod.nombre)) {
-                    opcionesPorModalidad.set(mod.nombre, []);
+                if (!opcionesPorModalidad.has(mod.tipo)) {
+                    opcionesPorModalidad.set(mod.tipo, []);
                 }
-                opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
+                opcionesPorModalidad.get(mod.tipo).push({ id: mod.id_modalidad, nombre: mod.nombre });
             });
 
             renderizarTabla(data.expedientes, data.total, page, limit);
@@ -168,7 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 let idModalidad = null;
                 if (opcionTitulacion) {
-                    const modalidadEncontrada = todasLasModalidades.find(m => m.tipo === opcionTitulacion);
+                    const modalidadEncontrada = todasLasModalidades.find(m => m.nombre === opcionTitulacion);
                     if (modalidadEncontrada) idModalidad = modalidadEncontrada.id_modalidad;
                 }
 

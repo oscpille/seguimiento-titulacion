@@ -25,13 +25,13 @@ export async function getNotificationCounts(fastify: FastifyInstance) {
     counts.nuevas_solicitudes = parseInt(nuevasSolicitudesResult.rows[0].count, 10) || 0;
 
     // Modalidad 1
-    counts['modalidad-uno'] = await getCount(fastify, `WHERE e.id_modalidad IN (${modalidadIds['1'].join(',')}) AND ((e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1) IS NOT TRUE)`);
+    counts['modalidad-uno'] = await getCount(fastify, `WHERE e.id_modalidad IN (${modalidadIds['1'].join(',')}) AND e.id_responsable IS NOT NULL AND ((e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1) IS NOT TRUE)`);
 
     // Modalidad 2
-    counts['modalidad-dos'] = await getCount(fastify, `WHERE e.id_modalidad IN (${modalidadIds['2'].join(',')}) AND ((e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1) IS NOT TRUE)`);
+    counts['modalidad-dos'] = await getCount(fastify, `WHERE e.id_modalidad IN (${modalidadIds['2'].join(',')}) AND e.id_responsable IS NOT NULL AND ((e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1) IS NOT TRUE)`);
 
     // Modalidad 3
-    counts['modalidad-tres'] = await getCount(fastify, `WHERE e.id_modalidad IN (${modalidadIds['3'].join(',')}) AND ((e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1) IS NOT TRUE)`);
+    counts['modalidad-tres'] = await getCount(fastify, `WHERE e.id_modalidad IN (${modalidadIds['3'].join(',')}) AND e.id_responsable IS NOT NULL AND ((e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1) IS NOT TRUE)`);
 
     // Examen Profesional
     counts.examen_profesional = await getCount(fastify, `WHERE e.id_status = 7`);

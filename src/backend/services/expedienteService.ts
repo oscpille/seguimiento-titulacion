@@ -159,6 +159,16 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     }
     const { id_alumno, id_cita, id_status: estatus_anterior, id_modalidad: id_modalidad_anterior, id_responsable: id_responsable_anterior, id_rev_ofic: id_rev_ofic_anterior, id_rev_jefe: id_rev_jefe_anterior, id_rev_acad: id_rev_acad_anterior } = expedienteActual.rows[0];
 
+    // --- VALIDACIÓN DE RESPONSABLE ---
+    // Si un expediente ya está en una etapa posterior a "Nuevas Solicitudes" (id_status > 2),
+    // no debe permitirse que se quede sin responsable.
+    const proximoResponsable = id_responsable ?? id_responsable_anterior;
+    if (estatus_anterior > 2 && !proximoResponsable) {
+        // Se está intentando quitar el responsable de un expediente que ya está en proceso.
+        throw new Error("No se puede quitar el responsable de un expediente que ya está en una etapa avanzada. Por favor, asigne un responsable.");
+    }
+    // --- FIN DE VALIDACIÓN ---
+
     // Determinar el nuevo estatus si cambia la forma de titulación
     let nuevoEstatusId = estatus_anterior;
     const revisionActual = id_rev_ofic ?? id_rev_ofic_anterior;
@@ -217,8 +227,18 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
 
     // Lógica para avanzar de "Nuevas Solicitudes" a "En Revisión"
     // Solo avanza si se asignan AMBOS, modalidad y responsable.
-    if (estatus_anterior === 2 && (id_modalidad || id_modalidad_anterior) && (id_responsable || id_responsable_anterior)) {
+    if (estatus_anterior === 2) { // Si el expediente está en 'Nuevas Solicitudes'
+      // Determinar si el expediente tendrá una modalidad y un responsable asignados después de la actualización
+      const proximaModalidad = id_modalidad ?? id_modalidad_anterior;
+      const proximoResponsable = id_responsable ?? id_responsable_anterior;
+
+      // Para que se mueva, ambos campos deben tener un valor.
+      // Si no hay responsable, NO puede avanzar.
+      if (proximaModalidad && proximoResponsable) {
         nuevoEstatusId = 3; // ID para 'En Revisión'
+      } else {
+        nuevoEstatusId = 2; // Permanece en 'Nuevas Solicitudes'
+      }
     }
 
     // Si el examen es aprobado, el estatus del expediente cambia a 'Impresión de Acta' (ID 8)
@@ -382,6 +402,12 @@ export async function obtener_expedientes(
 
     const fieldsToSelect = [...defaultFields, ...selectFields].join(',\n');
 
+    // Añadir JOIN dinámicamente si se necesitan campos de examen_profesional
+    let dynamicJoins = '';
+    if (selectFields.some(field => field.includes('ep.'))) {
+      dynamicJoins = 'LEFT JOIN public.examen_profesional ep ON e.id_examen = ep.id_examen';
+    }
+
     const expedientesResult = await fastify.pg.query(
       {
         text: `SELECT
@@ -395,10 +421,11 @@ export async function obtener_expedientes(
       LEFT JOIN public.usuarios ur ON e.id_responsable = ur.id_usuario
       LEFT JOIN public.modalidades m_group ON e.id_modalidad = m_group.id_modalidad
       LEFT JOIN public.historial_expedientes he ON e.id_expediente = he.id_expediente
+      ${dynamicJoins}
       ${whereClause}
       GROUP BY 
           e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
-          car.id, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno
+          car.id, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno, e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad ${dynamicJoins ? ', ep.id_examen' : ''}
       ORDER BY e.fecha_inicio DESC, e.id_expediente
       LIMIT $1 OFFSET $2`,
         values: [limit, offset]
@@ -409,6 +436,7 @@ export async function obtener_expedientes(
       SELECT COUNT(DISTINCT e.id_expediente) as count 
       FROM public.expedientes e
       JOIN public.citas ci ON e.id_cita = ci.id_cita
+      ${dynamicJoins}
       ${whereClause}
     `;
 

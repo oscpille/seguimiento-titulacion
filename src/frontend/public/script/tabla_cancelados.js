@@ -37,10 +37,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             opcionesPorModalidad.clear();
             data.modalidades.forEach(mod => {
-                if (!opcionesPorModalidad.has(mod.nombre)) {
-                    opcionesPorModalidad.set(mod.nombre, []);
+                if (!opcionesPorModalidad.has(mod.tipo)) {
+                    opcionesPorModalidad.set(mod.tipo, []);
                 }
-                opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
+                opcionesPorModalidad.get(mod.tipo).push({ id: mod.id_modalidad, nombre: mod.nombre });
             });
 
             // Actualizar el estatus de los expedientes mostrados
