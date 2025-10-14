@@ -389,10 +389,10 @@ export async function obtener_expedientes(
       "CONCAT(car.id, ' - ', car.nombre) AS carrera",
       "COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS usuario", // Alias para el responsable
       "COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') AS responsable",
-      "COALESCE(m.nombre, 'No asignada') AS opcion_titulacion",
+      "COALESCE(m.tipo, 'No asignada') AS opcion_titulacion",
       "to_char(e.fecha_inicio, 'YYYY-MM-DD') AS fecha_inicio",
       "to_char(e.fecha_fin, 'YYYY-MM-DD') AS fecha_fin",
-      "COALESCE(m.tipo, 'Inicio de trámite') AS tipo_modalidad",
+      "COALESCE(m.nombre, 'Inicio de trámite') AS tipo_modalidad",
       `CONCAT(
         EXTRACT(YEAR FROM age(COALESCE(e.fecha_fin, NOW()), e.fecha_inicio)), 'a, ',
         EXTRACT(MONTH FROM age(COALESCE(e.fecha_fin, NOW()), e.fecha_inicio)), 'm, ',

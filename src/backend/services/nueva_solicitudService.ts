@@ -18,8 +18,8 @@ export async function obtener_nuevas_solicitudes(
     `;
 
     const selectFields = [
-      "COALESCE(m.tipo, 'No asignada') AS opcion_titulacion",
-      "COALESCE(m.nombre, 'Inicio de trámite') AS tipo_modalidad",
+      "COALESCE(m.nombre, 'No asignada') AS opcion_titulacion", // Corregido
+      "COALESCE(m.tipo, 'Inicio de trámite') AS tipo_modalidad", // Corregido
       'e.id_status as estatus',
       `STRING_AGG(DISTINCT (he.fecha_hora::text || ' - ' || he.comentario), '; ') AS historial`
     ];
