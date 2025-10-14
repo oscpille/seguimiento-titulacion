@@ -92,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </select>
                 </td>
                  <td class="border px-2 py-1">
-                    <input type="datetime-local" class="w-full p-1 border rounded fecha-examen-input" value="${expediente.fecha_examen ? new Date(expediente.fecha_examen).toISOString().slice(0, 16) : ''}">
+                    <input type="date" class="w-full p-1 border rounded fecha-examen-input" value="${expediente.fecha_examen || ''}">
                 </td>
                 <td class="border px-2 py-1 text-center">
                     <input type="checkbox" class="h-5 w-5 aprobado-checkbox" data-initial-checked="${expediente.aprobacion}" ${expediente.aprobacion ? 'checked' : ''}>

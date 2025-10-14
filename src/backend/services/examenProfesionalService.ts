@@ -20,7 +20,7 @@ export async function obtener_examenProfesional(
       'e.id_rev_ofic',
       'e.id_rev_jefe',
       'e.id_rev_acad',
-      "to_char(ep.fecha_examen, 'YYYY-MM-DD HH24:MI:SS') AS fecha_examen",
+      "to_char(ep.fecha_examen, 'YYYY-MM-DD') AS fecha_examen",
       'ep.aprobacion',
       `STRING_AGG(DISTINCT (he.fecha_hora::text || ' - ' || he.comentario), '; ') AS historial`
     ];
