@@ -1,10 +1,5 @@
 console.log("tabla_cancelados.js loaded");
 
-const opcionesPorModalidad = new Map();
-let todasLasModalidades = [];
-let todosLosResponsables = [];
-let todasLasRevisiones = [];
-
 let currentPage = 1;
 let entriesPerPage = 10;
 
@@ -30,28 +25,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error(`Error HTTP: ${res.status}`);
             }
             const data = await res.json();
-            
-            todasLasModalidades = data.modalidades;
-            todosLosResponsables = data.responsables;
-            todasLasRevisiones = data.revisiones;
-
-            opcionesPorModalidad.clear();
-            data.modalidades.forEach(mod => {
-                if (!opcionesPorModalidad.has(mod.nombre)) {
-                    opcionesPorModalidad.set(mod.nombre, []);
-                }
-                opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
-            });
-
-            // Actualizar el estatus de los expedientes mostrados
-            if (data.expedientes && data.expedientes.length > 0) {
-                const expedienteIds = data.expedientes.map(e => e.id_expediente);
-                await fetch('/api/expedientes/estatus', {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ids: expedienteIds, estatus: 'Cancelado' })
-                });
-            }
 
             renderizarTabla(data.expedientes, data.total, page, limit);
         } catch (error) {
@@ -81,11 +54,9 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
 
         if (!expedientes || expedientes.length === 0) {
-            tablaBody.innerHTML = `<tr><td colspan="12" class="text-center">No hay expedientes en esta etapa.</td></tr>`;
+            tablaBody.innerHTML = `<tr><td colspan="12" class="text-center">No hay expedientes cancelados.</td></tr>`;
             return;
         }
-
-        const gruposModalidad = [...opcionesPorModalidad.keys()].sort();
 
         expedientes.forEach(expediente => {
             const row = document.createElement('tr');
@@ -115,9 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function addEventListenersToRows() {
-        document.querySelectorAll('.tipo-modalidad-select').forEach(tipoSelect => {
-            // No hay selects editables en esta tabla
-        });
+        // No hay selects editables en esta tabla
 
         document.querySelectorAll('.ver-observaciones-btn').forEach(button => {
             button.addEventListener('click', (e) => {
