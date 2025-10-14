@@ -65,13 +65,33 @@ document.addEventListener('DOMContentLoaded', () => {
                 statusIndicator = '<span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-gray-600 bg-gray-200">En Proceso</span>';
             }
 
+            let examenIndicator = '';
+            if (expediente.tiene_examen_pendiente) {
+                // Azul UNAM para examen pendiente
+                examenIndicator = '<span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-blue-800 bg-blue-200">Examen Pendiente</span>';
+            } else {
+                // Gris para "No hay examen pendiente"
+                examenIndicator = '<span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-gray-800 bg-gray-300">No hay examen pendiente</span>';
+            }
+
+            let observacionIndicator = '';
+            if (expediente.tiene_observaciones_pendientes) {
+                // Dorado para observaciones pendientes
+                observacionIndicator = '<span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-yellow-800 bg-yellow-200">Observación Pendiente</span>';
+            } else {
+                // Blanco y negro para "Sin Observaciones"
+                observacionIndicator = '<span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-gray-800 bg-gray-300">Sin Observaciones</span>';
+            }
+
             expedienteCard.innerHTML = `
                 <div>
                     <p class="font-bold">${expediente.nombre_completo}</p>
                     <p class="text-sm text-gray-600">${expediente.id_alumno}</p>
                     <p class="text-sm text-gray-600">${expediente.carrera}</p>
                 </div>
-                <div class="flex-shrink-0 ml-4">
+                <div class="flex-shrink-0 ml-4 flex flex-col items-end space-y-2">
+                    ${examenIndicator}
+                    ${observacionIndicator}
                     ${statusIndicator}
                 </div>
             `;

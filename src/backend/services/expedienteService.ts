@@ -15,7 +15,22 @@ export async function searchExpedientes(
         a.segundo_apellido,
         CONCAT(a.nombre, ' ', a.primer_apellido, ' ', a.segundo_apellido) as nombre_completo,
         c.nombre as carrera,
-        e.id_status
+        e.id_status,
+        EXISTS (
+          SELECT 1
+          FROM public.observaciones obs
+          JOIN public.tipo_observaciones tobs ON obs.id_tipo_observacion = tobs.id_tipo_observacion
+          WHERE obs.id_expediente = e.id_expediente
+            AND obs.atendido = FALSE
+            AND tobs.tipo_observacion <> 'Nota'
+        ) AS tiene_observaciones_pendientes,
+        EXISTS (
+          SELECT 1
+          FROM public.examen_profesional exa
+          WHERE exa.id_examen = e.id_examen
+            AND exa.fecha_examen IS NOT NULL
+            AND exa.aprobacion IS NOT TRUE
+        ) AS tiene_examen_pendiente
       FROM public.expedientes e
       JOIN public.citas ci ON e.id_cita = ci.id_cita
       JOIN public.alumno a ON ci.id_alumno = a.id
