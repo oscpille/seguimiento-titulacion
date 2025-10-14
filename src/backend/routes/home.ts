@@ -7,6 +7,7 @@ import { obtener_historial } from '../services/historialService';
 import { reagendar_examen } from '../services/examenProfesionalService';
 import { buscar_alumnos } from '../services/alumnoService';
 import { actualizar_expediente, agregar_observacion_expediente_con_usuario } from '../services/expedienteService';
+import { getAllCarreras } from '../services/carreraService';
 
 export default async function homeRoutes(fastify: FastifyInstance) {
 
@@ -115,6 +116,17 @@ export default async function homeRoutes(fastify: FastifyInstance) {
         return reply.send(historial);
     } catch (error) {
         return reply.code(500).send(`Error al obtener el historial ${error}`);
+    }
+  });
+
+  // RUTA DE API PARA OBTENER CARRERAS
+  fastify.get('/api/carreras', async (req, reply) => {
+    requireLogin(req, reply);
+    try {
+      const carreras = await getAllCarreras(fastify);
+      return reply.send(carreras);
+    } catch (error) {
+      return reply.code(500).send({ message: `Error al obtener las carreras: ${(error as Error).message}` });
     }
   });
 

@@ -25,8 +25,8 @@ export async function searchExpedientes(
     let paramIndex = 1;
 
     if (criteria.id_alumno) {
-      query += ` AND a.id ILIKE $${paramIndex++}`;
-      params.push(`%${criteria.id_alumno}%`);
+      query += ` AND a.id = $${paramIndex++}`;
+      params.push(criteria.id_alumno);
     }
     if (criteria.nombre) {
       query += ` AND a.nombre ILIKE $${paramIndex++}`;
