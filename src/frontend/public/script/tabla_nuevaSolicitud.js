@@ -185,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             id_rev_ofic: null,
                             id_rev_jefe: null,
                             id_rev_acad: null,
-                            responsable: responsable,
+                            responsable: responsable || null,
                             comentario: observacion,
                             id_tipo_observacion: idTipoObservacion ? parseInt(idTipoObservacion, 10) : 1
                         }),

@@ -121,6 +121,7 @@ export async function getExpedienteById(fastify: FastifyInstance, id_expediente:
 }
 
 export async function actualizar_expediente(fastify: FastifyInstance, id_expediente: number, id_modalidad: number | null, responsable: string | null, id_rev_ofic: number | null, id_rev_jefe: number | null, id_rev_acad: number | null, comentario: string | null, id_usuario_accion: number, fecha_examen?: string, aprobacion?: boolean, id_tipo_observacion?: number, liberado?: boolean, impresion_acta?: boolean, dgae?: boolean): Promise<void> {
+  console.log('actualizar_expediente called with:', { id_expediente, id_modalidad, responsable });
   try {
     let id_responsable = null;
     if (responsable && responsable.trim() !== '') {

@@ -28,11 +28,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             opcionesPorModalidad.clear();
             data.modalidades.forEach(mod => {
-                // La clave debe ser el GRUPO (tipo), y el valor las OPCIONES (nombre)
-                if (!opcionesPorModalidad.has(mod.tipo)) {
-                    opcionesPorModalidad.set(mod.tipo, []);
+                if (!opcionesPorModalidad.has(mod.nombre)) {
+                    opcionesPorModalidad.set(mod.nombre, []);
                 }
-                opcionesPorModalidad.get(mod.tipo).push({ id: mod.id_modalidad, nombre: mod.nombre });
+                opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
             });
 
             renderizarTabla(data.expedientes, data.total, page, limit);
@@ -191,7 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 let idModalidad = null;
                 if (opcionTitulacion) {
                     // Buscar la modalidad por su nombre (la opción específica) para obtener el ID correcto
-                    const modalidadEncontrada = todasLasModalidades.find(m => m.nombre === opcionTitulacion.trim());
+                    const modalidadEncontrada = todasLasModalidades.find(m => m.tipo === opcionTitulacion.trim());
                     if (modalidadEncontrada) idModalidad = modalidadEncontrada.id_modalidad;
                     else {
                         alert(`La opción de titulación "${opcionTitulacion}" no es válida.`);
