@@ -109,7 +109,7 @@ export async function marcar_observacion_atendida(fastify: FastifyInstance, id_o
   }
 }
 
-export async function obtener_observaciones_no_notas(fastify: FastifyInstance, page: number, limit: number): Promise<any> {
+export async function obtener_todas_observaciones(fastify: FastifyInstance, page: number, limit: number): Promise<any> {
   try {
     const offset = (page - 1) * limit;
 
@@ -140,21 +140,18 @@ export async function obtener_observaciones_no_notas(fastify: FastifyInstance, p
       JOIN ${SCHEMAS.TITULACION}.expedientes e ON o.id_expediente = e.id_expediente
       JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
       LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
-      WHERE t_obs.tipo_observacion != 'Nota'
       ORDER BY o.fecha_hora DESC
       LIMIT $1 OFFSET $2;`,
       [limit, offset]
     );
 
     const countResult = await fastify.pg.query(
-      `SELECT COUNT(*) FROM ${SCHEMAS.TITULACION}.observaciones o
-       LEFT JOIN ${SCHEMAS.TITULACION}.tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
-       WHERE t_obs.tipo_observacion != 'Nota'`
+      `SELECT COUNT(*) FROM ${SCHEMAS.TITULACION}.observaciones`
     );
 
     return { observaciones: result.rows, total: parseInt(countResult.rows[0].count, 10) };
   } catch (error) {
     
-    return (`Error al obtener las observaciones no notas ${error}`);
+    throw new Error(`Error al obtener todas las observaciones: ${error}`);
   }
 }

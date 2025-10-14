@@ -1,5 +1,5 @@
 import { FastifyInstance } from 'fastify';
-import { obtener_observaciones, agregar_observacion_para_alumno, marcar_observacion_atendida, obtener_observaciones_no_notas } from "../services/observacionService";
+import { obtener_observaciones, agregar_observacion_para_alumno, marcar_observacion_atendida, obtener_todas_observaciones } from "../services/observacionService";
 import { obtener_tipos_observacion } from '../services/tipoObservacionService';
 import { requireLogin } from "../utils/auth";
 
@@ -30,7 +30,7 @@ export default async function observaciones(fastify: FastifyInstance) {
         requireLogin(req, reply);
         const { page = 1, limit = 10 } = req.query as { page?: number; limit?: number };
         try {
-            const observaciones = await obtener_observaciones_no_notas(fastify, page, limit);
+            const observaciones = await obtener_todas_observaciones(fastify, page, limit);
             return reply.send(observaciones);
         } catch (error) {
             return reply.code(500).send(`Error al obtener observaciones ${error}`);
