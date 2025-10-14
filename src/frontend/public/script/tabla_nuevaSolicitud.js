@@ -25,14 +25,12 @@ document.addEventListener('DOMContentLoaded', () => {
             todasLasModalidades = data.modalidades; 
             todosLosResponsables = data.responsables;
 
-            // Construir el mapa de opciones desde los datos del servidor
             opcionesPorModalidad.clear();
             todasLasModalidades.forEach(mod => {
-                // La clave debe ser el GRUPO (tipo), y el valor las OPCIONES (nombre)
-                if (!opcionesPorModalidad.has(mod.tipo)) {
-                    opcionesPorModalidad.set(mod.tipo, []);
+                if (!opcionesPorModalidad.has(mod.nombre)) {
+                    opcionesPorModalidad.set(mod.nombre, []);
                 }
-                opcionesPorModalidad.get(mod.tipo).push({ id: mod.id_modalidad, nombre: mod.nombre });
+                opcionesPorModalidad.get(mod.nombre).push({ id: mod.id_modalidad, nombre: mod.tipo });
             });
 
             renderizarTabla(data.solicitudes, data.total, page, limit);
@@ -62,16 +60,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="border px-2 py-1">${solicitud.cuenta}</td>
                 <td class="border px-2 py-1">${solicitud.nombre_completo}</td>
                 <td class="border px-2 py-1">${solicitud.carrera}</td>
-                <td class="border px-2 py-1"> <!-- Columna Modalidad (grupo) -->
+                <td class="border px-2 py-1">
                     <select class="w-full p-1 border rounded tipo-modalidad-select" data-initial-value="${solicitud.tipo_modalidad}">
                         <option value="">Seleccionar...</option>
                         ${tipoModalidadOptionsHTML}
                     </select>
                 </td>
-                <td class="border px-2 py-1"> <!-- Columna Modalidad (nombre específico) -->
+                <td class="border px-2 py-1">
                     <select class="w-full p-1 border rounded opcion-titulacion-select" data-initial-value="${solicitud.opcion_titulacion}">
                          <option value="">Seleccionar...</option>
-                         <!-- Opciones se llenan dinámicamente -->
                     </select>
                 </td>
                 <td class="border px-2 py-1">
@@ -99,7 +96,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     document.getElementById('tablaNuevaSolicitudBody').addEventListener('click', function(e) {
-        // Listener para el modal de observaciones
         if (e.target && e.target.classList.contains('observacion-input')) {
             const row = e.target.closest('tr');
             const idExpediente = row.querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
@@ -129,25 +125,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            // Asegurarse de que el valor inicial del grupo de modalidad esté seleccionado
             const initialTipoValue = tipoSelect.getAttribute('data-initial-value');
             if (initialTipoValue && initialTipoValue !== 'No asignada' && initialTipoValue !== 'Inicio de trámite') {
                 tipoSelect.value = initialTipoValue;
             }
 
-            // Actualizar al cambiar y al cargar
             tipoSelect.addEventListener('change', () => actualizarOpcionesModalidad(false));
-            actualizarOpcionesModalidad(true); // Llenar al inicio
+            actualizarOpcionesModalidad(true);
         });
 
-        // Asegurarse de que todos los selects estáticos tengan el valor correcto
         document.querySelectorAll('.responsable-select').forEach(select => {
             const initialValue = select.getAttribute('data-initial-value');
-            // Si hay un valor inicial y no es "No asignado", lo seleccionamos.
             if (initialValue && initialValue !== 'No asignado' && initialValue.trim() !== '') {
                 select.value = initialValue;
             } else {
-                select.value = ""; // De lo contrario, "Seleccionar..."
+                select.value = "";
             }
         });
 
@@ -175,12 +167,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 let idModalidad = null;
                 if (opcionTitulacion) {
-                    // Buscar la modalidad por su nombre (la opción específica) para obtener el ID correcto
-                    const modalidadEncontrada = todasLasModalidades.find(m => m.nombre === opcionTitulacion.trim());
+                    const modalidadEncontrada = todasLasModalidades.find(m => m.tipo === opcionTitulacion);
                     if (modalidadEncontrada) {
                         idModalidad = modalidadEncontrada.id_modalidad;
                     } else {
-                        alert(`La opción de titulación "${opcionTitulacion}" no es válida.`);
+                        alert(`La modalidad "${opcionTitulacion}" no es válida.`);
                         return;
                     }
                 }
