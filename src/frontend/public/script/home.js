@@ -52,12 +52,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
         expedientes.forEach(expediente => {
             const expedienteCard = document.createElement('div');
-            expedienteCard.className = 'p-4 border rounded-md hover:bg-gray-50 cursor-pointer';
+            expedienteCard.className = 'p-4 border rounded-md hover:bg-gray-50 cursor-pointer flex justify-between items-start';
             expedienteCard.dataset.idExpediente = expediente.id_expediente;
+
+            let statusIndicator = '';
+            // id_status: 10 = Finalizado, 11 = Cancelado. Cualquier otro es "En Proceso".
+            if (expediente.id_status === 10) {
+                statusIndicator = '<span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-green-600 bg-green-200">Finalizado</span>';
+            } else if (expediente.id_status === 11) {
+                statusIndicator = '<span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-red-600 bg-red-200">Cancelado</span>';
+            } else {
+                statusIndicator = '<span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-gray-600 bg-gray-200">En Proceso</span>';
+            }
+
             expedienteCard.innerHTML = `
-                <p class="font-bold">${expediente.nombre_completo}</p>
-                <p class="text-sm text-gray-600">${expediente.id_alumno}</p>
-                <p class="text-sm text-gray-600">${expediente.carrera}</p>
+                <div>
+                    <p class="font-bold">${expediente.nombre_completo}</p>
+                    <p class="text-sm text-gray-600">${expediente.id_alumno}</p>
+                    <p class="text-sm text-gray-600">${expediente.carrera}</p>
+                </div>
+                <div class="flex-shrink-0 ml-4">
+                    ${statusIndicator}
+                </div>
             `;
             expedienteCard.addEventListener('click', () => {
                 showExpedienteDetail(expediente.id_expediente);

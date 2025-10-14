@@ -14,7 +14,8 @@ export async function searchExpedientes(
         a.primer_apellido,
         a.segundo_apellido,
         CONCAT(a.nombre, ' ', a.primer_apellido, ' ', a.segundo_apellido) as nombre_completo,
-        c.nombre as carrera
+        c.nombre as carrera,
+        e.id_status
       FROM public.expedientes e
       JOIN public.citas ci ON e.id_cita = ci.id_cita
       JOIN public.alumno a ON ci.id_alumno = a.id
