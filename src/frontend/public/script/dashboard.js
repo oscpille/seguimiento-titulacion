@@ -64,4 +64,53 @@ document.addEventListener('DOMContentLoaded', () => {
             responsive: true,
         }
     });
+
+    // Lógica para la nueva tabla de expedientes atascados
+    const atascadosBody = document.getElementById('atascados-body');
+    const atascadosPagination = document.getElementById('atascados-pagination');
+    let atascadosCurrentPage = 1;
+    const atascadosEntriesPerPage = 5;
+
+    async function cargarExpedientesAtascados(page = 1) {
+        try {
+            const res = await fetch(`/api/dashboard/expedientes-atascados?page=${page}&limit=${atascadosEntriesPerPage}`);
+            const data = await res.json();
+            renderizarTablaAtascados(data.expedientes);
+            renderizarPaginacionAtascados(data.total, page);
+        } catch (error) {
+            console.error('Error al cargar expedientes atascados:', error);
+        }
+    }
+
+    function renderizarTablaAtascados(expedientes) {
+        atascadosBody.innerHTML = '';
+        expedientes.forEach(exp => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="py-2 px-4 border-b">${exp.cuenta}</td>
+                <td class="py-2 px-4 border-b">${exp.nombre_completo}</td>
+                <td class="py-2 px-4 border-b">${exp.estatus_actual}</td>
+                <td class="py-2 px-4 border-b text-red-500 font-bold">${exp.dias_en_etapa} días</td>
+            `;
+            atascadosBody.appendChild(row);
+        });
+    }
+
+    function renderizarPaginacionAtascados(total, page) {
+        const totalPages = Math.ceil(total / atascadosEntriesPerPage);
+        atascadosPagination.innerHTML = '';
+
+        for (let i = 1; i <= totalPages; i++) {
+            const button = document.createElement('button');
+            button.textContent = i;
+            button.className = `px-3 py-1 border rounded mr-2 ${i === page ? 'bg-gray-800 text-white' : ''}`;
+            button.addEventListener('click', () => {
+                atascadosCurrentPage = i;
+                cargarExpedientesAtascados(i);
+            });
+            atascadosPagination.appendChild(button);
+        }
+    }
+
+    cargarExpedientesAtascados(atascadosCurrentPage);
 });

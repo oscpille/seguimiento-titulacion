@@ -76,3 +76,39 @@ export async function obtener_datos_dashboard(fastify: FastifyInstance): Promise
     client.release();
   }
 }
+
+export async function obtener_expedientes_atascados_paginados(fastify: FastifyInstance, page: number, limit: number): Promise<any> {
+  const client = await fastify.pg.connect();
+  try {
+    const offset = (page - 1) * limit;
+
+    const countResult = await client.query(`
+      SELECT COUNT(*)
+      FROM ${SCHEMAS.TITULACION}.expedientes e
+      WHERE e.id_status NOT IN (10, 11)
+    `);
+
+    const total = parseInt(countResult.rows[0].count, 10);
+
+    const atascadosResult = await client.query(`
+      SELECT 
+        a.id as cuenta,
+        CONCAT(a.nombre, ' ', a.primer_apellido) AS nombre_completo,
+        s.tipo_status AS estatus_actual,
+        DATE_PART('day', NOW() - e.fecha_inicio) AS dias_en_etapa
+      FROM ${SCHEMAS.TITULACION}.expedientes e
+      JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
+      JOIN ${SCHEMAS.TITULACION}.status s ON e.id_status = s.id_status
+      WHERE e.id_status NOT IN (10, 11)
+      ORDER BY dias_en_etapa DESC
+      LIMIT $1 OFFSET $2;
+    `, [limit, offset]);
+
+    return {
+      expedientes: atascadosResult.rows,
+      total
+    };
+  } finally {
+    client.release();
+  }
+}

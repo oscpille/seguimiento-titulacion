@@ -36,31 +36,23 @@
         </div>
     
         <!-- Tabla de Expedientes Atascados -->
-        <div class="bg-white p-6 rounded-lg shadow-md">
-            <h3 class="font-bold mb-4">Expedientes con Mayor Permanencia en Etapa</h3>
-            <div class="overflow-x-auto">
-                <table class="min-w-full">
-                    <thead class="bg-gray-200">
-                        <tr>
-                            <th class="px-4 py-2 text-left">Cuenta</th>
-                            <th class="px-4 py-2 text-left">Nombre</th>
-                            <th class="px-4 py-2 text-left">Estatus Actual</th>
-                            <th class="px-4 py-2 text-left">Días en Etapa</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <% data.expedientes_atascados.forEach(exp => { %>
-                            <tr class="border-b">
-                                <td class="px-4 py-2"><%= exp.cuenta %></td>
-                                <td class="px-4 py-2"><%= exp.nombre_completo %></td>
-                                <td class="px-4 py-2"><%= exp.estatus_actual %></td>
-                                <td class="px-4 py-2 font-bold"><%= exp.dias_en_etapa %></td>
-                            </tr>
-                        <% }); %>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+                    <div class="bg-white p-4 rounded-lg shadow-md">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Expedientes con Mayor Permanencia en Etapa</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full bg-white">
+                                <thead class="bg-gray-800 text-white">
+                                    <tr>
+                                        <th class="py-2 px-4 text-left">Cuenta</th>
+                                        <th class="py-2 px-4 text-left">Nombre</th>
+                                        <th class="py-2 px-4 text-left">Estatus</th>
+                                        <th class="py-2 px-4 text-left">Días en Etapa</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="atascados-body"></tbody>
+                            </table>
+                        </div>
+                        <div id="atascados-pagination" class="mt-4"></div>
+                    </div>
     </div>
 </main>
 
