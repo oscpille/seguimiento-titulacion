@@ -123,7 +123,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="border px-2 py-1">${expediente.tipo_modalidad}</td>
                 <td class="border px-2 py-1">${expediente.opcion_titulacion}</td>
                 <td class="border px-2 py-1 text-center">
-                    <input type="checkbox" class="siguiente-paso-checkbox" ${expediente.impresion_acta ? 'checked data-initial-checked' : ''}>
+                    <label class="flex justify-center items-center h-full w-full p-2 cursor-pointer">
+                        <input type="checkbox" class="h-5 w-5 siguiente-paso-checkbox" ${expediente.impresion_acta ? 'checked data-initial-checked' : ''}>
+                    </label>
                 </td>
                 <td class="border px-2 py-1">
                     <textarea class="w-full p-1 border rounded observacion-input" rows="2" placeholder="Añadir observación..." readonly style="cursor: pointer; background-color: #f9f9f9;" data-id-alumno="${expediente.cuenta}"></textarea>

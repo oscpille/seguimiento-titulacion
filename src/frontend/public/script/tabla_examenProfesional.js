@@ -126,7 +126,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     <input type="date" class="w-full p-1 border rounded fecha-examen-input" value="${expediente.fecha_examen || ''}">
                 </td>
                 <td class="border px-2 py-1 text-center">
-                    <input type="checkbox" class="h-5 w-5 aprobado-checkbox" data-initial-checked="${expediente.aprobacion}" ${expediente.aprobacion ? 'checked' : ''}>
+                    <label class="flex justify-center items-center h-full w-full p-2 cursor-pointer">
+                        <input type="checkbox" class="h-5 w-5 aprobado-checkbox" data-initial-checked="${expediente.aprobacion}" ${expediente.aprobacion ? 'checked' : ''}>
+                    </label>
                 </td>
                 <td class="border px-2 py-1">
                     <button class="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded reagendar-btn" data-id-expediente="${expediente.id_expediente}" data-id-alumno="${expediente.cuenta}">Reagendar</button>
