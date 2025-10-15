@@ -52,6 +52,7 @@ export async function searchExpedientes(
       params.push(criteria.carrera);
     }
     if (criteria.id_status) {
+      // Se busca una coincidencia exacta para cualquier estatus seleccionado.
       query += ` AND e.id_status = $${paramIndex++}`;
       params.push(criteria.id_status);
     }
@@ -206,80 +207,138 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
 
     // Determinar el nuevo estatus si cambia la forma de titulación
     let nuevoEstatusId = estatus_anterior;
-    const revisionActual = id_rev_ofic ?? id_rev_ofic_anterior;
 
-    // Esta lógica solo debe aplicarse si el estatus no es ya uno de los finales (Liberado, Examen, etc.)
-    if (revisionActual && ![6, 7, 8, 9, 10, 11].includes(estatus_anterior)) {
-        const revisionRes = await fastify.pg.query(`SELECT rev_estatus FROM public.revision WHERE id_revision = $1`, [revisionActual]);
-        if (revisionRes.rowCount > 0) {
-            const nuevoEstatusTexto = revisionRes.rows[0].rev_estatus;
-            const statusRes = await fastify.pg.query(`SELECT id_status FROM public.status WHERE tipo_status = $1`, [nuevoEstatusTexto]);
-            if (statusRes.rowCount > 0) {
-                nuevoEstatusId = statusRes.rows[0].id_status;
-            }
-        }
-    }
-
-    // Si las 3 revisiones son 1 (Correcto), el estatus cambia a 'Liberado' (ID 7)
-    const revOficFinal = id_rev_ofic ?? id_rev_ofic_anterior;
-    const revJefeFinal = id_rev_jefe ?? id_rev_jefe_anterior;
-    const revAcadFinal = id_rev_acad ?? id_rev_acad_anterior;
-
-    // Si las 3 revisiones son correctas, pasa a 'Liberados' (ID 6)
-    if (revOficFinal === 1 && revJefeFinal === 1 && revAcadFinal === 1 && ![6, 7, 8].includes(estatus_anterior)) {
-        nuevoEstatusId = 6; // ID para 'Liberados'
-    }
-
-    // Lógica para "Siguiente Paso" desde la tabla Liberados
-    if (liberado === true && estatus_anterior === 6) {
-        const modalidadIds: { [key: string]: number[] } = {
-            '1': [1, 74, 81, 127],
-            '2': [6, 7, 10, 5, 8, 279],
-            '3': [9, 278, 282, 280]
-        };
-        if (id_modalidad_anterior && modalidadIds['1'].includes(id_modalidad_anterior)) {
-            nuevoEstatusId = 7; // Examen Profesional
-        } else if (id_modalidad_anterior && (modalidadIds['2'].includes(id_modalidad_anterior) || modalidadIds['3'].includes(id_modalidad_anterior))) {
-            nuevoEstatusId = 8; // Impresión de Acta
-        }
-    } else if (typeof liberado === 'boolean' && liberado === false) { // Solo revierte si se desmarca explícitamente desde Liberados
-        nuevoEstatusId = 6; // Revertir a Liberado
-    }
-
-    // Lógica para "Siguiente Paso" desde la tabla Impresión de Acta
-    if (impresion_acta === true && estatus_anterior === 8) {
-        nuevoEstatusId = 9; // Envío DGAE
-    } else if (impresion_acta === false && estatus_anterior === 9) {
-        nuevoEstatusId = 8; // Revertir a Impresión de Acta
-    }
-
-    // Lógica para "Siguiente Paso" desde la tabla Envío DGAE
-    if (dgae === true && estatus_anterior === 9) {
-        nuevoEstatusId = 10; // Finalizados
-    } else if (dgae === false && estatus_anterior === 10) {
-        nuevoEstatusId = 9; // Revertir a Envío DGAE
-    }
-
-    // Lógica para avanzar de "Nuevas Solicitudes" a "En Revisión"
-    // Solo avanza si se asignan AMBOS, modalidad y responsable.
-    if (estatus_anterior === 2) { // Si el expediente está en 'Nuevas Solicitudes'
-      // Determinar si el expediente tendrá una modalidad y un responsable asignados después de la actualización
+    // Lógica para avanzar de "Nuevas Solicitudes" a una modalidad de titulación.
+    // Este bloque es exclusivo para expedientes que provienen de "Nuevas Solicitudes".
+    if (estatus_anterior === 2) {
       const proximaModalidad = id_modalidad ?? id_modalidad_anterior;
       const proximoResponsable = id_responsable ?? id_responsable_anterior;
 
-      // Para que se mueva, ambos campos deben tener un valor.
-      // Si no hay responsable, NO puede avanzar.
       if (proximaModalidad && proximoResponsable) {
-        nuevoEstatusId = 3; // ID para 'En Revisión'
+        const modalidadIds: { [key: string]: number[] } = {
+          '1': [1, 74, 81, 127],
+          '2': [6, 7, 10, 5, 8, 279],
+          '3': [9, 278, 282, 280]
+        };
+
+        if (modalidadIds['1'].includes(proximaModalidad)) {
+          nuevoEstatusId = 3; // Modalidad 1
+        } else if (modalidadIds['2'].includes(proximaModalidad)) {
+          nuevoEstatusId = 4; // Modalidad 2
+        } else if (modalidadIds['3'].includes(proximaModalidad)) {
+          nuevoEstatusId = 5; // Modalidad 3
+        } else {
+          nuevoEstatusId = 2; // Si la modalidad no coincide, permanece en Nuevas Solicitudes
+        }
       } else {
-        nuevoEstatusId = 2; // Permanece en 'Nuevas Solicitudes'
+        nuevoEstatusId = 2; // Permanece en Nuevas Solicitudes
+      }
+    } else {
+      // Para todos los demás estados, se aplica la lógica secuencial de actualización de estatus.
+      const revisionActual = id_rev_ofic ?? id_rev_ofic_anterior;
+      if (revisionActual && ![6, 7, 8, 9, 10, 11].includes(estatus_anterior)) {
+        const revisionRes = await fastify.pg.query(`SELECT rev_estatus FROM public.revision WHERE id_revision = $1`, [revisionActual]);
+        if (revisionRes.rowCount > 0) {
+          const nuevoEstatusTexto = revisionRes.rows[0].rev_estatus;
+          const statusRes = await fastify.pg.query(`SELECT id_status FROM public.status WHERE tipo_status = $1`, [nuevoEstatusTexto]);
+          if (statusRes.rowCount > 0) {
+            nuevoEstatusId = statusRes.rows[0].id_status;
+          }
+        }
+      }
+
+      const revOficFinal = id_rev_ofic ?? id_rev_ofic_anterior;
+      const revJefeFinal = id_rev_jefe ?? id_rev_jefe_anterior;
+      const revAcadFinal = id_rev_acad ?? id_rev_acad_anterior;
+
+      if (revOficFinal === 1 && revJefeFinal === 1 && revAcadFinal === 1 && ![6, 7, 8].includes(estatus_anterior)) {
+        nuevoEstatusId = 6; // ID para 'Liberados'
+      }
+
+      if (liberado === true && estatus_anterior === 6) {
+        const modalidadIds: { [key: string]: number[] } = {
+          '1': [1, 74, 81, 127],
+          '2': [6, 7, 10, 5, 8, 279],
+          '3': [9, 278, 282, 280]
+        };
+        if (id_modalidad_anterior && modalidadIds['1'].includes(id_modalidad_anterior)) {
+          nuevoEstatusId = 7; // Examen Profesional
+        } else if (id_modalidad_anterior && (modalidadIds['2'].includes(id_modalidad_anterior) || modalidadIds['3'].includes(id_modalidad_anterior))) {
+          nuevoEstatusId = 8; // Impresión de Acta
+        }
+      } else if (typeof liberado === 'boolean' && liberado === false) {
+        nuevoEstatusId = 6; // Revertir a Liberado
+      }
+
+      if (impresion_acta === true && estatus_anterior === 8) {
+        nuevoEstatusId = 9; // Envío DGAE
+      } else if (impresion_acta === false && estatus_anterior === 9) {
+        nuevoEstatusId = 8; // Revertir a Impresión de Acta
+      }
+
+      if (dgae === true && estatus_anterior === 9) {
+        nuevoEstatusId = 10; // Finalizados
+      } else if (dgae === false && estatus_anterior === 10) {
+        nuevoEstatusId = 9; // Revertir a Envío DGAE
+      }
+
+      if (aprobacion === true) {
+        nuevoEstatusId = 8; // ID para 'Impresión de Acta'
       }
     }
 
-    // Si el examen es aprobado, el estatus del expediente cambia a 'Impresión de Acta' (ID 8)
-    if (aprobacion === true) {
+
+      // Para todos los demás estados, se aplica la lógica secuencial de actualización de estatus.
+      const revisionActual = id_rev_ofic ?? id_rev_ofic_anterior;
+      if (revisionActual && ![6, 7, 8, 9, 10, 11].includes(estatus_anterior)) {
+        const revisionRes = await fastify.pg.query(`SELECT rev_estatus FROM public.revision WHERE id_revision = $1`, [revisionActual]);
+        if (revisionRes.rowCount > 0) {
+          const nuevoEstatusTexto = revisionRes.rows[0].rev_estatus;
+          const statusRes = await fastify.pg.query(`SELECT id_status FROM public.status WHERE tipo_status = $1`, [nuevoEstatusTexto]);
+          if (statusRes.rowCount > 0) {
+            nuevoEstatusId = statusRes.rows[0].id_status;
+          }
+        }
+      }
+
+      const revOficFinal = id_rev_ofic ?? id_rev_ofic_anterior;
+      const revJefeFinal = id_rev_jefe ?? id_rev_jefe_anterior;
+      const revAcadFinal = id_rev_acad ?? id_rev_acad_anterior;
+
+      if (revOficFinal === 1 && revJefeFinal === 1 && revAcadFinal === 1 && ![6, 7, 8].includes(estatus_anterior)) {
+        nuevoEstatusId = 6; // ID para 'Liberados'
+      }
+
+      if (liberado === true && estatus_anterior === 6) {
+        const modalidadIds: { [key: string]: number[] } = {
+          '1': [1, 74, 81, 127],
+          '2': [6, 7, 10, 5, 8, 279],
+          '3': [9, 278, 282, 280]
+        };
+        if (id_modalidad_anterior && modalidadIds['1'].includes(id_modalidad_anterior)) {
+          nuevoEstatusId = 7; // Examen Profesional
+        } else if (id_modalidad_anterior && (modalidadIds['2'].includes(id_modalidad_anterior) || modalidadIds['3'].includes(id_modalidad_anterior))) {
+          nuevoEstatusId = 8; // Impresión de Acta
+        }
+      } else if (typeof liberado === 'boolean' && liberado === false) {
+        nuevoEstatusId = 6; // Revertir a Liberado
+      }
+
+      if (impresion_acta === true && estatus_anterior === 8) {
+        nuevoEstatusId = 9; // Envío DGAE
+      } else if (impresion_acta === false && estatus_anterior === 9) {
+        nuevoEstatusId = 8; // Revertir a Impresión de Acta
+      }
+
+      if (dgae === true && estatus_anterior === 9) {
+        nuevoEstatusId = 10; // Finalizados
+      } else if (dgae === false && estatus_anterior === 10) {
+        nuevoEstatusId = 9; // Revertir a Envío DGAE
+      }
+
+      if (aprobacion === true) {
         nuevoEstatusId = 8; // ID para 'Impresión de Acta'
-    }
+      }
 
     // Desde la tabla de Examen Profesional, solo se actualiza la modalidad.
     // Los demás campos como responsable o revisiones se manejan en otras tablas.
