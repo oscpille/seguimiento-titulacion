@@ -80,6 +80,17 @@
      return null;
    } catch (error) {
      console.error(`Error al buscar usuario por nombre completo "${fullName}":`, error);
-     throw new Error("Error al buscar usuario por nombre");
-   }
- }
+  } 
+ } 
+
+ export async function getAllUsers(fastify: FastifyInstance): Promise<{ id_usuario: number, nombre_completo: string }[]> {
+  try {
+    const result = await fastify.pg.query(
+      `SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM ${SCHEMAS.TITULACION}.usuarios ORDER BY nombre_completo`
+    );
+    return result.rows;
+  } catch (error) {
+    console.error("Error fetching all users:", error);
+    throw new Error("Error fetching all users");
+  }
+}
