@@ -183,6 +183,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Para autocompletar desde la URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const cuentaFromUrl = urlParams.get('cuenta');
+    if (cuentaFromUrl) {
+        searchCuenta.value = cuentaFromUrl;
+    }
+
     loadCarreras();
     cargarCitas(currentPage, entriesPerPage);
 });

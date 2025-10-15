@@ -137,10 +137,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const urlParams = new URLSearchParams(window.location.search);
     const idAlumnoFromUrl = urlParams.get('id_alumno');
-    if (idAlumnoFromUrl) {
-        searchAlumnoInput.value = idAlumnoFromUrl;
-        cargarHistorial(idAlumnoFromUrl, currentPage, entriesPerPage);
-    } else {
-        cargarHistorial('', currentPage, entriesPerPage);
+    const cuentaFromUrl = urlParams.get('cuenta');
+    if (idAlumnoFromUrl || cuentaFromUrl) {
+        searchCuenta.value = idAlumnoFromUrl || cuentaFromUrl;
     }
+
+    loadUsers();
+    cargarHistorial(currentPage, entriesPerPage);
 });
