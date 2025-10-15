@@ -57,7 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
             carreras.forEach(carrera => {
                 const option = document.createElement('option');
                 option.value = carrera.id;
-                option.textContent = carrera.nombre;
+                option.textContent = `${carrera.id} - ${carrera.nombre}`;
                 searchCarrera.appendChild(option);
             });
         } catch (error) {

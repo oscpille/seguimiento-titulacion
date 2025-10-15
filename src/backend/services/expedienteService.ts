@@ -12,7 +12,7 @@ export async function searchExpedientes(
         e.id_status,
         a.id as id_alumno,
         CONCAT(a.nombre, ' ', a.primer_apellido, ' ', a.segundo_apellido) as nombre_completo,
-        c.nombre as carrera,
+        CONCAT(c.id, ' - ', c.nombre) as carrera,
         s.tipo_status as estatus_actual,
         m.nombre as modalidad,
         m.tipo as opcion_titulacion,

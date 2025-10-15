@@ -3,26 +3,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchResultsContainer = document.getElementById('searchResultsContainer');
     const expedienteDetailView = document.getElementById('expedienteDetailView');
     const searchResults = document.getElementById('searchResults');
-    const carreraSelect = document.getElementById('search_carrera');
+    const carreraInput = document.getElementById('search_carrera_input');
+    const carreraHiddenInput = document.getElementById('search_carrera_id');
+    const carreraResults = document.getElementById('carrera-results');
 
     const statusSelect = document.getElementById('search_status');
     const modalidadSelect = document.getElementById('search_modalidad');
     const usuarioSelect = document.getElementById('search_usuario');
-    // Cargar carreras en el select
-    async function loadCarreras() {
-        try {
-            const res = await fetch('/api/carreras');
-            const carreras = await res.json();
-            carreras.forEach(carrera => {
-                const option = document.createElement('option');
-                option.value = carrera.id;
-                option.textContent = carrera.nombre;
-                carreraSelect.appendChild(option);
-            });
-        } catch (error) {
-            console.error('Error al cargar carreras:', error);
-        }
-    }
 
     // Cargar Estatus
     async function loadStatus() {
@@ -71,10 +58,48 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    loadCarreras();
     loadStatus();
     loadModalidades();
     loadUsuarios();
+
+    carreraInput.addEventListener('input', async () => {
+        const searchTerm = carreraInput.value;
+        if (searchTerm.length < 2) {
+            carreraResults.innerHTML = '';
+            carreraResults.classList.add('hidden');
+            return;
+        }
+
+        try {
+            const res = await fetch(`/api/carreras/search?term=${searchTerm}`);
+            const carreras = await res.json();
+            carreraResults.innerHTML = '';
+            if (carreras.length > 0) {
+                carreras.forEach(carrera => {
+                    const div = document.createElement('div');
+                    div.textContent = carrera.nombre;
+                    div.className = 'p-2 hover:bg-gray-100 cursor-pointer';
+                    div.addEventListener('click', () => {
+                        carreraInput.value = carrera.nombre;
+                        carreraHiddenInput.value = carrera.id;
+                        carreraResults.classList.add('hidden');
+                    });
+                    carreraResults.appendChild(div);
+                });
+                carreraResults.classList.remove('hidden');
+            } else {
+                carreraResults.classList.add('hidden');
+            }
+        } catch (error) {
+            console.error('Error al buscar carreras:', error);
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!carreraInput.contains(e.target) && !carreraResults.contains(e.target)) {
+            carreraResults.classList.add('hidden');
+        }
+    });
 
     // Añadir listener para la tecla "Enter" en los campos de búsqueda
     const inputs = searchForm.querySelectorAll('input, select');

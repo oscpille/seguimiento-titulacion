@@ -43,8 +43,7 @@ export async function obtener_cancelados(
     const formasTitulacionResult: any[] = []; // Tabla ya no existe
 
     const selectFields = [
-      "to_char(ep.fecha_examen, 'YYYY-MM-DD') AS fecha_examen",
-      `STRING_AGG(DISTINCT (he.fecha_hora::text || ' - ' || he.comentario), '; ') AS historial`
+      "to_char(ep.fecha_examen, 'YYYY-MM-DD') AS fecha_examen"
     ];
 
     const { expedientes, total } = await obtener_expedientes(fastify, page, limit, whereString, selectFields, params);

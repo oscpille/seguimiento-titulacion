@@ -7,7 +7,7 @@ import { obtener_historial } from '../services/historialService';
 import { reagendar_examen } from '../services/examenProfesionalService';
 import { buscar_alumnos } from '../services/alumnoService';
 import { actualizar_expediente, agregar_observacion_expediente_con_usuario } from '../services/expedienteService';
-import { getAllCarreras } from '../services/carreraService';
+import { getAllCarreras, searchCarreras } from '../services/carreraService';
 
 export default async function homeRoutes(fastify: FastifyInstance) {
 
@@ -127,6 +127,17 @@ export default async function homeRoutes(fastify: FastifyInstance) {
       return reply.send(carreras);
     } catch (error) {
       return reply.code(500).send({ message: `Error al obtener las carreras: ${(error as Error).message}` });
+    }
+  });
+
+  fastify.get('/api/carreras/search', async (req, reply) => {
+    requireLogin(req, reply);
+    const { term } = req.query as { term?: string };
+    try {
+      const carreras = await searchCarreras(fastify, term || '');
+      return reply.send(carreras);
+    } catch (error) {
+      return reply.code(500).send({ message: `Error al buscar carreras: ${(error as Error).message}` });
     }
   });
 

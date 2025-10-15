@@ -12,33 +12,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchNombre = document.getElementById('searchNombre');
     const searchPrimerApellido = document.getElementById('searchPrimerApellido');
     const searchSegundoApellido = document.getElementById('searchSegundoApellido');
-    const searchCarrera = document.getElementById('searchCarrera');
+    const carreraInput = document.getElementById('searchCarrera_input');
+    const carreraHiddenInput = document.getElementById('searchCarrera');
+    const carreraSuggestionsContainer = document.getElementById('carrera-suggestions');
+    let allCarreras = [];
 
-    const filterInputs = [searchCuenta, searchNombre, searchPrimerApellido, searchSegundoApellido, searchCarrera];
-
-    tablaBody.addEventListener('click', function(e) {
-        if (e.target && e.target.classList.contains('observacion-input')) {
-            const row = e.target.closest('tr');
-            const idExpediente = row.querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
-            const idAlumno = row.querySelector('.ver-observaciones-btn').getAttribute('data-id-alumno');
-            window.openObservacionModal({ idExpediente, idAlumno });
-        }
-    });
-
-    async function loadCarreras() {
-        try {
-            const res = await fetch('/api/carreras');
-            const carreras = await res.json();
-            carreras.forEach(carrera => {
-                const option = document.createElement('option');
-                option.value = carrera.id;
-                option.textContent = carrera.nombre;
-                searchCarrera.appendChild(option);
-            });
-        } catch (error) {
-            console.error('Error al cargar carreras:', error);
-        }
-    }
+    const filterInputs = [searchCuenta, searchNombre, searchPrimerApellido, searchSegundoApellido, carreraInput];
 
     async function cargarDatos(page = 1, limit = entriesPerPage) {
         console.log(`cargarDatos called with page: ${page}, limit: ${limit}`);
@@ -50,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 nombre: searchNombre.value,
                 primer_apellido: searchPrimerApellido.value,
                 segundo_apellido: searchSegundoApellido.value,
-                carrera: searchCarrera.value
+                carrera: carreraHiddenInput.value
             });
             let url = `/api/expedientes/cancelados?${params.toString()}`;
             const res = await fetch(url);
@@ -117,6 +96,16 @@ document.addEventListener('DOMContentLoaded', () => {
         addEventListenersToRows();
         renderPaginationControls(total, page, limit);
     }
+
+    tablaBody.addEventListener('click', function(e) {
+        if (e.target && e.target.classList.contains('observacion-input')) {
+            const row = e.target.closest('tr');
+            const idExpediente = row.querySelector('.guardar-cambios-btn').getAttribute('data-id-expediente');
+            const idAlumno = row.querySelector('.ver-observaciones-btn').getAttribute('data-id-alumno');
+            window.openObservacionModal({ idExpediente, idAlumno });
+        }
+    });
+
 
     function addEventListenersToRows() {
         // No hay selects editables en esta tabla
@@ -206,6 +195,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 input.value = '';
             }
         });
+        carreraInput.value = '';
+        carreraHiddenInput.value = '';
         currentPage = 1;
         cargarDatos(currentPage, entriesPerPage);
     });
@@ -216,6 +207,47 @@ document.addEventListener('DOMContentLoaded', () => {
                 searchButton.click();
             }
         });
+    });
+
+    async function loadCarreras() {
+        try {
+            const res = await fetch('/api/carreras');
+            allCarreras = await res.json();
+        } catch (error) {
+            console.error('Error al cargar carreras:', error);
+        }
+    }
+
+    carreraInput.addEventListener('input', () => {
+        const inputText = carreraInput.value.toLowerCase();
+        carreraSuggestionsContainer.innerHTML = '';
+        if (inputText.length === 0) {
+            carreraSuggestionsContainer.classList.add('hidden');
+            carreraHiddenInput.value = '';
+            return;
+        }
+
+        const filteredCarreras = allCarreras.filter(carrera => 
+            carrera.nombre.toLowerCase().includes(inputText) || 
+            carrera.id.toString().includes(inputText)
+        );
+
+        if (filteredCarreras.length > 0) {
+            filteredCarreras.forEach(carrera => {
+                const suggestionDiv = document.createElement('div');
+                suggestionDiv.textContent = `${carrera.id} - ${carrera.nombre}`;
+                suggestionDiv.className = 'p-2 hover:bg-gray-100 cursor-pointer';
+                suggestionDiv.addEventListener('click', () => {
+                    carreraInput.value = `${carrera.id} - ${carrera.nombre}`;
+                    carreraHiddenInput.value = carrera.id;
+                    carreraSuggestionsContainer.classList.add('hidden');
+                });
+                carreraSuggestionsContainer.appendChild(suggestionDiv);
+            });
+            carreraSuggestionsContainer.classList.remove('hidden');
+        } else {
+            carreraSuggestionsContainer.classList.add('hidden');
+        }
     });
 
     // Para autocompletar desde la URL
