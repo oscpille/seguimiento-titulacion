@@ -93,6 +93,7 @@ export async function obtener_expedientes_atascados_paginados(fastify: FastifyIn
     const atascadosResult = await client.query(`
       SELECT 
         a.id as cuenta,
+        e.id_status,
         CONCAT(a.nombre, ' ', a.primer_apellido) AS nombre_completo,
         s.tipo_status AS estatus_actual,
         DATE_PART('day', NOW() - e.fecha_inicio) AS dias_en_etapa

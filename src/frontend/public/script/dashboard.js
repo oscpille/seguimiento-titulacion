@@ -86,12 +86,39 @@ document.addEventListener('DOMContentLoaded', () => {
         atascadosBody.innerHTML = '';
         expedientes.forEach(exp => {
             const row = document.createElement('tr');
+            row.className = 'cursor-pointer hover:bg-gray-100';
+            row.dataset.idStatus = exp.id_status;
+            row.dataset.cuenta = exp.cuenta;
+
             row.innerHTML = `
                 <td class="py-2 px-4 border-b">${exp.cuenta}</td>
                 <td class="py-2 px-4 border-b">${exp.nombre_completo}</td>
                 <td class="py-2 px-4 border-b">${exp.estatus_actual}</td>
                 <td class="py-2 px-4 border-b text-red-500 font-bold">${exp.dias_en_etapa} días</td>
             `;
+
+            row.addEventListener('click', () => {
+                const statusUrlMap = {
+                    2: '/nuevas_solicitudes',
+                    3: '/modalidad-uno',
+                    4: '/modalidad-dos',
+                    5: '/modalidad-tres',
+                    6: '/liberados',
+                    7: '/examen-profesional',
+                    8: '/impresion-acta',
+                    9: '/envio-dgae',
+                    10: '/finalizados',
+                    11: '/cancelados'
+                };
+
+                const targetUrl = statusUrlMap[exp.id_status];
+                if (targetUrl) {
+                    window.location.href = `${targetUrl}?cuenta=${exp.cuenta}`;
+                } else {
+                    alert(`No se pudo determinar la página para el estatus: ${exp.estatus_actual}`);
+                }
+            });
+
             atascadosBody.appendChild(row);
         });
     }
