@@ -6,26 +6,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchNombre = document.getElementById('searchNombre');
     const searchPrimerApellido = document.getElementById('searchPrimerApellido');
     const searchSegundoApellido = document.getElementById('searchSegundoApellido');
-    const searchCarrera = document.getElementById('searchCarrera');
+    const searchTipoObservacion = document.getElementById('searchTipoObservacion');
     const tablaObservacionesBody = document.getElementById('tablaObservacionesBody');
     const entriesPerPageSelect = document.getElementById('entriesPerPage');
 
     let currentPage = 1;
     let entriesPerPage = parseInt(entriesPerPageSelect.value, 10);
-    const filterInputs = [searchCuenta, searchNombre, searchPrimerApellido, searchSegundoApellido, searchCarrera];
+    const filterInputs = [searchCuenta, searchNombre, searchPrimerApellido, searchSegundoApellido, searchTipoObservacion];
 
-    async function loadCarreras() {
+    async function loadTiposObservacion() {
         try {
-            const res = await fetch('/api/carreras');
-            const carreras = await res.json();
-            carreras.forEach(carrera => {
+            const res = await fetch('/api/tipos-observacion');
+            const tipos = await res.json();
+            tipos.forEach(tipo => {
                 const option = document.createElement('option');
-                option.value = carrera.id;
-                option.textContent = carrera.nombre;
-                searchCarrera.appendChild(option);
+                option.value = tipo.id_tipo_observacion;
+                option.textContent = tipo.tipo_observacion;
+                searchTipoObservacion.appendChild(option);
             });
         } catch (error) {
-            console.error('Error al cargar carreras:', error);
+            console.error('Error al cargar tipos de observación:', error);
         }
     }
 
@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
             nombre: searchNombre.value,
             primer_apellido: searchPrimerApellido.value,
             segundo_apellido: searchSegundoApellido.value,
-            carrera: searchCarrera.value
+            tipo_observacion: searchTipoObservacion.value
         });
 
         try {
@@ -88,6 +88,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
 
     // Para autocompletar desde la URL
     const urlParams = new URLSearchParams(window.location.search);
@@ -213,5 +214,5 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    loadCarreras();
+    loadTiposObservacion();
 });

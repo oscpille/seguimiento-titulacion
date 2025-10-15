@@ -35,15 +35,16 @@ export default async function observaciones(fastify: FastifyInstance) {
             nombre,
             primer_apellido,
             segundo_apellido,
-            carrera
+            carrera,
+            tipo_observacion
         } = req.query as { 
             page?: number; limit?: number;
             cuenta?: string; nombre?: string;
             primer_apellido?: string; segundo_apellido?: string;
-            carrera?: string;
+            carrera?: string; tipo_observacion?: string;
         };
         try {
-            const observaciones = await obtener_todas_observaciones(fastify, page, limit, { cuenta, nombre, primer_apellido, segundo_apellido, carrera });
+            const observaciones = await obtener_todas_observaciones(fastify, page, limit, { cuenta, nombre, primer_apellido, segundo_apellido, carrera, tipo_observacion });
             return reply.send(observaciones);
         } catch (error) {
             return reply.code(500).send(`Error al obtener observaciones ${error}`);

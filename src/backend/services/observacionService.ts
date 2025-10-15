@@ -113,7 +113,7 @@ export async function obtener_todas_observaciones(
   fastify: FastifyInstance, 
   page: number, 
   limit: number,
-  filters: { cuenta?: string, nombre?: string, primer_apellido?: string, segundo_apellido?: string, carrera?: string }
+  filters: { cuenta?: string, nombre?: string, primer_apellido?: string, segundo_apellido?: string, carrera?: string, tipo_observacion?: string }
 ): Promise<any> {
   try {
     const offset = (page - 1) * limit;
@@ -139,8 +139,12 @@ export async function obtener_todas_observaciones(
       params.push(`%${filters.segundo_apellido}%`);
     }
     if (filters.carrera) {
-      whereClauses.push(`e.id_carrera = $${paramIndex++}`);
+      whereClauses.push(`car.id = $${paramIndex++}`);
       params.push(filters.carrera);
+    }
+    if (filters.tipo_observacion) {
+      whereClauses.push(`o.id_tipo_observacion = $${paramIndex++}`);
+      params.push(filters.tipo_observacion);
     }
 
     const whereString = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
@@ -172,6 +176,8 @@ export async function obtener_todas_observaciones(
       ) he ON true
       JOIN ${SCHEMAS.TITULACION}.expedientes e ON o.id_expediente = e.id_expediente
       JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
+      LEFT JOIN ${SCHEMAS.TITULACION}.citas ci ON e.id_cita = ci.id_cita
+      LEFT JOIN ${SCHEMAS.ACADEMICO}.carrera car ON ci.id_carrera = car.id
       LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
       ${whereString}
       ORDER BY o.fecha_hora DESC
@@ -184,6 +190,9 @@ export async function obtener_todas_observaciones(
        FROM ${SCHEMAS.TITULACION}.observaciones o
        JOIN ${SCHEMAS.TITULACION}.expedientes e ON o.id_expediente = e.id_expediente
        JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
+       LEFT JOIN ${SCHEMAS.TITULACION}.citas ci ON e.id_cita = ci.id_cita
+       LEFT JOIN ${SCHEMAS.ACADEMICO}.carrera car ON ci.id_carrera = car.id
+       LEFT JOIN ${SCHEMAS.TITULACION}.tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
        ${whereString}`,
       params
     );
