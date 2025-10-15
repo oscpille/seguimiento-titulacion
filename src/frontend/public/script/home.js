@@ -86,6 +86,18 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    const clearButton = document.getElementById('clearButton');
+    if (clearButton) {
+        clearButton.addEventListener('click', () => {
+            searchForm.reset(); // Limpia todos los campos del formulario
+            searchResultsContainer.innerHTML = '<p>Ingrese criterios de búsqueda para ver los resultados.</p>'; // Mensaje inicial
+            const resultsCountElement = document.getElementById('search-results-count');
+            if (resultsCountElement) resultsCountElement.textContent = ''; // Limpia el contador
+            const navBadgeElement = document.getElementById('nav-badge-search');
+            if (navBadgeElement) navBadgeElement.classList.add('hidden'); // Oculta la notificación de la barra de navegación
+        });
+    }
+
     searchForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const formData = new FormData(searchForm);

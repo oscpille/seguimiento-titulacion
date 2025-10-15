@@ -1,6 +1,6 @@
 
 <main class="flex-1 p-6 bg-gray-50">
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
         <!-- Columna de Búsqueda -->
         <div class="lg:col-span-1 bg-white p-6 rounded-lg shadow-lg">
             <h2 class="text-2xl font-bold text-gray-800 mb-6">Buscar Expediente</h2>
@@ -68,16 +68,19 @@
                         <option value="cancelado">Cancelado</option>
                     </select>
                 </div>
-                <div class="flex justify-end">
-                    <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                <div class="flex justify-end space-x-2">
+                    <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                         Buscar
+                    </button>
+                    <button type="button" id="clearButton" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-yellow-500 hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
+                        Limpiar
                     </button>
                 </div>
             </form>
         </div>
 
         <!-- Columna de Resultados -->
-        <div class="lg:col-span-2">
+        <div class="lg:col-span-3">
             <div id="expedienteDetailView" class="bg-white p-6 rounded-lg shadow-lg hidden">
                 <!-- El detalle del expediente se mostrará aquí -->
             </div>
