@@ -28,6 +28,46 @@
                         <!-- Opciones de carrera se cargarán dinámicamente -->
                     </select>
                 </div>
+                <div>
+                    <label for="search_status" class="block text-sm font-medium text-gray-700">Estatus del Proceso</label>
+                    <select id="search_status" name="id_status" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <option value="">Todos</option>
+                        <!-- Opciones de estatus se cargarán dinámicamente -->
+                    </select>
+                </div>
+                <div>
+                    <label for="search_modalidad" class="block text-sm font-medium text-gray-700">Modalidad</label>
+                    <select id="search_modalidad" name="modalidad" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <option value="">Todas</option>
+                        <!-- Opciones de modalidad se cargarán dinámicamente -->
+                    </select>
+                </div>
+                <div>
+                    <label for="search_usuario" class="block text-sm font-medium text-gray-700">Usuario Encargado</label>
+                    <select id="search_usuario" name="id_responsable" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <option value="">Todos</option>
+                        <!-- Opciones de usuario se cargarán dinámicamente -->
+                    </select>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center">
+                        <input id="search_observaciones" name="con_observaciones" type="checkbox" class="h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                        <label for="search_observaciones" class="ml-2 block text-sm text-gray-900">Con Observaciones</label>
+                    </div>
+                    <div class="flex items-center">
+                        <input id="search_examen" name="con_examen" type="checkbox" class="h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                        <label for="search_examen" class="ml-2 block text-sm text-gray-900">Con Examen Pendiente</label>
+                    </div>
+                </div>
+                <div>
+                    <label for="search_estado_general" class="block text-sm font-medium text-gray-700">Estado General</label>
+                    <select id="search_estado_general" name="estado_general" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <option value="">Todos</option>
+                        <option value="en_proceso">En Proceso</option>
+                        <option value="finalizado">Finalizado</option>
+                        <option value="cancelado">Cancelado</option>
+                    </select>
+                </div>
                 <div class="flex justify-end">
                     <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
                         Buscar
@@ -42,7 +82,10 @@
                 <!-- El detalle del expediente se mostrará aquí -->
             </div>
             <div id="searchResults" class="bg-white p-6 rounded-lg shadow-lg">
-                <h3 class="text-xl font-bold text-gray-800 mb-4">Resultados de Búsqueda</h3>
+                <div class="flex items-center mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">Resultados de Búsqueda</h3>
+                    <span id="search-results-count" class="ml-4"></span>
+                </div>
                 <div id="searchResultsContainer" class="space-y-4">
                     <!-- Los resultados de la búsqueda se insertarán aquí -->
                 </div>

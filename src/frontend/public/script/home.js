@@ -5,6 +5,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchResults = document.getElementById('searchResults');
     const carreraSelect = document.getElementById('search_carrera');
 
+    const statusSelect = document.getElementById('search_status');
+    const modalidadSelect = document.getElementById('search_modalidad');
+    const usuarioSelect = document.getElementById('search_usuario');
     // Cargar carreras en el select
     async function loadCarreras() {
         try {
@@ -21,7 +24,57 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Cargar Estatus
+    async function loadStatus() {
+        try {
+            const res = await fetch('/api/status'); // Asumiendo que este endpoint existe
+            const statuses = await res.json();
+            statuses.forEach(status => {
+                const option = document.createElement('option');
+                option.value = status.id_status;
+                option.textContent = status.tipo_status;
+                statusSelect.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error al cargar estatus:', error);
+        }
+    }
+
+    // Cargar Modalidades
+    async function loadModalidades() {
+        try {
+            const res = await fetch('/api/modalidades'); // Asumiendo que este endpoint existe
+            const modalidades = await res.json();
+            // Usamos un Set para obtener nombres únicos de modalidad (los grupos)
+            const nombresModalidades = [...new Set(modalidades.map(m => m.nombre))];
+            nombresModalidades.forEach(nombre => {
+                const option = document.createElement('option');
+                option.value = nombre;
+                option.textContent = nombre;
+                modalidadSelect.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error al cargar modalidades:', error);
+        }
+    }
+
+    // Cargar Usuarios
+    async function loadUsuarios() {
+        // Este endpoint ya lo usamos en otras tablas
+        const res = await fetch('/api/usuarios');
+        const usuarios = await res.json();
+        usuarios.forEach(usuario => {
+            const option = document.createElement('option');
+            option.value = usuario.id_usuario;
+            option.textContent = usuario.nombre_completo;
+            usuarioSelect.appendChild(option);
+        });
+    }
+
     loadCarreras();
+    loadStatus();
+    loadModalidades();
+    loadUsuarios();
 
     // Añadir listener para la tecla "Enter" en los campos de búsqueda
     const inputs = searchForm.querySelectorAll('input, select');
@@ -54,11 +107,22 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     function renderSearchResults(expedientes) {
+        const resultsCountElement = document.getElementById('search-results-count');
         searchResultsContainer.innerHTML = '';
+
+        const count = expedientes.length;
+        if (resultsCountElement) {
+            resultsCountElement.textContent = `${count} resultado${count !== 1 ? 's' : ''}`;
+            resultsCountElement.className = 'text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-blue-800 bg-blue-200';
+        }
+
         if (expedientes.length === 0) {
             searchResultsContainer.innerHTML = '<p>No se encontraron expedientes con los criterios de búsqueda.</p>';
+            if (resultsCountElement) resultsCountElement.classList.add('hidden');
             return;
         }
+
+        if (resultsCountElement) resultsCountElement.classList.remove('hidden');
 
         expedientes.forEach(expediente => {
             const expedienteCard = document.createElement('div');

@@ -3,45 +3,29 @@ import { getIdByFullName } from "./userService";
 
 export async function searchExpedientes(
   fastify: FastifyInstance,
-  criteria: { id_alumno?: string, nombre?: string, primer_apellido?: string, segundo_apellido?: string, carrera?: string }
+  criteria: { id_alumno?: string, nombre?: string, primer_apellido?: string, segundo_apellido?: string, carrera?: string, id_status?: string, modalidad?: string, id_responsable?: string, con_observaciones?: string, con_examen?: string, estado_general?: string }
 ): Promise<any[]> {
   try {
     let query = `
       SELECT
         e.id_expediente,
-        a.id as id_alumno,
-        a.nombre,
-        a.primer_apellido,
-        a.segundo_apellido,
-        CONCAT(a.nombre, ' ', a.primer_apellido, ' ', a.segundo_apellido) as nombre_completo,
-        CONCAT(c.id, ' - ', c.nombre) as carrera,
         e.id_status,
+        a.id as id_alumno,
+        CONCAT(a.nombre, ' ', a.primer_apellido, ' ', a.segundo_apellido) as nombre_completo,
+        c.nombre as carrera,
         s.tipo_status as estatus_actual,
-        COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') as usuario_encargado,
         m.nombre as modalidad,
         m.tipo as opcion_titulacion,
-        EXISTS (
-          SELECT 1
-          FROM public.observaciones obs
-          JOIN public.tipo_observaciones tobs ON obs.id_tipo_observacion = tobs.id_tipo_observacion
-          WHERE obs.id_expediente = e.id_expediente
-            AND obs.atendido = FALSE
-            AND tobs.tipo_observacion <> 'Nota'
-        ) AS tiene_observaciones_pendientes,
-        EXISTS (
-          SELECT 1
-          FROM public.examen_profesional exa
-          WHERE exa.id_examen = e.id_examen
-            AND exa.fecha_examen IS NOT NULL
-            AND exa.aprobacion IS NOT TRUE
-        ) AS tiene_examen_pendiente
+        CONCAT(u.nombre, ' ', u.apellido_paterno) as usuario_encargado,
+        EXISTS (SELECT 1 FROM public.observaciones o WHERE o.id_expediente = e.id_expediente AND o.atendido = false AND o.id_tipo_observacion != 1) as tiene_observaciones_pendientes,
+        EXISTS (SELECT 1 FROM public.examen_profesional ep WHERE ep.id_examen = e.id_examen AND ep.fecha_examen IS NOT NULL AND ep.aprobacion IS NOT TRUE) as tiene_examen_pendiente
       FROM public.expedientes e
       JOIN public.citas ci ON e.id_cita = ci.id_cita
       JOIN public.alumno a ON ci.id_alumno = a.id
       JOIN public.carrera c ON ci.id_carrera = c.id
       LEFT JOIN public.modalidades m ON e.id_modalidad = m.id_modalidad
       LEFT JOIN public.status s ON e.id_status = s.id_status
-      LEFT JOIN public.usuarios ur ON e.id_responsable = ur.id_usuario
+      LEFT JOIN public.usuarios u ON e.id_responsable = u.id_usuario
       WHERE 1=1
     `;
     const params = [];
@@ -67,8 +51,35 @@ export async function searchExpedientes(
       query += ` AND c.id = $${paramIndex++}`;
       params.push(criteria.carrera);
     }
+    if (criteria.id_status) {
+      query += ` AND e.id_status = $${paramIndex++}`;
+      params.push(criteria.id_status);
+    }
+    if (criteria.modalidad) {
+      query += ` AND m.nombre = $${paramIndex++}`;
+      params.push(criteria.modalidad);
+    }
+    if (criteria.id_responsable) {
+      query += ` AND e.id_responsable = $${paramIndex++}`;
+      params.push(criteria.id_responsable);
+    }
+    if (criteria.con_observaciones) {
+        query += ` AND EXISTS (SELECT 1 FROM public.observaciones o WHERE o.id_expediente = e.id_expediente AND o.atendido = false AND o.id_tipo_observacion != 1)`
+    }
+    if (criteria.con_examen) {
+        query += ` AND EXISTS (SELECT 1 FROM public.examen_profesional ep WHERE ep.id_examen = e.id_examen AND ep.aprobacion IS NULL)`
+    }
+    if (criteria.estado_general) {
+        if (criteria.estado_general === 'en_proceso') {
+            query += ` AND e.id_status NOT IN (10, 11)`;
+        } else if (criteria.estado_general === 'finalizado') {
+            query += ` AND e.id_status = 10`;
+        } else if (criteria.estado_general === 'cancelado') {
+            query += ` AND e.id_status = 11`;
+        }
+    }
 
-    query += ` LIMIT 10`;
+    query += ` LIMIT 40`;
 
     const result = await fastify.pg.query(query, params);
     return result.rows;
