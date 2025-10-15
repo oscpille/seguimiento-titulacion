@@ -11,11 +11,43 @@ let entriesPerPage = 10;
 document.addEventListener('DOMContentLoaded', () => {
     const tablaBody = document.getElementById('tablaExamenProfesionalBody');
     const entriesPerPageSelect = document.getElementById('entriesPerPage');
+    const searchButton = document.getElementById('searchButton');
+    const clearButton = document.getElementById('clearButton');
+    const searchCuenta = document.getElementById('searchCuenta');
+    const searchNombre = document.getElementById('searchNombre');
+    const searchPrimerApellido = document.getElementById('searchPrimerApellido');
+    const searchSegundoApellido = document.getElementById('searchSegundoApellido');
+    const searchCarrera = document.getElementById('searchCarrera');
 
-    async function cargarDatos(page = 1, limit = 10) {
+    const filterInputs = [searchCuenta, searchNombre, searchPrimerApellido, searchSegundoApellido, searchCarrera];
+
+    async function loadCarreras() {
+        try {
+            const res = await fetch('/api/carreras');
+            const carreras = await res.json();
+            carreras.forEach(carrera => {
+                const option = document.createElement('option');
+                option.value = carrera.id;
+                option.textContent = carrera.nombre;
+                searchCarrera.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error al cargar carreras:', error);
+        }
+    }
+
+    async function cargarDatos(page = 1, limit = entriesPerPage) {
         console.log(`cargarDatos called with page: ${page}, limit: ${limit}`);
         try {
-            let url = `/api/expedientes/examen-profesional?page=${page}&limit=${limit}`;
+            const params = new URLSearchParams({
+                page, limit,
+                cuenta: searchCuenta.value,
+                nombre: searchNombre.value,
+                primer_apellido: searchPrimerApellido.value,
+                segundo_apellido: searchSegundoApellido.value,
+                carrera: searchCarrera.value
+            });
+            let url = `/api/expedientes/examen-profesional?${params.toString()}`;
             const res = await fetch(url);
             if (!res.ok) {
                 throw new Error(`Error HTTP: ${res.status}`);
@@ -252,21 +284,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderPaginationControls(total, page, limit) {
         const paginationControls = document.getElementById('paginationControls');
-        if (!paginationControls) return;
+        const paginationInfo = document.getElementById('paginationInfo');
+        if (!paginationControls || !paginationInfo) return;
 
         const totalPages = Math.ceil(total / limit);
         paginationControls.innerHTML = '';
-
-        const info = document.createElement('div');
-        info.innerText = `Mostrando ${((page - 1) * limit) + 1} a ${Math.min(page * limit, total)} de ${total} entradas`;
-        paginationControls.appendChild(info);
+        paginationInfo.innerHTML = '';
 
         const buttons = document.createElement('div');
         buttons.className = 'flex';
 
+        paginationInfo.innerText = `Mostrando ${((page - 1) * limit) + 1} a ${Math.min(page * limit, total)} de ${total} entradas`;
+
         const prevButton = document.createElement('button');
         prevButton.innerText = 'Anterior';
-        prevButton.className = 'px-3 py-1 border rounded mr-2';
+        prevButton.className = 'px-3 py-1 border rounded mr-2 disabled:opacity-50';
         prevButton.disabled = page === 1;
         prevButton.addEventListener('click', () => {
             if (currentPage > 1) {
@@ -279,7 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
         for (let i = 1; i <= totalPages; i++) {
             const pageButton = document.createElement('button');
             pageButton.innerText = i;
-            pageButton.className = `px-3 py-1 border rounded mr-2 ${i === page ? 'bg-gray-800 text-white' : ''}`;
+            pageButton.className = `px-3 py-1 border rounded mr-2 ${i === page ? 'bg-gray-800 text-white' : 'hover:bg-gray-200'}`;
             pageButton.addEventListener('click', () => {
                 currentPage = i;
                 cargarDatos(currentPage, entriesPerPage);
@@ -289,7 +321,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const nextButton = document.createElement('button');
         nextButton.innerText = 'Siguiente';
-        nextButton.className = 'px-3 py-1 border rounded';
+        nextButton.className = 'px-3 py-1 border rounded disabled:opacity-50';
         nextButton.disabled = page === totalPages;
         nextButton.addEventListener('click', () => {
             if (currentPage < totalPages) {
@@ -308,5 +340,25 @@ document.addEventListener('DOMContentLoaded', () => {
         cargarDatos(currentPage, entriesPerPage);
     });
 
+    searchButton.addEventListener('click', () => {
+        currentPage = 1;
+        cargarDatos(currentPage, entriesPerPage);
+    });
+
+    clearButton.addEventListener('click', () => {
+        filterInputs.forEach(input => input.value = '');
+        currentPage = 1;
+        cargarDatos(currentPage, entriesPerPage);
+    });
+
+    filterInputs.forEach(input => {
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchButton.click();
+            }
+        });
+    });
+
+    loadCarreras();
     cargarDatos(currentPage, entriesPerPage);
 });

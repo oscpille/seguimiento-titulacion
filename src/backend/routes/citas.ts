@@ -7,10 +7,25 @@ export default async function citas(fastify: FastifyInstance) {
     // GET /citas
     fastify.get('/api/citas', async (req, reply) => {
         requireLogin(req, reply);
-        const { limit, page } = req.query as { limit?: number; page?: number };
+        const { 
+            limit = 10, 
+            page = 1,
+            cuenta,
+            nombre,
+            primer_apellido,
+            segundo_apellido,
+            carrera
+        } = req.query as { 
+            limit?: number; 
+            page?: number;
+            cuenta?: string;
+            nombre?: string;
+            primer_apellido?: string;
+            segundo_apellido?: string;
+            carrera?: string;
+        };
         try {
-            const citas = await obtener_citas(fastify, limit, page);
-
+            const citas = await obtener_citas(fastify, limit, page, { cuenta, nombre, primer_apellido, segundo_apellido, carrera });
             return reply.send(citas);
         } catch (error) {
 

@@ -5,7 +5,8 @@ import { obtener_expedientes } from "./expedienteService";
 export async function obtener_modalidadUno(
   fastify: FastifyInstance,
   page: number,
-  limit: number
+  limit: number,
+  filters: { cuenta?: string, nombre?: string, primer_apellido?: string, segundo_apellido?: string, carrera?: string }
 ): Promise<{ modalidadUno: any; total: any; modalidades: any[], responsables: any[], revisiones: any[] }> {
   try {
     const offset = (page - 1) * limit;
@@ -25,7 +26,29 @@ export async function obtener_modalidadUno(
       `((e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1) IS NOT TRUE)`
     ];
     
-    const whereString = `WHERE ${whereClauses.join(' AND ')}`;
+    const params: (string | number)[] = [];
+    let paramIndex = 1;
+
+    if (filters.cuenta) {
+      whereClauses.push(`a.id ILIKE $${paramIndex++}`);
+      params.push(`%${filters.cuenta}%`);
+    }
+    if (filters.nombre) {
+      whereClauses.push(`a.nombre ILIKE $${paramIndex++}`);
+      params.push(`%${filters.nombre}%`);
+    }
+    if (filters.primer_apellido) {
+      whereClauses.push(`a.primer_apellido ILIKE $${paramIndex++}`);
+      params.push(`%${filters.primer_apellido}%`);
+    }
+    if (filters.segundo_apellido) {
+      whereClauses.push(`a.segundo_apellido ILIKE $${paramIndex++}`);
+      params.push(`%${filters.segundo_apellido}%`);
+    }
+    if (filters.carrera) {
+      whereClauses.push(`car.id = $${paramIndex++}`);
+      params.push(filters.carrera);
+    }
 
     const modalidadesResult = await fastify.pg.query(`SELECT id_modalidad, nombre, tipo FROM ${SCHEMAS.TITULACION}.modalidades ORDER BY tipo, nombre`);
     const responsablesResult = await fastify.pg.query(`SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM ${SCHEMAS.TITULACION}.usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo`); // prettier-ignore
@@ -42,7 +65,8 @@ export async function obtener_modalidadUno(
       `EXISTS (SELECT 1 FROM ${SCHEMAS.TITULACION}.observaciones o JOIN ${SCHEMAS.TITULACION}.tipo_observaciones tobs ON o.id_tipo_observacion = tobs.id_tipo_observacion WHERE o.id_expediente = e.id_expediente AND o.atendido = false AND tobs.tipo_observacion != 'Nota') AS tiene_observacion_pendiente`
     ];
 
-    const { expedientes, total } = await obtener_expedientes(fastify, page, limit, whereString, selectFields);
+    const whereString = `WHERE ${whereClauses.join(' AND ')}`;
+    const { expedientes, total } = await obtener_expedientes(fastify, page, limit, whereString, selectFields, params);
 
     return { 
       modalidadUno: expedientes, 

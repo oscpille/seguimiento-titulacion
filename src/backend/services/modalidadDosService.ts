@@ -4,7 +4,8 @@ import { SCHEMAS } from "../config/config";
 export async function obtener_modalidadDos(
   fastify: FastifyInstance,
   page: number,
-  limit: number
+  limit: number,
+  filters: { cuenta?: string, nombre?: string, primer_apellido?: string, segundo_apellido?: string, carrera?: string }
 ): Promise<{ modalidadDos: any; total: any; modalidades: any[], responsables: any[], revisiones: any[] }> {
   try {
     const offset = (page - 1) * limit;
@@ -24,7 +25,32 @@ export async function obtener_modalidadDos(
       `((e.id_rev_ofic = 1 AND e.id_rev_jefe = 1 AND e.id_rev_acad = 1) IS NOT TRUE)`
     ];
 
+    const params: (string | number)[] = [];
+    let paramIndex = 1;
+
+    if (filters.cuenta) {
+      whereClauses.push(`a.id ILIKE $${paramIndex++}`);
+      params.push(`%${filters.cuenta}%`);
+    }
+    if (filters.nombre) {
+      whereClauses.push(`a.nombre ILIKE $${paramIndex++}`);
+      params.push(`%${filters.nombre}%`);
+    }
+    if (filters.primer_apellido) {
+      whereClauses.push(`a.primer_apellido ILIKE $${paramIndex++}`);
+      params.push(`%${filters.primer_apellido}%`);
+    }
+    if (filters.segundo_apellido) {
+      whereClauses.push(`a.segundo_apellido ILIKE $${paramIndex++}`);
+      params.push(`%${filters.segundo_apellido}%`);
+    }
+    if (filters.carrera) {
+      whereClauses.push(`car.id = $${paramIndex++}`);
+      params.push(filters.carrera);
+    }
+
     const whereString = `WHERE ${whereClauses.join(' AND ')}`;
+    const queryParams = [...params, limit, offset];
 
     const modalidadesResult = await fastify.pg.query(`SELECT id_modalidad, nombre, tipo FROM public.modalidades ORDER BY tipo, nombre`);
     const responsablesResult = await fastify.pg.query(`SELECT id_usuario, CONCAT(nombre, ' ', apellido_paterno) as nombre_completo FROM public.usuarios WHERE rol IN ('oficinista', 'administrador') ORDER BY nombre_completo`);
@@ -74,17 +100,20 @@ export async function obtener_modalidadDos(
         r_ofic.rev_estatus, r_jefe.rev_estatus, r_acad.rev_estatus,
         ur.nombre, ur.apellido_paterno, m.id_modalidad
     ORDER BY e.fecha_inicio DESC, e.id_expediente
-    LIMIT $1 OFFSET $2`,
-      [limit, offset]
+    LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      queryParams
     );
 
     const countQuery = `
       SELECT COUNT(DISTINCT e.id_expediente) as count
       FROM public.expedientes e
+      JOIN public.citas ci ON e.id_cita = ci.id_cita
+      JOIN public.alumno a ON ci.id_alumno = a.id
+      JOIN public.carrera car ON ci.id_carrera = car.id
       ${whereString}
     `;
 
-    const total = await fastify.pg.query(countQuery, []);
+    const total = await fastify.pg.query(countQuery, params);
 
     return { 
       modalidadDos: modalidadDosResult.rows, 

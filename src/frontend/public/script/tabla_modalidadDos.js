@@ -11,6 +11,15 @@ let entriesPerPage = 10;
 document.addEventListener('DOMContentLoaded', () => {
     const tablaModalidadDosBody = document.getElementById('tablaModalidadDosBody');
     const entriesPerPageSelect = document.getElementById('entriesPerPage');
+    const searchButton = document.getElementById('searchButton');
+    const clearButton = document.getElementById('clearButton');
+    const searchCuenta = document.getElementById('searchCuenta');
+    const searchNombre = document.getElementById('searchNombre');
+    const searchPrimerApellido = document.getElementById('searchPrimerApellido');
+    const searchSegundoApellido = document.getElementById('searchSegundoApellido');
+    const searchCarrera = document.getElementById('searchCarrera');
+
+    const filterInputs = [searchCuenta, searchNombre, searchPrimerApellido, searchSegundoApellido, searchCarrera];
 
     tablaModalidadDosBody.addEventListener('click', function(e) {
         if (e.target && e.target.classList.contains('observacion-input')) {
@@ -25,10 +34,35 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    async function cargarModalidadDos(page = 1, limit = 10) {
+    async function loadCarreras() {
+        try {
+            const res = await fetch('/api/carreras');
+            const carreras = await res.json();
+            carreras.forEach(carrera => {
+                const option = document.createElement('option');
+                option.value = carrera.id;
+                option.textContent = carrera.nombre;
+                searchCarrera.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error al cargar carreras:', error);
+        }
+    }
+
+    async function cargarModalidadDos(page = 1, limit = entriesPerPage) {
         console.log(`cargarModalidadDos called with page: ${page}, limit: ${limit}`);
         try {
-            const url = `/api/expedientes/modalidadDos?page=${page}&limit=${limit}`;
+            const params = new URLSearchParams({
+                page,
+                limit,
+                cuenta: searchCuenta.value,
+                nombre: searchNombre.value,
+                primer_apellido: searchPrimerApellido.value,
+                segundo_apellido: searchSegundoApellido.value,
+                carrera: searchCarrera.value
+            });
+
+            const url = `/api/expedientes/modalidadDos?${params.toString()}`;
 
             const res = await fetch(url);
             if (!res.ok) {
@@ -245,17 +279,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderPaginationControls(total, page, limit) {
         const paginationControls = document.getElementById('paginationControls');
-        if (!paginationControls) return;
+        const paginationInfo = document.getElementById('paginationInfo');
+        if (!paginationControls || !paginationInfo) return;
 
         const totalPages = Math.ceil(total / limit);
         paginationControls.innerHTML = '';
-
-        const info = document.createElement('div');
-        info.innerText = `Mostrando ${((page - 1) * limit) + 1} a ${Math.min(page * limit, total)} de ${total} entradas`;
-        paginationControls.appendChild(info);
+        paginationInfo.innerHTML = '';
 
         const buttons = document.createElement('div');
         buttons.className = 'flex';
+
+        paginationInfo.innerText = `Mostrando ${((page - 1) * limit) + 1} a ${Math.min(page * limit, total)} de ${total} entradas`;
 
         const prevButton = document.createElement('button');
         prevButton.innerText = 'Anterior';
@@ -300,6 +334,32 @@ document.addEventListener('DOMContentLoaded', () => {
         currentPage = 1;
         cargarModalidadDos(currentPage, entriesPerPage);
     });
+    
+    searchButton.addEventListener('click', () => {
+        currentPage = 1;
+        cargarModalidadDos(currentPage, entriesPerPage);
+    });
 
+    clearButton.addEventListener('click', () => {
+        filterInputs.forEach(input => {
+            if (input.tagName === 'SELECT') {
+                input.value = '';
+            } else {
+                input.value = '';
+            }
+        });
+        currentPage = 1;
+        cargarModalidadDos(currentPage, entriesPerPage);
+    });
+
+    filterInputs.forEach(input => {
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchButton.click();
+            }
+        });
+    });
+
+    loadCarreras();
     cargarModalidadDos(currentPage, entriesPerPage);
 });

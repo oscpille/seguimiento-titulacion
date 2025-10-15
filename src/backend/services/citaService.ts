@@ -24,10 +24,37 @@ export async function crear_cita(fastify: FastifyInstance, id_alumno: string, fe
 export async function obtener_citas(
   fastify: FastifyInstance,
   limit: number = 10,
-  page: number = 1
+  page: number = 1,
+  filters: { cuenta?: string, nombre?: string, primer_apellido?: string, segundo_apellido?: string, carrera?: string } = {}
 ) {
   try {
     const offset = (page - 1) * limit;
+
+    const whereConditions: string[] = ["(c.asistencia = false OR c.documentacion = false)"];
+    const params: (string | number)[] = [];
+    let paramIndex = 1;
+
+    if (filters.cuenta) {
+        whereConditions.push(`a.id ILIKE $${paramIndex++}`);
+        params.push(`%${filters.cuenta}%`);
+    }
+    if (filters.nombre) {
+        whereConditions.push(`a.nombre ILIKE $${paramIndex++}`);
+        params.push(`%${filters.nombre}%`);
+    }
+    if (filters.primer_apellido) {
+        whereConditions.push(`a.primer_apellido ILIKE $${paramIndex++}`);
+        params.push(`%${filters.primer_apellido}%`);
+    }
+    if (filters.segundo_apellido) {
+        whereConditions.push(`a.segundo_apellido ILIKE $${paramIndex++}`);
+        params.push(`%${filters.segundo_apellido}%`);
+    }
+    if (filters.carrera) {
+        whereConditions.push(`c.id_carrera = $${paramIndex++}`);
+        params.push(filters.carrera);
+    }
+    const whereClause = `WHERE ${whereConditions.join(' AND ')}`;
 
     const query = `
       SELECT 
@@ -47,18 +74,22 @@ export async function obtener_citas(
       JOIN ${SCHEMAS.ACADEMICO}.carrera car ON c.id_carrera = car.id
       LEFT JOIN ${SCHEMAS.TITULACION}.expedientes e ON a.id = e.id_alumno
       LEFT JOIN ${SCHEMAS.TITULACION}.usuarios u ON c.id_receptor = u.id_usuario
-      LEFT JOIN ${SCHEMAS.TITULACION}.observaciones obs ON c.id_cita = obs.id_cita
-      WHERE c.asistencia = false OR c.documentacion = false
+      LEFT JOIN ${SCHEMAS.TITULACION}.observaciones obs ON e.id_expediente = obs.id_expediente
+      ${whereClause}
       GROUP BY 
         c.id_cita, e.id_expediente, c.fecha_hora, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
         car.id, car.nombre, c.asistencia, u.nombre, u.apellido_paterno, c.documentacion, c.id_carrera
       ORDER BY c.fecha_hora desc
-      LIMIT $1 OFFSET $2
+      LIMIT $${params.length + 1} OFFSET $${params.length + 2}
     `;
 
+    const queryParams = [...params, limit, offset];
 
-    const result = await fastify.pg.query(query, [limit, offset]);
-    const total = await fastify.pg.query(`SELECT COUNT(*) FROM ${SCHEMAS.TITULACION}.citas WHERE asistencia = false OR documentacion = false`);
+    const countQuery = `SELECT COUNT(DISTINCT c.id_cita) FROM ${SCHEMAS.TITULACION}.citas c JOIN ${SCHEMAS.ACADEMICO}.alumno a ON c.id_alumno = a.id ${whereClause}`;
+
+    const result = await fastify.pg.query(query, queryParams);
+    const total = await fastify.pg.query(countQuery, params);
+
     return { citas: result.rows, total: total.rows[0].count };
   } catch (error) {
     console.error("Error al obtener citas:", error);

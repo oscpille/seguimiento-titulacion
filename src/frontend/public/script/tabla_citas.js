@@ -5,18 +5,48 @@ let entriesPerPage = 10;
 
 document.addEventListener('DOMContentLoaded', () => {
     const tablaCitasBody = document.getElementById('tablaCitasBody');
-    const selectEntradas = document.getElementById('entriesPerPage');
-    const paginacion = document.getElementById('paginacion');
-    
-    async function cargarCitas(page = 1, limit = 10) {
-        console.log(`cargarCitas called with page: ${page}, limit: ${limit}`);
+    const entriesPerPageSelect = document.getElementById('entriesPerPage');
+    const searchButton = document.getElementById('searchButton');
+    const clearButton = document.getElementById('clearButton');
+    const searchCuenta = document.getElementById('searchCuenta');
+    const searchNombre = document.getElementById('searchNombre');
+    const searchPrimerApellido = document.getElementById('searchPrimerApellido');
+    const searchSegundoApellido = document.getElementById('searchSegundoApellido');
+    const searchCarrera = document.getElementById('searchCarrera');
+
+    const filterInputs = [searchCuenta, searchNombre, searchPrimerApellido, searchSegundoApellido, searchCarrera];
+
+    async function loadCarreras() {
         try {
-            const res = await fetch(`/api/citas?page=${page}&limit=${limit}`);
+            const res = await fetch('/api/carreras');
+            const carreras = await res.json();
+            carreras.forEach(carrera => {
+                const option = document.createElement('option');
+                option.value = carrera.id;
+                option.textContent = carrera.nombre;
+                searchCarrera.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error al cargar carreras:', error);
+        }
+    }
+    
+    async function cargarCitas(page = 1, limit = entriesPerPage) {
+        const params = new URLSearchParams({
+            page,
+            limit,
+            cuenta: searchCuenta.value,
+            nombre: searchNombre.value,
+            primer_apellido: searchPrimerApellido.value,
+            segundo_apellido: searchSegundoApellido.value,
+            carrera: searchCarrera.value
+        });
+        try {
+            const res = await fetch(`/api/citas?${params.toString()}`);
             if (!res.ok) {
                 throw new Error(`Error HTTP: ${res.status}`);
             }
             const data = await res.json();
-            console.log(data);
             renderizarTabla(data.citas);
             renderizarPaginacion(data.total, page, limit);
         } catch (error) {
@@ -54,19 +84,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderizarPaginacion(total, page, limit) {
-        paginacion.innerHTML = '';
+        const paginationControls = document.getElementById('paginationControls');
+        const paginationInfo = document.getElementById('paginationInfo');
+        if (!paginationControls || !paginationInfo) return;
+
+        paginationControls.innerHTML = '';
+        paginationInfo.innerHTML = '';
+
         const totalPaginas = Math.ceil(total / limit);
 
-        const info = document.createElement('div');
-        info.innerText = `Mostrando ${((page - 1) * limit) + 1} a ${Math.min(page * limit, total)} de ${total} entradas`;
-        paginacion.appendChild(info);
+        paginationInfo.innerText = `Mostrando ${((page - 1) * limit) + 1} a ${Math.min(page * limit, total)} de ${total} entradas`;
 
         const buttons = document.createElement('div');
         buttons.className = 'flex';
 
         const prevButton = document.createElement('button');
         prevButton.innerText = 'Anterior';
-        prevButton.className = 'px-3 py-1 border rounded mr-2';
+        prevButton.className = 'px-3 py-1 border rounded mr-2 disabled:opacity-50';
         prevButton.disabled = page === 1;
         prevButton.addEventListener('click', () => {
             if (currentPage > 1) {
@@ -79,7 +113,7 @@ document.addEventListener('DOMContentLoaded', () => {
         for (let i = 1; i <= totalPaginas; i++) {
             const pageButton = document.createElement('button');
             pageButton.innerText = i;
-            pageButton.className = `px-3 py-1 border rounded mr-2 ${i === page ? 'bg-gray-800 text-white' : ''}`;
+            pageButton.className = `px-3 py-1 border rounded mr-2 ${i === page ? 'bg-gray-800 text-white' : 'hover:bg-gray-200'}`;
             pageButton.addEventListener('click', () => {
                 currentPage = i;
                 cargarCitas(currentPage, entriesPerPage);
@@ -89,7 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const nextButton = document.createElement('button');
         nextButton.innerText = 'Siguiente';
-        nextButton.className = 'px-3 py-1 border rounded';
+        nextButton.className = 'px-3 py-1 border rounded disabled:opacity-50';
         nextButton.disabled = page === totalPaginas;
         nextButton.addEventListener('click', () => {
             if (currentPage < totalPaginas) {
@@ -99,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         buttons.appendChild(nextButton);
         
-        paginacion.appendChild(buttons);
+        paginationControls.appendChild(buttons);
     }
 
     tablaCitasBody.addEventListener('click', (e) => {
@@ -114,12 +148,38 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    selectEntradas.addEventListener('change', () => {
-        entriesPerPage = parseInt(selectEntradas.value, 10);
+    entriesPerPageSelect.addEventListener('change', (e) => {
+        entriesPerPage = parseInt(e.target.value, 10);
         currentPage = 1;
         cargarCitas(currentPage, entriesPerPage);
     });
 
+    searchButton.addEventListener('click', () => {
+        currentPage = 1;
+        cargarCitas(currentPage, entriesPerPage);
+    });
+
+    clearButton.addEventListener('click', () => {
+        filterInputs.forEach(input => {
+            if (input.tagName === 'SELECT') {
+                input.value = '';
+            } else {
+                input.value = '';
+            }
+        });
+        currentPage = 1;
+        cargarCitas(currentPage, entriesPerPage);
+    });
+
+    filterInputs.forEach(input => {
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchButton.click();
+            }
+        });
+    });
+
+    loadCarreras();
     cargarCitas(currentPage, entriesPerPage);
 });
 

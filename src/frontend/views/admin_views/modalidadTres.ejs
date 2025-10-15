@@ -5,20 +5,40 @@
             <h1 class="text-3xl font-bold text-gray-800">Seguimiento a Modalidad Tres</h1>
             <p class="text-gray-600">Continuación a los Trámites de Titulación.</p>
         </div>
-        <div class="flex justify-between items-center p-4">
-            <div>
-                <label for="entriesPerPage" class="mr-2">Mostrar</label>
-                <select id="entriesPerPage" class="border rounded p-1">
-                    <option value="10">10</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
+
+        <!-- Controles de Filtro y Búsqueda -->
+        <div class="bg-white shadow-md rounded-lg p-4 mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                <input type="text" id="searchCuenta" placeholder="Buscar por Cuenta..." class="border rounded p-2">
+                <input type="text" id="searchNombre" placeholder="Buscar por Nombre..." class="border rounded p-2">
+                <input type="text" id="searchPrimerApellido" placeholder="Primer Apellido..." class="border rounded p-2">
+                <input type="text" id="searchSegundoApellido" placeholder="Segundo Apellido..." class="border rounded p-2">
+                <select id="searchCarrera" class="border rounded p-2">
+                    <option value="">Todas las Carreras</option>
+                    <!-- Opciones de carrera se cargarán dinámicamente -->
                 </select>
-                <span class="ml-2">entradas</span>
+                <div class="flex space-x-2">
+                    <button id="searchButton" class="w-full bg-blue-500 text-white rounded p-2 hover:bg-blue-600">Buscar</button>
+                    <button id="clearButton" class="w-full bg-yellow-500 text-white rounded p-2 hover:bg-yellow-600">Limpiar</button>
+                </div>
             </div>
         </div>
+
         <div class="bg-white shadow-md rounded-lg p-6 overflow-x-auto">
             <%- include('../partials/tabla_modalidadTres.ejs') %>
-            <div id="paginationControls" class="flex justify-between items-center mt-4"></div>
+            <div id="paginationContainer" class="flex justify-between items-center mt-4">
+                <div id="entriesDiv">
+                    <label for="entriesPerPage" class="mr-2">Mostrar</label>
+                    <select id="entriesPerPage" class="border rounded p-1">
+                        <option value="10">10</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                    <span class="ml-2">entradas</span>
+                </div>
+                <div id="paginationInfo" class="flex-grow text-center"></div>
+                <div id="paginationControls" class="flex items-center"></div>
+            </div>
         </div>
     </div>
 </main>
