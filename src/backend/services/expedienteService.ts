@@ -395,7 +395,8 @@ export async function obtener_expedientes(
   page: number,
   limit: number,
   whereClause: string = '',
-  selectFields: string[] = []
+  selectFields: string[] = [],
+  params: (string | number)[] = []
 ): Promise<{ expedientes: any; total: any; }> {
   try {
     const offset = (page - 1) * limit;
@@ -426,6 +427,9 @@ export async function obtener_expedientes(
       dynamicJoins = 'LEFT JOIN public.examen_profesional ep ON e.id_examen = ep.id_examen';
     }
 
+    const queryParams = [...params];
+    queryParams.push(limit, offset);
+
     const expedientesResult = await fastify.pg.query(
       {
         text: `SELECT
@@ -444,9 +448,9 @@ export async function obtener_expedientes(
       GROUP BY 
           e.id_expediente, a.id, a.nombre, a.primer_apellido, a.segundo_apellido,
           car.id, car.nombre, m.nombre, m.tipo, ur.nombre, ur.apellido_paterno, e.id_rev_ofic, e.id_rev_jefe, e.id_rev_acad ${dynamicJoins ? ', ep.id_examen' : ''}
-      ORDER BY e.fecha_inicio DESC, e.id_expediente
-      LIMIT $1 OFFSET $2`,
-        values: [limit, offset]
+      ORDER BY e.fecha_inicio DESC, e.id_expediente, a.id
+      LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        values: queryParams
       }
     );
 
@@ -455,10 +459,12 @@ export async function obtener_expedientes(
       FROM public.expedientes e
       JOIN public.citas ci ON e.id_cita = ci.id_cita
       ${dynamicJoins}
+      JOIN public.alumno a ON ci.id_alumno = a.id
+      JOIN public.carrera car ON ci.id_carrera = car.id
       ${whereClause}
     `;
 
-    const total = await fastify.pg.query(countQuery);
+    const total = await fastify.pg.query(countQuery, params);
 
     return { 
       expedientes: expedientesResult.rows, 

@@ -45,8 +45,24 @@ export default async function expedientes(fastify: FastifyInstance) {
     fastify.get('/api/expedientes/nuevas_solicitudes', async (req, reply) => {
         // requireLogin(req, reply);
         try {
-            const { page = 1, limit = 10 } = req.query as { page?: number; limit?: number };
-            const solicitudes = await obtener_nuevas_solicitudes(fastify, page, limit);
+            const { 
+                page = 1, 
+                limit = 10,
+                cuenta,
+                nombre,
+                primer_apellido,
+                segundo_apellido,
+                carrera
+            } = req.query as { 
+                page?: number; 
+                limit?: number;
+                cuenta?: string;
+                nombre?: string;
+                primer_apellido?: string;
+                segundo_apellido?: string;
+                carrera?: string;
+            };
+            const solicitudes = await obtener_nuevas_solicitudes(fastify, page, limit, { cuenta, nombre, primer_apellido, segundo_apellido, carrera });
             return reply.send(solicitudes);
         } catch (error) {
             console.error(error);

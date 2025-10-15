@@ -12,11 +12,43 @@ let entriesPerPage = 10;
 document.addEventListener('DOMContentLoaded', () => {
     const tablaSolicitudesBody = document.getElementById('tablaNuevaSolicitudBody');
     const entriesPerPageSelect = document.getElementById('entriesPerPage');
+    const searchButton = document.getElementById('searchButton');
+    const clearButton = document.getElementById('clearButton');
+    const searchCuenta = document.getElementById('searchCuenta');
+    const searchNombre = document.getElementById('searchNombre');
+    const searchPrimerApellido = document.getElementById('searchPrimerApellido');
+    const searchSegundoApellido = document.getElementById('searchSegundoApellido');
+    const searchCarrera = document.getElementById('searchCarrera');
 
-    async function cargarNuevasSolicitudes(page = 1, limit = 10) {
-        console.log(`cargarNuevasSolicitudes called with page: ${page}, limit: ${limit}`);
+    const filterInputs = [searchCuenta, searchNombre, searchPrimerApellido, searchSegundoApellido, searchCarrera];
+
+    async function loadCarreras() {
         try {
-            const res = await fetch(`/api/expedientes/nuevas_solicitudes?page=${page}&limit=${limit}`);
+            const res = await fetch('/api/carreras');
+            const carreras = await res.json();
+            carreras.forEach(carrera => {
+                const option = document.createElement('option');
+                option.value = carrera.id;
+                option.textContent = carrera.nombre;
+                searchCarrera.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error al cargar carreras:', error);
+        }
+    }
+
+    async function cargarNuevasSolicitudes(page = 1, limit = entriesPerPage) {
+        const params = new URLSearchParams({
+            page,
+            limit,
+            cuenta: searchCuenta.value,
+            nombre: searchNombre.value,
+            primer_apellido: searchPrimerApellido.value,
+            segundo_apellido: searchSegundoApellido.value,
+            carrera: searchCarrera.value
+        });
+        try {
+            const res = await fetch(`/api/expedientes/nuevas_solicitudes?${params.toString()}`);
             if (!res.ok) {
                 throw new Error(`Error HTTP: ${res.status}`);
             }
@@ -209,17 +241,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderPaginationControls(total, page, limit) {
         const paginationControls = document.getElementById('paginationControls');
-        if (!paginationControls) return;
+        const paginationInfo = document.getElementById('paginationInfo');
+        if (!paginationControls || !paginationInfo) return;
+
+        paginationControls.innerHTML = '';
+        paginationInfo.innerHTML = '';
 
         const totalPages = Math.ceil(total / limit);
-        paginationControls.innerHTML = '';
-
-        const info = document.createElement('div');
-        info.innerText = `Mostrando ${((page - 1) * limit) + 1} a ${Math.min(page * limit, total)} de ${total} entradas`;
-        paginationControls.appendChild(info);
 
         const buttons = document.createElement('div');
         buttons.className = 'flex';
+
+        paginationInfo.innerText = `Mostrando ${((page - 1) * limit) + 1} a ${Math.min(page * limit, total)} de ${total} entradas`;
 
         const prevButton = document.createElement('button');
         prevButton.innerText = 'Anterior';
@@ -265,5 +298,31 @@ document.addEventListener('DOMContentLoaded', () => {
         cargarNuevasSolicitudes(currentPage, entriesPerPage);
     });
 
+    searchButton.addEventListener('click', () => {
+        currentPage = 1;
+        cargarNuevasSolicitudes(currentPage, entriesPerPage);
+    });
+
+    clearButton.addEventListener('click', () => {
+        filterInputs.forEach(input => {
+            if (input.tagName === 'SELECT') {
+                input.value = '';
+            } else {
+                input.value = '';
+            }
+        });
+        currentPage = 1;
+        cargarNuevasSolicitudes(currentPage, entriesPerPage);
+    });
+
+    filterInputs.forEach(input => {
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchButton.click();
+            }
+        });
+    });
+
+    loadCarreras();
     cargarNuevasSolicitudes(currentPage, entriesPerPage);
 });
