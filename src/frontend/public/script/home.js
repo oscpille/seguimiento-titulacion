@@ -23,6 +23,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     loadCarreras();
 
+    // Añadir listener para la tecla "Enter" en los campos de búsqueda
+    const inputs = searchForm.querySelectorAll('input, select');
+    inputs.forEach(input => {
+        input.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                searchForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+            }
+        });
+    });
+
     searchForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const formData = new FormData(searchForm);
