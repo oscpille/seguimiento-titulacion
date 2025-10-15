@@ -108,21 +108,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderSearchResults(expedientes) {
         const resultsCountElement = document.getElementById('search-results-count');
+        const navBadgeElement = document.getElementById('nav-badge-search');
         searchResultsContainer.innerHTML = '';
 
         const count = expedientes.length;
         if (resultsCountElement) {
             resultsCountElement.textContent = `${count} resultado${count !== 1 ? 's' : ''}`;
-            resultsCountElement.className = 'text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-blue-800 bg-blue-200';
+            resultsCountElement.className = 'text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-green-800 bg-green-200';
+        }
+
+        if (navBadgeElement) {
+            if (count > 0) {
+                navBadgeElement.textContent = count;
+                navBadgeElement.classList.remove('hidden');
+            } else {
+                navBadgeElement.classList.add('hidden');
+            }
         }
 
         if (expedientes.length === 0) {
             searchResultsContainer.innerHTML = '<p>No se encontraron expedientes con los criterios de búsqueda.</p>';
-            if (resultsCountElement) resultsCountElement.classList.add('hidden');
+            if (resultsCountElement) resultsCountElement.textContent = '0 resultados';
             return;
         }
-
-        if (resultsCountElement) resultsCountElement.classList.remove('hidden');
 
         expedientes.forEach(expediente => {
             const expedienteCard = document.createElement('div');
@@ -172,10 +180,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="text-sm text-gray-600">${expediente.carrera}</p>
                 </div>
                 <div class="text-center">
-                    <p class="text-sm text-gray-500">Encargado: <span class="font-semibold">${expediente.usuario_encargado || 'No asignado'}</span></p>
                     <p class="text-sm text-gray-500">Estatus: <span class="font-semibold">${expediente.estatus_actual || 'No definido'}</span></p>
                     <p class="text-sm text-gray-500">Modalidad: <span class="font-semibold">${expediente.modalidad || 'No definida'}</span></p>
                     <p class="text-sm text-gray-500">Opc de Tit.: <span class="font-semibold">${expediente.opcion_titulacion || 'No definida'}</span></p>
+                    <p class="text-sm text-gray-500">Encargado: <span class="font-semibold">${expediente.usuario_encargado || 'No asignado'}</span></p>
                 </div>
                 <div class="flex-shrink-0 ml-4 flex flex-col items-end space-y-2">
                     ${statusIndicator}

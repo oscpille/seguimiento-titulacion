@@ -82,9 +82,11 @@
                 <!-- El detalle del expediente se mostrará aquí -->
             </div>
             <div id="searchResults" class="bg-white p-6 rounded-lg shadow-lg">
-                <div class="flex items-center mb-4">
+                <div class="relative flex items-center mb-4">
                     <h3 class="text-xl font-bold text-gray-800">Resultados de Búsqueda</h3>
-                    <span id="search-results-count" class="ml-4"></span>
+                     <div class="absolute inset-x-0 text-center">
+                        <span id="search-results-count"></span>
+                     </div>
                 </div>
                 <div id="searchResultsContainer" class="space-y-4">
                     <!-- Los resultados de la búsqueda se insertarán aquí -->

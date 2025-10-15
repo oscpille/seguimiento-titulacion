@@ -24,6 +24,7 @@ import notificationRoutes from './routes/notifications';
 import canceladosRoutes from './routes/cancelados';
 import usuarios from './routes/usuarios';
 import expedienteRoutes from './routes/expediente';
+import statusRoutes from './routes/status';
 
 
 
@@ -79,6 +80,7 @@ app.register(notificationRoutes);
 app.register(canceladosRoutes);
 app.register(usuarios);
 app.register(expedienteRoutes);
+app.register(statusRoutes);
 
 
 app.register(fastifyStatic, {
