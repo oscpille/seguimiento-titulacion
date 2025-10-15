@@ -90,9 +90,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="text-sm text-gray-600">${expediente.carrera}</p>
                 </div>
                 <div class="flex-shrink-0 ml-4 flex flex-col items-end space-y-2">
-                    ${examenIndicator}
-                    ${observacionIndicator}
                     ${statusIndicator}
+                    ${observacionIndicator}
+                    ${examenIndicator}
                 </div>
             `;
             expedienteCard.addEventListener('click', () => {
