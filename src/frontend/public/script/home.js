@@ -76,11 +76,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
             let observacionIndicator = '';
             if (expediente.tiene_observaciones_pendientes) {
-                // Dorado para observaciones pendientes
-                observacionIndicator = '<span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-yellow-800 bg-yellow-200">Observación Pendiente</span>';
+                // Enlace dorado para observaciones pendientes
+                observacionIndicator = `<a href="/observaciones?id_alumno=${expediente.id_alumno}" class="observacion-link text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-yellow-800 bg-yellow-200 hover:bg-yellow-300" title="Ir a observaciones">Observación Pendiente</a>`;
             } else {
                 // Blanco y negro para "Sin Observaciones"
                 observacionIndicator = '<span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-gray-800 bg-gray-300">Sin Observaciones</span>';
+            }
+
+            // Añadimos una clase y data-attributes al indicador de estatus para el evento de clic
+            const statusId = `status-indicator-${expediente.id_expediente}`;
+            statusIndicator = statusIndicator.replace('<span', `<span id="${statusId}" data-id-expediente="${expediente.id_expediente}"`);
+            if (expediente.id_status !== 10 && expediente.id_status !== 11) {
+                // Solo los expedientes "En Proceso" pueden ser cancelados desde aquí
+                statusIndicator = statusIndicator.replace('class="', 'class="cursor-pointer hover:bg-gray-300 ');
             }
 
             expedienteCard.innerHTML = `
@@ -101,10 +109,70 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${examenIndicator}
                 </div>
             `;
-            expedienteCard.addEventListener('click', () => {
-                showExpedienteDetail(expediente.id_expediente);
+
+            // Prevenir que el clic en los enlaces de los indicadores propague al contenedor principal
+            expedienteCard.addEventListener('click', (e) => {
+                if (e.target.closest('.observacion-link') || e.target.closest(`#${statusId}`)) { // Si se hizo clic en un indicador, no hacer nada más.
+                    return;
+                }
+
+                const statusUrlMap = {
+                    2: '/nuevas_solicitudes', // Nuevas Solicitudes
+                    3: '/modalidad-uno',      // Modalidad 1
+                    4: '/modalidad-dos',      // Modalidad 2
+                    5: '/modalidad-tres',     // Modalidad 3
+                    6: '/liberados',          // Liberados
+                    7: '/examen-profesional', // Examen Profesional
+                    8: '/impresion-acta',     // Impresión de Acta
+                    9: '/envio-dgae',         // Envío DGAE
+                    10: '/finalizados',        // Finalizados
+                    11: '/cancelados'          // Cancelados
+                };
+
+                let targetUrl = '';
+                const idStatus = expediente.id_status;
+
+                if (statusUrlMap[idStatus]) {
+                    targetUrl = statusUrlMap[idStatus];
+                }
+
+                if (targetUrl) {
+                    // Redirigir a la página correcta con el filtro de número de cuenta
+                    window.location.href = `${targetUrl}?cuenta=${expediente.id_alumno}`;
+                } else {
+                    alert(`No se pudo determinar la página para el estatus: ${expediente.estatus_actual}`);
+                }
             });
+
             searchResultsContainer.appendChild(expedienteCard);
+
+            // Añadir el listener para cancelar el expediente
+            const statusElement = document.getElementById(statusId);
+            if (statusElement && expediente.id_status !== 10 && expediente.id_status !== 11) {
+                statusElement.addEventListener('click', async (e) => {
+                    e.stopPropagation(); // Evitar que se dispare el click de la tarjeta
+                    if (confirm('¿Quieres cancelar el expediente actual?')) {
+                        try {
+                            const res = await fetch('/api/expedientes/estatus', {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ ids: [expediente.id_expediente], id_status: 11 }) // 11 = Cancelado
+                            });
+
+                            if (!res.ok) {
+                                const errorData = await res.json();
+                                throw new Error(errorData.message || 'Error al cancelar el expediente.');
+                            }
+                            
+                            alert('Expediente cancelado correctamente.');
+                            expedienteCard.remove(); // Eliminar la tarjeta de la vista
+                        } catch (error) {
+                            console.error('Error:', error);
+                            alert(`Error al cancelar el expediente: ${error.message}`);
+                        }
+                    }
+                });
+            }
         });
     }
 
