@@ -109,11 +109,44 @@ export async function marcar_observacion_atendida(fastify: FastifyInstance, id_o
   }
 }
 
-export async function obtener_todas_observaciones(fastify: FastifyInstance, page: number, limit: number): Promise<any> {
+export async function obtener_todas_observaciones(
+  fastify: FastifyInstance, 
+  page: number, 
+  limit: number,
+  filters: { cuenta?: string, nombre?: string, primer_apellido?: string, segundo_apellido?: string, carrera?: string }
+): Promise<any> {
   try {
     const offset = (page - 1) * limit;
 
-    const result = await fastify.pg.query(
+    let whereClauses: string[] = [];
+    const params: (string | number)[] = [];
+    let paramIndex = 1;
+
+    if (filters.cuenta) {
+      whereClauses.push(`a.id ILIKE $${paramIndex++}`);
+      params.push(`%${filters.cuenta}%`);
+    }
+    if (filters.nombre) {
+      whereClauses.push(`a.nombre ILIKE $${paramIndex++}`);
+      params.push(`%${filters.nombre}%`);
+    }
+    if (filters.primer_apellido) {
+      whereClauses.push(`a.primer_apellido ILIKE $${paramIndex++}`);
+      params.push(`%${filters.primer_apellido}%`);
+    }
+    if (filters.segundo_apellido) {
+      whereClauses.push(`a.segundo_apellido ILIKE $${paramIndex++}`);
+      params.push(`%${filters.segundo_apellido}%`);
+    }
+    if (filters.carrera) {
+      whereClauses.push(`e.id_carrera = $${paramIndex++}`);
+      params.push(filters.carrera);
+    }
+
+    const whereString = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+    const queryParams = [...params, limit, offset];
+
+    const query = 
       `SELECT 
         o.id_observacion,
         to_char(o.fecha_hora, 'YYYY-MM-DD') AS fecha,
@@ -140,13 +173,19 @@ export async function obtener_todas_observaciones(fastify: FastifyInstance, page
       JOIN ${SCHEMAS.TITULACION}.expedientes e ON o.id_expediente = e.id_expediente
       JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
       LEFT JOIN ${SCHEMAS.TITULACION}.usuarios ur ON e.id_responsable = ur.id_usuario
+      ${whereString}
       ORDER BY o.fecha_hora DESC
-      LIMIT $1 OFFSET $2;`,
-      [limit, offset]
-    );
+      LIMIT $${params.length + 1} OFFSET $${params.length + 2};`;
+
+    const result = await fastify.pg.query(query, queryParams);
 
     const countResult = await fastify.pg.query(
-      `SELECT COUNT(*) FROM ${SCHEMAS.TITULACION}.observaciones`
+      `SELECT COUNT(*) 
+       FROM ${SCHEMAS.TITULACION}.observaciones o
+       JOIN ${SCHEMAS.TITULACION}.expedientes e ON o.id_expediente = e.id_expediente
+       JOIN ${SCHEMAS.ACADEMICO}.alumno a ON e.id_alumno = a.id
+       ${whereString}`,
+      params
     );
 
     return { observaciones: result.rows, total: parseInt(countResult.rows[0].count, 10) };

@@ -26,11 +26,24 @@ export default async function observaciones(fastify: FastifyInstance) {
         }
     });
 
-    fastify.get('/api/observaciones/no-notas', async (req, reply) => {
+    fastify.get('/api/observaciones/all', async (req, reply) => {
         requireLogin(req, reply);
-        const { page = 1, limit = 10 } = req.query as { page?: number; limit?: number };
+        const { 
+            page = 1, 
+            limit = 10,
+            cuenta,
+            nombre,
+            primer_apellido,
+            segundo_apellido,
+            carrera
+        } = req.query as { 
+            page?: number; limit?: number;
+            cuenta?: string; nombre?: string;
+            primer_apellido?: string; segundo_apellido?: string;
+            carrera?: string;
+        };
         try {
-            const observaciones = await obtener_todas_observaciones(fastify, page, limit);
+            const observaciones = await obtener_todas_observaciones(fastify, page, limit, { cuenta, nombre, primer_apellido, segundo_apellido, carrera });
             return reply.send(observaciones);
         } catch (error) {
             return reply.code(500).send(`Error al obtener observaciones ${error}`);

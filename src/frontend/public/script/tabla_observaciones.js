@@ -1,22 +1,49 @@
 document.addEventListener('DOMContentLoaded', () => {
     const searchButton = document.getElementById('searchButton');
+    const clearButton = document.getElementById('clearButton');
     const backButton = document.getElementById('backButton');
-    const searchAlumnoInput = document.getElementById('searchAlumno');
+    const searchCuenta = document.getElementById('searchCuenta');
+    const searchNombre = document.getElementById('searchNombre');
+    const searchPrimerApellido = document.getElementById('searchPrimerApellido');
+    const searchSegundoApellido = document.getElementById('searchSegundoApellido');
+    const searchCarrera = document.getElementById('searchCarrera');
     const tablaObservacionesBody = document.getElementById('tablaObservacionesBody');
     const entriesPerPageSelect = document.getElementById('entriesPerPage');
-    const paginationControls = document.getElementById('paginationControls');
 
     let currentPage = 1;
-    let entriesPerPage = 10;
-    let currentApiEndpoint = '/api/observaciones/no-notas';
+    let entriesPerPage = parseInt(entriesPerPageSelect.value, 10);
+    const filterInputs = [searchCuenta, searchNombre, searchPrimerApellido, searchSegundoApellido, searchCarrera];
+
+    async function loadCarreras() {
+        try {
+            const res = await fetch('/api/carreras');
+            const carreras = await res.json();
+            carreras.forEach(carrera => {
+                const option = document.createElement('option');
+                option.value = carrera.id;
+                option.textContent = carrera.nombre;
+                searchCarrera.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error al cargar carreras:', error);
+        }
+    }
 
     async function loadData(page = 1) {
         currentPage = page;
         const limit = entriesPerPage;
-        const url = `${currentApiEndpoint}?page=${currentPage}&limit=${limit}`;
+        const params = new URLSearchParams({
+            page: currentPage,
+            limit,
+            cuenta: searchCuenta.value,
+            nombre: searchNombre.value,
+            primer_apellido: searchPrimerApellido.value,
+            segundo_apellido: searchSegundoApellido.value,
+            carrera: searchCarrera.value
+        });
 
         try {
-            const res = await fetch(url);
+            const res = await fetch(`/api/observaciones/all?${params.toString()}`);
             if (!res.ok) {
                 throw new Error(`Error HTTP: ${res.status}`);
             }
@@ -29,17 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function buscarObservaciones() {
-        const idAlumno = searchAlumnoInput.value;
-        if (!idAlumno) {
-            currentApiEndpoint = '/api/observaciones/no-notas';
-        } else {
-            currentApiEndpoint = `/api/observaciones/${idAlumno}`;
-        }
-        loadData(1);
-    }
-
-    searchButton.addEventListener('click', buscarObservaciones);
+    searchButton.addEventListener('click', () => loadData(1));
     backButton.addEventListener('click', () => {
         window.history.back();
     });
@@ -48,8 +65,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target.classList.contains('numero-cuenta-link')) {
             e.preventDefault();
             const idAlumno = e.target.dataset.idAlumno;
-            searchAlumnoInput.value = idAlumno;
-            buscarObservaciones();
+            searchCuenta.value = idAlumno;
+            filterInputs.filter(input => input.id !== 'searchCuenta').forEach(input => input.value = '');
+            loadData(1);
         }
     });
 
@@ -58,32 +76,48 @@ document.addEventListener('DOMContentLoaded', () => {
         loadData(1);
     });
 
+    clearButton.addEventListener('click', () => {
+        filterInputs.forEach(input => input.value = '');
+        loadData(1);
+    });
+
+    filterInputs.forEach(input => {
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchButton.click();
+            }
+        });
+    });
+
     // Para autocompletar desde la URL
     const urlParams = new URLSearchParams(window.location.search);
     const idAlumnoFromUrl = urlParams.get('id_alumno');
     if (idAlumnoFromUrl) {
-        searchAlumnoInput.value = idAlumnoFromUrl;
-        buscarObservaciones();
+        searchCuenta.value = idAlumnoFromUrl;
+        loadData(1);
     } else {
         loadData(1);
     }
 
     function renderPaginationControls(total) {
+        const paginationControls = document.getElementById('paginationControls');
+        const paginationInfo = document.getElementById('paginationInfo');
+        if (!paginationControls || !paginationInfo) return;
+
         if (!paginationControls) return;
 
         const totalPages = Math.ceil(total / entriesPerPage);
         paginationControls.innerHTML = '';
-
-        const info = document.createElement('div');
-        info.innerText = `Mostrando ${((currentPage - 1) * entriesPerPage) + 1} a ${Math.min(currentPage * entriesPerPage, total)} de ${total} entradas`;
-        paginationControls.appendChild(info);
+        paginationInfo.innerHTML = '';
 
         const buttons = document.createElement('div');
         buttons.className = 'flex';
 
+        paginationInfo.innerText = `Mostrando ${((currentPage - 1) * entriesPerPage) + 1} a ${Math.min(currentPage * entriesPerPage, total)} de ${total} entradas`;
+
         const prevButton = document.createElement('button');
         prevButton.innerText = 'Anterior';
-        prevButton.className = 'px-3 py-1 border rounded mr-2';
+        prevButton.className = 'px-3 py-1 border rounded mr-2 disabled:opacity-50';
         prevButton.disabled = currentPage === 1;
         prevButton.addEventListener('click', () => { 
             if (currentPage > 1) { 
@@ -95,7 +129,7 @@ document.addEventListener('DOMContentLoaded', () => {
         for (let i = 1; i <= totalPages; i++) {
             const pageButton = document.createElement('button');
             pageButton.innerText = i;
-            pageButton.className = `px-3 py-1 border rounded mr-2 ${i === currentPage ? 'bg-gray-800 text-white' : ''}`;
+            pageButton.className = `px-3 py-1 border rounded mr-2 ${i === currentPage ? 'bg-gray-800 text-white' : 'hover:bg-gray-200'}`;
             pageButton.addEventListener('click', () => { 
                 loadData(i);
             });
@@ -104,7 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const nextButton = document.createElement('button');
         nextButton.innerText = 'Siguiente';
-        nextButton.className = 'px-3 py-1 border rounded';
+        nextButton.className = 'px-3 py-1 border rounded disabled:opacity-50';
         nextButton.disabled = currentPage === totalPages;
         nextButton.addEventListener('click', () => { 
             if (currentPage < totalPages) { 
@@ -136,7 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="border px-2 py-1">${obs.nombre_completo}</td>
                 <td class="border px-2 py-1">${obs.usuario_asignado}</td>
                 <td class="border px-2 py-1">${obs.tipo_observacion}</td>
-                <td class="border px-2 py-1">${obs.detalle}</td>
+                <td class="border px-2 py-1 font-bold italic">${obs.detalle}</td>
                 <td class="border px-2 py-1 text-center">
                     <input type="checkbox" class="atendido-checkbox" data-id-observacion="${obs.id_observacion}" ${obs.atendido ? 'checked disabled' : ''}>
                 </td>
@@ -178,4 +212,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     });
+
+    loadCarreras();
 });
