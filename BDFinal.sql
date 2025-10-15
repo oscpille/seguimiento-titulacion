@@ -25,8 +25,7 @@ CREATE TABLE public.alumno (
     id character(9) NOT NULL,
     nombre character varying(100) NOT NULL,
     primer_apellido character varying(100) NOT NULL,
-    segundo_apellido character varying(100),
-    id_carrera character(5)
+    segundo_apellido character varying(100)
 );
 
 
@@ -54,7 +53,8 @@ CREATE TABLE public.citas (
     id_alumno character(9),
     id_receptor integer,
     asistencia boolean,
-    documentacion boolean
+    documentacion boolean,
+    id_carrera character(5)
 );
 
 
@@ -90,7 +90,6 @@ CREATE TABLE public.examen_profesional (
     id_examen integer NOT NULL,
     fecha_examen timestamp without time zone,
     aprobacion boolean,
-    reagendacion timestamp without time zone,
     id_exa_alumno character(9)
 );
 
@@ -329,10 +328,10 @@ CREATE TABLE public.revision (
 ALTER TABLE public.revision OWNER TO postgres;
 
 --
--- Name: revision_id_revsion_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: revision_id_revision_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
-CREATE SEQUENCE public.revision_id_revsion_seq
+CREATE SEQUENCE public.revision_id_revision_seq
     AS integer
     START WITH 1
     INCREMENT BY 1
@@ -341,13 +340,13 @@ CREATE SEQUENCE public.revision_id_revsion_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.revision_id_revsion_seq OWNER TO postgres;
+ALTER SEQUENCE public.revision_id_revision_seq OWNER TO postgres;
 
 --
--- Name: revision_id_revsion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: revision_id_revision_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
-ALTER SEQUENCE public.revision_id_revsion_seq OWNED BY public.revision.id_revision;
+ALTER SEQUENCE public.revision_id_revision_seq OWNED BY public.revision.id_revision;
 
 
 --
@@ -512,7 +511,7 @@ ALTER TABLE ONLY public.prioridad ALTER COLUMN id_prioridad SET DEFAULT nextval(
 -- Name: revision id_revision; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.revision ALTER COLUMN id_revision SET DEFAULT nextval('public.revision_id_revsion_seq'::regclass);
+ALTER TABLE ONLY public.revision ALTER COLUMN id_revision SET DEFAULT nextval('public.revision_id_revision_seq'::regclass);
 
 
 --
@@ -537,19 +536,19 @@ ALTER TABLE ONLY public.usuarios ALTER COLUMN id_usuario SET DEFAULT nextval('pu
 
 
 --
--- Name: alumno alumnos_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: alumno alumno_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.alumno
-    ADD CONSTRAINT alumnos_pkey PRIMARY KEY (id);
+    ADD CONSTRAINT alumno_pkey PRIMARY KEY (id);
 
 
 --
--- Name: carrera carreras_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: carrera carrera_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.carrera
-    ADD CONSTRAINT carreras_pkey PRIMARY KEY (id);
+    ADD CONSTRAINT carrera_pkey PRIMARY KEY (id);
 
 
 --
@@ -641,160 +640,160 @@ ALTER TABLE ONLY public.usuarios
 
 
 --
--- Name: alumno alumnos_id_carrera_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.alumno
-    ADD CONSTRAINT alumnos_id_carrera_fkey FOREIGN KEY (id_carrera) REFERENCES public.carrera(id);
-
-
---
--- Name: citas citas_id_alumno_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: citas fk_citas_alumno; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.citas
-    ADD CONSTRAINT citas_id_alumno_fkey FOREIGN KEY (id_alumno) REFERENCES public.alumno(id);
+    ADD CONSTRAINT fk_citas_alumno FOREIGN KEY (id_alumno) REFERENCES public.alumno(id);
 
 
 --
--- Name: citas citas_id_receptor_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: citas fk_citas_carrera; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.citas
-    ADD CONSTRAINT citas_id_receptor_fkey FOREIGN KEY (id_receptor) REFERENCES public.usuarios(id_usuario);
+    ADD CONSTRAINT fk_citas_carrera FOREIGN KEY (id_carrera) REFERENCES public.carrera(id);
 
 
 --
--- Name: examen_profesional examen_profesional_id_exa_alumno_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: citas fk_citas_receptor; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.citas
+    ADD CONSTRAINT fk_citas_receptor FOREIGN KEY (id_receptor) REFERENCES public.usuarios(id_usuario);
+
+
+--
+-- Name: examen_profesional fk_examen_alumno; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.examen_profesional
-    ADD CONSTRAINT examen_profesional_id_exa_alumno_fkey FOREIGN KEY (id_exa_alumno) REFERENCES public.alumno(id);
+    ADD CONSTRAINT fk_examen_alumno FOREIGN KEY (id_exa_alumno) REFERENCES public.alumno(id);
 
 
 --
--- Name: expedientes expedientes_id_alumno_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.expedientes
-    ADD CONSTRAINT expedientes_id_alumno_fkey FOREIGN KEY (id_alumno) REFERENCES public.alumno(id);
-
-
---
--- Name: expedientes expedientes_id_cita_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: expedientes fk_expedientes_alumno; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.expedientes
-    ADD CONSTRAINT expedientes_id_cita_fkey FOREIGN KEY (id_cita) REFERENCES public.citas(id_cita);
+    ADD CONSTRAINT fk_expedientes_alumno FOREIGN KEY (id_alumno) REFERENCES public.alumno(id);
 
 
 --
--- Name: expedientes expedientes_id_examen_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.expedientes
-    ADD CONSTRAINT expedientes_id_examen_fkey FOREIGN KEY (id_examen) REFERENCES public.examen_profesional(id_examen);
-
-
---
--- Name: expedientes expedientes_id_modalidad_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: expedientes fk_expedientes_cita; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.expedientes
-    ADD CONSTRAINT expedientes_id_modalidad_fkey FOREIGN KEY (id_modalidad) REFERENCES public.modalidades(id_modalidad);
+    ADD CONSTRAINT fk_expedientes_cita FOREIGN KEY (id_cita) REFERENCES public.citas(id_cita);
 
 
 --
--- Name: expedientes expedientes_id_prioridad_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.expedientes
-    ADD CONSTRAINT expedientes_id_prioridad_fkey FOREIGN KEY (id_prioridad) REFERENCES public.prioridad(id_prioridad);
-
-
---
--- Name: expedientes expedientes_id_responsable_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: expedientes fk_expedientes_examen; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.expedientes
-    ADD CONSTRAINT expedientes_id_responsable_fkey FOREIGN KEY (id_responsable) REFERENCES public.usuarios(id_usuario);
+    ADD CONSTRAINT fk_expedientes_examen FOREIGN KEY (id_examen) REFERENCES public.examen_profesional(id_examen);
 
 
 --
--- Name: expedientes expedientes_id_rev_acad_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.expedientes
-    ADD CONSTRAINT expedientes_id_rev_acad_fkey FOREIGN KEY (id_rev_acad) REFERENCES public.revision(id_revision);
-
-
---
--- Name: expedientes expedientes_id_rev_jefe_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: expedientes fk_expedientes_modalidad; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.expedientes
-    ADD CONSTRAINT expedientes_id_rev_jefe_fkey FOREIGN KEY (id_rev_jefe) REFERENCES public.revision(id_revision);
+    ADD CONSTRAINT fk_expedientes_modalidad FOREIGN KEY (id_modalidad) REFERENCES public.modalidades(id_modalidad);
 
 
 --
--- Name: expedientes expedientes_id_rev_ofic_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.expedientes
-    ADD CONSTRAINT expedientes_id_rev_ofic_fkey FOREIGN KEY (id_rev_ofic) REFERENCES public.revision(id_revision);
-
-
---
--- Name: expedientes expedientes_id_status_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: expedientes fk_expedientes_prioridad; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.expedientes
-    ADD CONSTRAINT expedientes_id_status_fkey FOREIGN KEY (id_status) REFERENCES public.status(id_status);
+    ADD CONSTRAINT fk_expedientes_prioridad FOREIGN KEY (id_prioridad) REFERENCES public.prioridad(id_prioridad);
 
 
 --
--- Name: historial_expedientes historial_expedientes_id_alumno_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: expedientes fk_expedientes_responsable; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.expedientes
+    ADD CONSTRAINT fk_expedientes_responsable FOREIGN KEY (id_responsable) REFERENCES public.usuarios(id_usuario);
+
+
+--
+-- Name: expedientes fk_expedientes_rev_acad; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.expedientes
+    ADD CONSTRAINT fk_expedientes_rev_acad FOREIGN KEY (id_rev_acad) REFERENCES public.revision(id_revision);
+
+
+--
+-- Name: expedientes fk_expedientes_rev_jefe; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.expedientes
+    ADD CONSTRAINT fk_expedientes_rev_jefe FOREIGN KEY (id_rev_jefe) REFERENCES public.revision(id_revision);
+
+
+--
+-- Name: expedientes fk_expedientes_rev_ofic; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.expedientes
+    ADD CONSTRAINT fk_expedientes_rev_ofic FOREIGN KEY (id_rev_ofic) REFERENCES public.revision(id_revision);
+
+
+--
+-- Name: expedientes fk_expedientes_status; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.expedientes
+    ADD CONSTRAINT fk_expedientes_status FOREIGN KEY (id_status) REFERENCES public.status(id_status);
+
+
+--
+-- Name: historial_expedientes fk_historial_alumno; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.historial_expedientes
-    ADD CONSTRAINT historial_expedientes_id_alumno_fkey FOREIGN KEY (id_alumno) REFERENCES public.alumno(id);
+    ADD CONSTRAINT fk_historial_alumno FOREIGN KEY (id_alumno) REFERENCES public.alumno(id);
 
 
 --
--- Name: historial_expedientes historial_expedientes_id_expediente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.historial_expedientes
-    ADD CONSTRAINT historial_expedientes_id_expediente_fkey FOREIGN KEY (id_expediente) REFERENCES public.expedientes(id_expediente);
-
-
---
--- Name: historial_expedientes historial_expedientes_id_usuario_accion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: historial_expedientes fk_historial_expediente; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.historial_expedientes
-    ADD CONSTRAINT historial_expedientes_id_usuario_accion_fkey FOREIGN KEY (id_usuario_accion) REFERENCES public.usuarios(id_usuario);
+    ADD CONSTRAINT fk_historial_expediente FOREIGN KEY (id_expediente) REFERENCES public.expedientes(id_expediente);
 
 
 --
--- Name: observaciones observaciones_id_cita_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: historial_expedientes fk_historial_usuario; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.observaciones
-    ADD CONSTRAINT observaciones_id_cita_fkey FOREIGN KEY (id_cita) REFERENCES public.citas(id_cita);
-
-
---
--- Name: observaciones observaciones_id_expediente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.observaciones
-    ADD CONSTRAINT observaciones_id_expediente_fkey FOREIGN KEY (id_expediente) REFERENCES public.expedientes(id_expediente);
+ALTER TABLE ONLY public.historial_expedientes
+    ADD CONSTRAINT fk_historial_usuario FOREIGN KEY (id_usuario_accion) REFERENCES public.usuarios(id_usuario);
 
 
 --
--- Name: observaciones observaciones_id_tipo_observacion_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: observaciones fk_observaciones_cita; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.observaciones
-    ADD CONSTRAINT observaciones_id_tipo_observacion_fkey FOREIGN KEY (id_tipo_observacion) REFERENCES public.tipo_observaciones(id_tipo_observacion);
+    ADD CONSTRAINT fk_observaciones_cita FOREIGN KEY (id_cita) REFERENCES public.citas(id_cita);
+
+
+--
+-- Name: observaciones fk_observaciones_expediente; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.observaciones
+    ADD CONSTRAINT fk_observaciones_expediente FOREIGN KEY (id_expediente) REFERENCES public.expedientes(id_expediente);
+
+
+--
+-- Name: observaciones fk_observaciones_tipo; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.observaciones
+    ADD CONSTRAINT fk_observaciones_tipo FOREIGN KEY (id_tipo_observacion) REFERENCES public.tipo_observaciones(id_tipo_observacion);

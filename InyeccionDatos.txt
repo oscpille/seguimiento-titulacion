@@ -1,6 +1,96 @@
+-- ===========================
+-- Importante: Registrar al Usuario 1 como Admin y después crear usuarios 2 y 3 como Oficinistas
+-- ===========================
+
+-- ===========================
+-- TABLA: alumno
+-- ===========================
+INSERT INTO alumno (id, nombre, primer_apellido, segundo_apellido) VALUES
+('A001', 'Carlos', 'Ramirez', 'Lopez'),
+('A002', 'María', 'Fernandez', 'Gonzalez'),
+('A003', 'Luis', 'Martinez', 'Sanchez'),
+('A004', 'Ana', 'Hernandez', 'Diaz'),
+('A005', 'Jose', 'Vargas', 'Pena'),
+('A006', 'Patricia', 'González', 'Ruiz'),
+('A007', 'Javier', 'Hernández', 'Torres'),
+('A008', 'Claudia', 'Mendoza', 'Castillo'),
+('A009', 'Fernando', 'Morales', 'Aguilar'),
+('A010', 'Sofía', 'Jiménez', 'Santos'),
+('A011', 'Andrés', 'Reyes', 'Rojas'),
+('A012', 'Daniela', 'Pérez', 'Cruz'),
+('A013', 'Ricardo', 'Vega', 'Salinas'),
+('A014', 'Liliana', 'Campos', 'Domínguez'),
+('A015', 'Miguel', 'Ortega', 'Luna'),
+('A016', 'Alejandra', 'Ramos', 'Carrillo'),
+('A017', 'Hugo', 'García', 'Mejía'),
+('A018', 'Natalia', 'Romero', 'Padilla'),
+('A019', 'Eduardo', 'Cortés', 'Bravo'),
+('A020', 'Adriana', 'Flores', 'Villanueva'),
+('A021', 'Roberto', 'Silva', 'Pacheco'),
+('A022', 'Carmen', 'Serrano', 'Montes'),
+('A023', 'Diego', 'Herrera', 'Campos'),
+('A024', 'Monserrat', 'López', 'Rivas'),
+('A025', 'Oscar', 'Navarro', 'Jiménez'),
+('A026', 'Paola', 'Martínez', 'Mora'),
+('A027', 'Emilio', 'Castro', 'Zavala'),
+('A028', 'Valeria', 'Santos', 'Guerra'),
+('A029', 'Santiago', 'Luna', 'Corral'),
+('A030', 'Marisol', 'Peña', 'Román');
+
+-- ===========================
+-- TABLA: carrera
+-- ===========================
+INSERT INTO carrera (id, nombre) VALUES
+('C001', 'Ingeniería en Sistemas'),
+('C002', 'Licenciatura en Matemáticas'),
+('C003', 'Licenciatura en Física'),
+('C004', 'Ingeniería en Sistemas');
+
+-- ===========================
+-- TABLA: citas
+-- ===========================
+INSERT INTO citas (id_cita, fecha_hora, id_alumno, id_receptor, asistencia, documentacion, id_carrera) VALUES
+(1, '2025-10-10 09:00:00', 'A001', 2, TRUE, FALSE, 'C001'),
+(2, '2025-10-10 10:00:00', 'A002', 3, TRUE, FALSE, 'C002'),
+(3, '2025-10-10 11:00:00', 'A003', 2, TRUE, FALSE, 'C003'),
+(4, '2025-10-10 12:00:00', 'A004', 3, TRUE, FALSE, 'C001'),
+(5, '2025-10-10 13:00:00', 'A005', 2, TRUE, FALSE, 'C002'),
+(6, '2025-10-15 09:00:00', 'A002', 2, TRUE, FALSE, 'C001'),
+(7, '2025-11-01 10:00:00', 'A001', 3, TRUE, FALSE, 'C002'),
+(8, '2025-10-13 09:00:00', 'A006', 2, TRUE, FALSE, 'C001'),
+(9, '2025-10-13 09:30:00', 'A007', 3, TRUE, FALSE, 'C002'),
+(10, '2025-10-13 10:00:00', 'A008', 2, TRUE, FALSE, 'C003'),
+(11, '2025-10-13 10:30:00', 'A009', 3, TRUE, FALSE, 'C001'),
+(12, '2025-10-13 11:00:00', 'A010', 2, TRUE, FALSE, 'C002'),
+(13, '2025-10-13 11:30:00', 'A011', 3, TRUE, FALSE, 'C003'),
+(14, '2025-10-13 12:00:00', 'A012', 2, TRUE, FALSE, 'C001'),
+(15, '2025-10-13 12:30:00', 'A013', 3, TRUE, FALSE, 'C002'),
+(16, '2025-10-13 13:00:00', 'A014', 2, TRUE, FALSE, 'C003'),
+(17, '2025-10-13 13:30:00', 'A015', 3, TRUE, FALSE, 'C001'),
+(18, '2025-10-13 14:00:00', 'A016', 2, TRUE, FALSE, 'C004'),
+(19, '2025-10-13 14:30:00', 'A017', 3, TRUE, FALSE, 'C003'),
+(20, '2025-10-13 15:00:00', 'A018', 2, TRUE, FALSE, 'C001'),
+(21, '2025-10-13 15:30:00', 'A019', 3, TRUE, FALSE, 'C002'),
+(22, '2025-10-13 16:00:00', 'A020', 2, TRUE, FALSE, 'C003'),
+(23, '2025-10-13 16:30:00', 'A021', 3, TRUE, FALSE, 'C001'),
+(24, '2025-10-13 17:00:00', 'A022', 2, TRUE, FALSE, 'C002'),
+(25, '2025-10-13 17:30:00', 'A023', 3, TRUE, FALSE, 'C003'),
+(26, '2025-10-13 18:00:00', 'A024', 2, TRUE, FALSE, 'C001'),
+(27, '2025-10-13 18:30:00', 'A025', 3, TRUE, FALSE, 'C002'),
+(28, '2025-10-13 19:00:00', 'A026', 2, TRUE, FALSE, 'C003'),
+(29, '2025-10-13 19:30:00', 'A027', 3, TRUE, FALSE, 'C001'),
+(30, '2025-10-13 20:00:00', 'A028', 2, TRUE, FALSE, 'C002'),
+(31, '2025-10-13 20:30:00', 'A029', 3, TRUE, FALSE, 'C003'),
+(32, '2025-10-13 21:00:00', 'A030', 2, TRUE, FALSE, 'C001');
+
+-- ===========================
+-- TABLA: modalidades
+-- ===========================
 INSERT INTO modalidades (id_modalidad, nombre, tipo) VALUES
 (81, 'Mod 1: TE y RO', 'Tesis'),
 (127, 'Mod 1: TE y RO', 'Investigación'),
+(1, 'Mod 1: TE y RO', 'Tesis o Tesina y Exámen Profesional'),
+(74, 'Mod 1: TE y RO', 'Tesina'),
 (6, 'Mod 2: TE sin RO', 'Actividad de Apoyo a la Docencia'),
 (7, 'Mod 2: TE sin RO', 'Trabajo Profesional'),
 (10, 'Mod 2: TE sin RO', 'Servicio Social'),
@@ -8,37 +98,47 @@ INSERT INTO modalidades (id_modalidad, nombre, tipo) VALUES
 (5, 'Mod 2: TE sin RO', 'Totalidad de Créditos y Alto Nivel Académico'),
 (8, 'Mod 2: TE sin RO', 'Estudios en Posgrado'),
 (9, 'Mod 3: Sin TE ni RO', 'Ampliación y Profundización de Conocimientos'),
-(278, 'Mod 3: Sin TE ni RO', 'Ampliación y Profundización de Conocimientos en su Alternativa de Cursos o Diplomados de Educación Continua'),
-(282, 'Mod 3: Sin TE ni RO', 'Ampliación y Profundización de Conocimientos en su Alternativa de Semestre Adicional'),
 (280, 'Mod 3: Sin TE ni RO', 'Actividad de Investigación en su Alternativa de Artículo Académico'),
-(1, 'Mod 1: TE y RO', 'Tesis o Tesina y Exámen Profesional'),
-(74, 'Mod 1: TE y RO', 'Tesina');
+(278, 'Mod 3: Sin TE ni RO', 'Amp. y Prof. de Conoc. en su Alt. de Curs. o Dipl. de Educ. Cont.'),
+(282, 'Mod 3: Sin TE ni RO', 'Amp. y Prof. de Conoc. en su Alt. de Semestre Adicional');
 
-INSERT INTO revision (id_revision, rev_estatus) VALUES
-(1, 'Correcto'),
-(2, 'Revisar Observaciónes');
-
+-- ===========================
+-- TABLA: prioridad
+-- ===========================
 INSERT INTO prioridad (id_prioridad, tipo_prioridad) VALUES
 (1, 'Baja'),
 (2, 'Media'),
 (3, 'Alta');
 
+-- ===========================
+-- TABLA: revision
+-- ===========================
+INSERT INTO revision (id_revision, rev_estatus) VALUES
+(1, 'Correcto'),
+(2, 'Revisar Observaciónes');
+
+-- ===========================
+-- TABLA: status
+-- ===========================
 INSERT INTO status (id_status, tipo_status) VALUES
 (1, 'Citas'),
-(2, 'Nuevas Solicitudes'),  
+(2, 'Nuevas Solicitudes'),
 (3, 'Modalidad 1'),
 (4, 'Modalidad 2'),
 (5, 'Modalidad 3'),
-(6, 'Exámen Profesinoal'),
-(7, 'Liberados'),
-(8, 'Envío DGAE'),
-(9, 'Historial'),
-(10, 'Observaciones'),
-(11, 'Finalizados'),
-(12, 'Cancelados');
+(6, 'Liberados'),
+(7, 'Exámen Profesinoal'),
+(8, 'Impresión de Acta'),
+(9, 'Envío DGAE'),
+(10, 'Finalizados'),
+(11, 'Cancelados');
 
+-- ===========================
+-- TABLA: tipo_observaciones
+-- ===========================
 INSERT INTO tipo_observaciones (id_tipo_observacion, tipo_observacion) VALUES
-(1, 'General'),
-(2, 'Jefatura de Carrera'),
-(3, 'Revisión'),
-(4, 'Alumno');
+(1, 'Nota'),
+(2, 'Jefe de Área'),
+(3, 'Jefe de Sección'),
+(4, 'Revisión de Estudios'),
+(5, 'Servicios Escolares');
