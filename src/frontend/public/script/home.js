@@ -86,8 +86,14 @@ document.addEventListener('DOMContentLoaded', () => {
             expedienteCard.innerHTML = `
                 <div>
                     <p class="font-bold">${expediente.nombre_completo}</p>
-                    <p class="text-sm text-gray-600">${expediente.id_alumno}</p>
+                    <p class="text-sm text-gray-600 italic">${expediente.id_alumno}</p>
                     <p class="text-sm text-gray-600">${expediente.carrera}</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-sm text-gray-500">Encargado: <span class="font-semibold">${expediente.usuario_encargado || 'No asignado'}</span></p>
+                    <p class="text-sm text-gray-500">Estatus: <span class="font-semibold">${expediente.estatus_actual || 'No definido'}</span></p>
+                    <p class="text-sm text-gray-500">Modalidad: <span class="font-semibold">${expediente.modalidad || 'No definida'}</span></p>
+                    <p class="text-sm text-gray-500">Opc de Tit.: <span class="font-semibold">${expediente.opcion_titulacion || 'No definida'}</span></p>
                 </div>
                 <div class="flex-shrink-0 ml-4 flex flex-col items-end space-y-2">
                     ${statusIndicator}

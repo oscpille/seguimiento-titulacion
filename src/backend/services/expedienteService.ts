@@ -14,8 +14,12 @@ export async function searchExpedientes(
         a.primer_apellido,
         a.segundo_apellido,
         CONCAT(a.nombre, ' ', a.primer_apellido, ' ', a.segundo_apellido) as nombre_completo,
-        c.nombre as carrera,
+        CONCAT(c.id, ' - ', c.nombre) as carrera,
         e.id_status,
+        s.tipo_status as estatus_actual,
+        COALESCE(CONCAT(ur.nombre, ' ', ur.apellido_paterno), 'No asignado') as usuario_encargado,
+        m.nombre as modalidad,
+        m.tipo as opcion_titulacion,
         EXISTS (
           SELECT 1
           FROM public.observaciones obs
@@ -35,6 +39,9 @@ export async function searchExpedientes(
       JOIN public.citas ci ON e.id_cita = ci.id_cita
       JOIN public.alumno a ON ci.id_alumno = a.id
       JOIN public.carrera c ON ci.id_carrera = c.id
+      LEFT JOIN public.modalidades m ON e.id_modalidad = m.id_modalidad
+      LEFT JOIN public.status s ON e.id_status = s.id_status
+      LEFT JOIN public.usuarios ur ON e.id_responsable = ur.id_usuario
       WHERE 1=1
     `;
     const params = [];
