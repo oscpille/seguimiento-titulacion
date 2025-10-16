@@ -134,21 +134,41 @@ export async function actualizar_cita(fastify: FastifyInstance, cita: { id: numb
     );
     const { id_alumno, id_carrera } = citaResult.rows[0];
     
-    let expedienteResult = await fastify.pg.query(
-      `SELECT e.id_expediente 
-       FROM ${SCHEMAS.TITULACION}.expedientes e
-       JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita
-       WHERE e.id_alumno = $1 AND c.id_carrera = $2`,
-      [id_alumno, id_carrera]
+    // 1. Buscar si ya existe un expediente para ESTA cita específica.
+    let expedienteResult = await fastify.pg.query( // Se cambia para obtener también el status
+      `SELECT id_expediente, id_status FROM ${SCHEMAS.TITULACION}.expedientes WHERE id_cita = $1`,
+      [id]
     );
 
     if (expedienteResult.rowCount > 0) {
       id_expediente = expedienteResult.rows[0].id_expediente;
-    } else if (asistencia && documentacion) {
-      // Crear un nuevo expediente solo si no existe uno para este estudiante y se cumplen las condiciones
+      const currentStatus = expedienteResult.rows[0].id_status;
+      // Si el expediente ya existe con estatus 1 y ahora se cumplen las condiciones, se actualiza a estatus 2
+      if (currentStatus === 1 && asistencia && documentacion) {
+        await fastify.pg.query(`UPDATE ${SCHEMAS.TITULACION}.expedientes SET id_status = 2 WHERE id_expediente = $1`, [id_expediente]);
+      }
+    } else {
+      // 2. Si no, buscar si existe un expediente para el alumno en la misma carrera.
+      expedienteResult = await fastify.pg.query(
+        `SELECT e.id_expediente, e.id_status FROM ${SCHEMAS.TITULACION}.expedientes e JOIN ${SCHEMAS.TITULACION}.citas c ON e.id_cita = c.id_cita WHERE e.id_alumno = $1 AND c.id_carrera = $2`,
+        [id_alumno, id_carrera]
+      );
+      if (expedienteResult.rowCount > 0) {
+        id_expediente = expedienteResult.rows[0].id_expediente;
+        const currentStatus = expedienteResult.rows[0].id_status;
+        // Misma lógica de actualización si se encuentra un expediente relacionado
+        if (currentStatus === 1 && asistencia && documentacion) {
+          await fastify.pg.query(`UPDATE ${SCHEMAS.TITULACION}.expedientes SET id_status = 2 WHERE id_expediente = $1`, [id_expediente]);
+        }
+      }
+    }
+
+    // 3. Si no existe expediente y se está realizando alguna acción (observación, asistencia, etc.), se crea uno.
+    if (!id_expediente && (asistencia || documentacion || (observaciones && observaciones.trim()))) {
+      const nuevoStatus = (asistencia && documentacion) ? 2 : 1; // Determina el estatus inicial
       const newExpedienteResult = await fastify.pg.query(
-        `INSERT INTO ${SCHEMAS.TITULACION}.expedientes (id_alumno, id_cita, id_modalidad, fecha_inicio, id_status) VALUES ($1, $2, NULL, NOW(), 2) RETURNING id_expediente`,
-        [id_alumno, id]
+        `INSERT INTO ${SCHEMAS.TITULACION}.expedientes (id_alumno, id_cita, id_modalidad, fecha_inicio, id_status) VALUES ($1, $2, NULL, NOW(), $3) RETURNING id_expediente`,
+        [id_alumno, id, nuevoStatus]
       );
       id_expediente = newExpedienteResult.rows[0].id_expediente;
       fueExpedienteNuevo = true;

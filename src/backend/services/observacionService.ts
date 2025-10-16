@@ -52,12 +52,12 @@ export async function obtener_observaciones(fastify: FastifyInstance, id_alumno:
   }
 }
 
-export async function agregar_observacion(fastify: FastifyInstance, id_expediente: number, id_tipo_observacion: number, detalle: string): Promise<void> {
+export async function agregar_observacion(fastify: FastifyInstance, id_expediente: number, id_tipo_observacion: number, detalle: string, id_cita?: number): Promise<void> {
   try {
     await fastify.pg.query(
-      `INSERT INTO ${SCHEMAS.TITULACION}.observaciones (id_expediente, id_tipo_observacion, detalle, fecha_hora, atendido)
-       VALUES ($1, $2, $3, NOW(), false)`,
-      [id_expediente, id_tipo_observacion, detalle]
+      `INSERT INTO ${SCHEMAS.TITULACION}.observaciones (id_expediente, id_tipo_observacion, detalle, id_cita, fecha_hora, atendido)
+       VALUES ($1, $2, $3, $4, NOW(), false)`,
+      [id_expediente, id_tipo_observacion, detalle, id_cita || null]
     );
   } catch (error) {
     console.error("Error al agregar la observación:", error);
@@ -65,7 +65,7 @@ export async function agregar_observacion(fastify: FastifyInstance, id_expedient
   }
 }
 
-export async function agregar_observacion_para_alumno(fastify: FastifyInstance, id_alumno: string, id_tipo_observacion: number, detalle: string): Promise<void> {
+export async function agregar_observacion_para_alumno(fastify: FastifyInstance, id_alumno: string, id_tipo_observacion: number, detalle: string, id_cita?: number): Promise<void> {
     let id_expediente;
     try {
         // Verificar si ya existe un expediente para el alumno
@@ -76,20 +76,14 @@ export async function agregar_observacion_para_alumno(fastify: FastifyInstance, 
         } else {
             // Si no existe, crear un nuevo expediente
             const nuevoExpediente = await fastify.pg.query(
-                `INSERT INTO ${SCHEMAS.TITULACION}.expedientes (id_alumno, id_status) VALUES ($1, $2) RETURNING id_expediente`,
-                [id_alumno, 2] // 2 es el id_status para 'Nuevas Solicitudes'
+                `INSERT INTO ${SCHEMAS.TITULACION}.expedientes (id_alumno, id_status, id_cita, fecha_inicio) VALUES ($1, $2, $3, NOW()) RETURNING id_expediente`,
+                [id_alumno, 1, id_cita] // Se cambia a 1 para 'Cita' como estatus inicial
             );
             id_expediente = nuevoExpediente.rows[0].id_expediente;
         }
 
         // Agregar la observación
-        await agregar_observacion(fastify, id_expediente, id_tipo_observacion, detalle);
-
-        // Si la observación no es de tipo "Nota", actualizar la revisión académica
-        const tipoObsResult = await fastify.pg.query(`SELECT tipo_observacion FROM ${SCHEMAS.TITULACION}.tipo_observaciones WHERE id_tipo_observacion = $1`, [id_tipo_observacion]);
-        if (tipoObsResult.rows.length > 0 && tipoObsResult.rows[0].tipo_observacion !== 'Nota') {
-            await fastify.pg.query(`UPDATE ${SCHEMAS.TITULACION}.expedientes SET id_rev_acad = 2 WHERE id_expediente = $1`, [id_expediente]);
-        }
+        await agregar_observacion(fastify, id_expediente, id_tipo_observacion, detalle, id_cita);
 
     } catch (error) {
         console.error("Error al agregar la observación para el alumno:", error);

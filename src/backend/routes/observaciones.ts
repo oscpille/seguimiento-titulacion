@@ -17,9 +17,9 @@ export default async function observaciones(fastify: FastifyInstance) {
 
     fastify.post('/api/observaciones', async (req, reply) => {
         requireLogin(req, reply);
-        const { id_alumno, id_tipo_observacion, detalle } = req.body as { id_alumno: string; id_tipo_observacion: number; detalle: string };
+        const { id_alumno, id_tipo_observacion, detalle, id_cita } = req.body as { id_alumno: string; id_tipo_observacion: number; detalle: string; id_cita?: number };
         try {
-            await agregar_observacion_para_alumno(fastify, id_alumno, id_tipo_observacion, detalle);
+            await agregar_observacion_para_alumno(fastify, id_alumno, id_tipo_observacion, detalle, id_cita);
             return reply.code(201).send({ message: 'Observación agregada correctamente' });
         } catch (error) {
             return reply.code(500).send('Error al agregar la observación');

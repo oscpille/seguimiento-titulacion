@@ -430,6 +430,14 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
         `INSERT INTO public.observaciones (id_expediente, id_cita, fecha_hora, id_tipo_observacion, detalle, atendido) VALUES ($1, $2, NOW(), $3, $4, false)`,
         [id_expediente, id_cita, id_tipo_observacion, comentario.trim()]
       );
+
+      // Si la observación no es de tipo "Nota" (ID 1), actualizar la revisión académica a "En revisión" (ID 2)
+      if (id_tipo_observacion && id_tipo_observacion !== 1) {
+        await fastify.pg.query(
+          `UPDATE public.expedientes SET id_rev_acad = 2 WHERE id_expediente = $1`,
+          [id_expediente]
+        );
+      }
     }
 
   } catch (error) {

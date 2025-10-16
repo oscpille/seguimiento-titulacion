@@ -59,7 +59,7 @@ function initObservacionesModal() {
 }
 
 async function showObservacionesModal(options) {
-    const { initialValue = '', idExpediente, idAlumno, onSave } = options;
+    const { initialValue = '', idExpediente, idAlumno, idCita, onSave } = options;
 
     const modal = document.getElementById('observacionesModal');
     const textarea = document.getElementById('modalObservacionTextarea');
@@ -109,7 +109,7 @@ async function showObservacionesModal(options) {
         const comentario = textarea.value;
         const idTipo = tipoSelect.value;
         // Siempre guardar, y si hay un callback 'onSave', pasarlo para que se ejecute al éxito.
-        guardarObservacion(idAlumno, comentario, idTipo, onSave);
+        guardarObservacion(idAlumno, comentario, idTipo, idCita, onSave);
         closeModal();
     };
 
@@ -124,7 +124,7 @@ async function showObservacionesModal(options) {
     cancelarBtn.onclick = closeModal;
 }
 
-async function guardarObservacion(id_alumno, detalle, id_tipo_observacion, callback) {
+async function guardarObservacion(id_alumno, detalle, id_tipo_observacion, id_cita, callback) {
     if (!detalle.trim()) {
         alert('Por favor, escriba un comentario.');
         return;
@@ -139,7 +139,8 @@ async function guardarObservacion(id_alumno, detalle, id_tipo_observacion, callb
             body: JSON.stringify({ 
                 id_alumno, 
                 id_tipo_observacion, 
-                detalle 
+                detalle,
+                id_cita
             })
         });
 
