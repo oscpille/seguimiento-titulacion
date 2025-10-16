@@ -12,13 +12,17 @@ export default async function expedientes(fastify: FastifyInstance) {
         if (!user) {
             return reply.code(401).send({ message: 'No autorizado.' });
         }
-        const { id_modalidad, responsable, id_rev_ofic, id_rev_jefe, id_rev_acad, comentario, fecha_examen, aprobacion, liberado, impresion_acta, dgae } = req.body as { id_modalidad: number | null; responsable: string | null; id_rev_ofic: number | null; id_rev_jefe: number | null; id_rev_acad: number | null; comentario: string | null; fecha_examen?: string; aprobacion?: boolean; liberado?: boolean; impresion_acta?: boolean; dgae?: boolean; };
+        const { id_modalidad, responsable, id_rev_ofic, id_rev_jefe, id_rev_acad, comentario, fecha_examen, aprobacion, liberado, impresion_acta, dgae, id_tipo_observacion } = req.body as { id_modalidad: number | null; responsable: string | null; id_rev_ofic: number | null; id_rev_jefe: number | null; id_rev_acad: number | null; comentario: string | null; fecha_examen?: string; aprobacion?: boolean; liberado?: boolean; impresion_acta?: boolean; dgae?: boolean; id_tipo_observacion?: number; };
         try {
             // Llamada unificada para actualizar y registrar en el historial
-            await actualizar_expediente(fastify, parseInt(id, 10), id_modalidad, responsable, id_rev_ofic, id_rev_jefe, id_rev_acad, comentario, user.id, fecha_examen, aprobacion, undefined, liberado, impresion_acta, dgae);
+            await actualizar_expediente(fastify, parseInt(id, 10), id_modalidad, responsable, id_rev_ofic, id_rev_jefe, id_rev_acad, comentario, user.id, fecha_examen, aprobacion, id_tipo_observacion, liberado, impresion_acta, dgae);
             return reply.send({ message: 'Expediente actualizado correctamente' });
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : 'Error al actualizar el expediente';
+            if (errorMessage.includes("Hay Observaciones del Tipo")) {
+                console.error(`Validation error for expediente ${id}: ${errorMessage}`);
+                return reply.code(409).send({ message: errorMessage }); // 409 Conflict
+            }
             console.error(errorMessage);
             return reply.code(500).send({ message: errorMessage });
         }

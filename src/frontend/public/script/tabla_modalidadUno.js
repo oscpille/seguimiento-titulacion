@@ -260,8 +260,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             id_rev_jefe: idRevisionJefe ? parseInt(idRevisionJefe, 10) : null,
                             id_rev_acad: idRevisionLiberacion ? parseInt(idRevisionLiberacion, 10) : null,
                             responsable: null, // No estamos actualizando el responsable desde aquí
-                            comentario: observacion,
-                            id_tipo_observacion: idTipoObservacion ? parseInt(idTipoObservacion, 10) : 1
+                            comentario: observacion || null,
+                            id_tipo_observacion: observacion.trim() ? (idTipoObservacion ? parseInt(idTipoObservacion, 10) : 1) : undefined
                         }),
                     });
 

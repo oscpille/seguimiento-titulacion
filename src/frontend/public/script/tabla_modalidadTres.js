@@ -231,6 +231,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const idRevisionJefe = row.querySelector('.revision-jefe-select').value;
                 const idRevisionLiberacion = row.querySelector('.revision-liberacion-select').value;
                 const observacion = row.querySelector('.observacion-input').value;
+                const idTipoObservacion = row.querySelector('.observacion-input').dataset.idTipoObservacion;
 
                 if (!opcionTitulacion && !idRevision && !idRevisionJefe && !idRevisionLiberacion && !observacion.trim()) {
                     alert('No hay cambios para guardar.');
@@ -258,7 +259,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             id_rev_jefe: idRevisionJefe ? parseInt(idRevisionJefe, 10) : null,
                             id_rev_acad: idRevisionLiberacion ? parseInt(idRevisionLiberacion, 10) : null,
                             responsable: null,
-                            comentario: observacion
+                            comentario: observacion || null,
+                            id_tipo_observacion: observacion.trim() ? (idTipoObservacion ? parseInt(idTipoObservacion, 10) : 1) : undefined
                         }),
                     });
 

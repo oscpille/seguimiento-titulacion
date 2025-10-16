@@ -195,6 +195,24 @@ export async function actualizar_expediente(fastify: FastifyInstance, id_expedie
     }
     const { id_alumno, id_cita, id_status: estatus_anterior, id_modalidad: id_modalidad_anterior, id_responsable: id_responsable_anterior, id_rev_ofic: id_rev_ofic_anterior, id_rev_jefe: id_rev_jefe_anterior, id_rev_acad: id_rev_acad_anterior } = expedienteActual.rows[0];
 
+    // --- VALIDACIÓN DE OBSERVACIONES PENDIENTES ---
+    // Si se están marcando las 3 revisiones como "Correcto" (ID 1)
+    if (id_rev_ofic === 1 && id_rev_jefe === 1 && id_rev_acad === 1) {
+      const obsPendientesResult = await fastify.pg.query(
+        `SELECT t_obs.tipo_observacion
+         FROM public.observaciones o
+         JOIN public.tipo_observaciones t_obs ON o.id_tipo_observacion = t_obs.id_tipo_observacion
+         WHERE o.id_expediente = $1 AND o.atendido = false AND o.id_tipo_observacion != 1
+         LIMIT 1`,
+        [id_expediente]
+      );
+
+      if (obsPendientesResult.rowCount > 0) {
+        const tipoObservacionPendiente = obsPendientesResult.rows[0].tipo_observacion;
+        throw new Error(`Hay Observaciones del Tipo "${tipoObservacionPendiente}" sin revisar, para poder avanzar al siguiente paso es necesario revisar y ATENDER las observaciones pendientes.`);
+      }
+    }
+
     // --- VALIDACIÓN DE RESPONSABLE ---
     // Si un expediente ya está en una etapa posterior a "Nuevas Solicitudes" (id_status > 2),
     // no debe permitirse que se quede sin responsable.
