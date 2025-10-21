@@ -1,0 +1,117 @@
+[33m1b55557[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmaster[m[33m, [m[1;31morigin/master[m[33m, [m[1;31morigin/HEAD[m[33m)[m Aviso de Observaciones Pendientes
+[33mfe1b227[m Nuevo Expediente por Observaciones en Cita
+[33m640859d[m BDFinal.sql e InyeccionDatos.txt
+[33mcbedcb6[m Home -Corrección Filtro Bug
+[33macdff35[m Corrección de Dashbad
+[33m98d7bfa[m Dashboard - Días transcurridos
+[33mfbfe8be[m Historial - no aparecían entradas
+[33mdd444be[m Home - Mejora de funciones
+[33m789cbba[m Home - Espaciado
+[33m99fb8fa[m Home - Notificaciones
+[33m8e37839[m Home - Filtros Arreglados
+[33mbe94c3c[m Filtro Automático
+[33md150811[m Aumento de casilla de validación
+[33m4b1deb6[m Home - Campos de Búsqueda
+[33m4689a3b[m Home - Status corregido
+[33m004a30e[m Resultados de Búsqueda en Home
+[33m873b14c[m Estatus home invertidos
+[33mfc20fba[m Filtro en Observaciones corregido 2
+[33m1667fb6[m Filtro en Observaciones corregido
+[33mf3cffc9[m Filtro en Observaciones
+[33mf8bc816[m Filtro en las demás tablas
+[33mad380c6[m Filtro en Nuevas Solicitudes
+[33m67aac94[m Estatus en Home
+[33mb219449[m Corrección de Nuevas Solicitudes
+[33mcccf510[m Modalidad de Exmámen Profesinal
+[33m6e8f2f6[m Fecha de Exmámen Profesinoal
+[33m29bcff4[m Arreglo Home
+[33m22685fe[m Filtros de Home
+[33mb2b78cb[m Correción de Observaciones
+[33m0b1ccf9[m Correción Finalizados y Cancelados
+[33m399b66c[m Correción columnas en Cancelados y Finalizados
+[33m114784d[m Correción columnas de Modalidad y Opc Titulac en Nvas Solicitudes
+[33m7965d80[m Corrección del Usuario en Liberados
+[33mda2cabb[m Correción expedientes sin usuario
+[33m3425a4b[m 2 carreras o más para un alumno
+[33m59f67b4[m Update
+[33m3da26d2[m Update a Finalizados y Cancelados
+[33m755c340[m Dashboard y Fecha de Finalizacion
+[33me4a1528[m Dashboard
+[33m569f82b[m Ajustando detalles 2
+[33mc62eb60[m Indicador de Pestaña Activa
+[33m7a5a88d[m Ajustando detalles
+[33mce8af4f[m Tabla Historial
+[33m94f71ac[m Revision de Tablas 3
+[33m82cd4d8[m Revision de Tablas 2
+[33mf359d23[m Revisión de Tablas
+[33m1de70f3[m Fix schema usage and historial_expedientes query
+[33ma3468d9[m Update observacionService.ts
+[33m35f7ca0[m Fix SQL query issues and improve error handling
+[33m612ba52[m Improve error messages and fix SQL schema references
+[33m039e834[m Update config.ts
+[33mf8cbf19[m Fix SQL query syntax and join condition in services
+[33m0c0328c[m Use schema-qualified table for revision queries
+[33m64d0bd9[m Refactor queries to use schema-qualified table names
+[33m37e7aa3[m Update carrera joins to use expediente's id_carrera
+[33mc819c8f[m Update nueva_solicitudService.ts
+[33m5e3ca9c[m Add schema references to TITULACION queries
+[33mb079569[m[33m ([m[1;31morigin/DESARROLLO-BACKEND[m[33m)[m Refactor DB queries to use new alumno and carrera tables
+[33m842505d[m Update citaService.ts
+[33mdeac145[m Update citas.ts
+[33mf8b78ed[m Update citaService.ts
+[33m736eb1c[m Update citaService.ts
+[33meaf0ee4[m Refactor DB schema and update citaService queries
+[33m24a28a7[m Refactor queries to use 'a.id' instead of 'a.id_alumno'
+[33m4f4474c[m Add ESLint and Prettier configuration and update deps
+[33m32e0a89[m Finalización 4
+[33m4e2957b[m Finalización 3
+[33m5abb91f[m Finalización 2
+[33m0359b2d[m Finalización 1
+[33m265ebb0[m Historial y Observaciones
+[33m74bc020[m Observaciones Mejora 2
+[33m562047e[m Observaciones Mejora 1
+[33m55b2e8b[m Revisión
+[33mace4700[m Finalizados 2.0
+[33m19607b7[m Finalizados
+[33m54e7ce7[m Paginación de Historial
+[33m36b0c81[m Optimización de Funcniones
+[33m39bb204[m Liberados
+[33md53642e[m Acomodo de Variables
+[33m9b222e5[m[33m ([m[1;31morigin/Edit[m[33m)[m Modal
+[33m2939f11[m Revision de Observaciones
+[33m7cf3029[m Reasignación de variables back-front
+[33mea2fcbe[m Liberados
+[33mfa225d5[m[33m ([m[1;31morigin/Mapeado-de-Opciones[m[33m)[m Actualización BD, Tablas y Flujo
+[33md005f9f[m Tabla Historial rev
+[33m6b1a2eb[m Tabla Historial
+[33m01a039b[m Revisión de Historial 2.0
+[33m3b98cbc[m Revisión de Historial
+[33mcae3e49[m Cancelados
+[33m7bc2f83[m Finalización 2.0
+[33m115b7af[m[33m ([m[1;32mMapeado-de-Opciones[m[33m)[m Tabla Finalización
+[33m9ad52fd[m Tablas Siguientes 2.0
+[33mc5d7903[m Tablas Siguientes
+[33m6c630b2[m Arreglo Tablas
+[33m1c31c04[m[33m ([m[1;32mEdit[m[33m)[m Siguientes Procesos
+[33mb4c3f9a[m Actualización de BD
+[33mb4e0aad[m Tablas
+[33m341342b[m Edicion de Modalidades
+[33m7455e0b[m Filtro Modalidades
+[33m168f70d[m Filtro de Modalidades
+[33mbcf0f1d[m Reestructuración
+[33m22b1e8b[m Modalidad 1
+[33m11783e5[m Modificación de Tablas
+[33m4099e06[m fix: resolver errores de compilacion
+[33ma7f5875[m Tabla Nuevas Solicitudes Mejora 2.0
+[33m36ceea3[m Tabla Nuevas Solicitudes Mejora
+[33m5c8e770[m Modificación de Observaciones e Historial
+[33ma07ccd5[m Observaciones e Historial
+[33m1d70cb2[m Corrección de DB
+[33m95014de[m Tabla de observaciones
+[33me77e66a[m Visualizacion de Citas
+[33mb35152d[m Páginas de Citas
+[33md48f758[m Página de loguin
+[33m1d476a5[m Primer commit
+[33md14cc57[m Add project setup and usage instructions to README
+[33mf05a386[m Add dashboard route, error handlers, and views
+[33m65ac469[m creacion del proyecto
