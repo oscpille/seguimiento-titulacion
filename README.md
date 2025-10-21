@@ -84,3 +84,4 @@ npm run dev
 ```
 
 Este comando utiliza `ts-node-dev` para ejecutar el servidor directamente desde los archivos TypeScript sin necesidad de una compilación manual previa.
+# seguimiento-titulacion
